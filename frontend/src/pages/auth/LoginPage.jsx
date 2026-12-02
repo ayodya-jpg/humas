@@ -1,3 +1,4 @@
+
 import {
     useCallback,
     useEffect,
@@ -19,7 +20,6 @@ import {
 } from '../../components/ProtectedRoute';
 
 import PublicDirectorCalendar from '../../components/PublicDirectorCalendar';
-import PasswordRecoveryForm from './PasswordRecoveryForm';
 
 import {
     closeAlert,
@@ -98,16 +98,28 @@ const permissionRoutes = [
     },
 ];
 
+/*
+|--------------------------------------------------------------------------
+| Validasi Redirect Berdasarkan Role
+|--------------------------------------------------------------------------
+*/
+
 const isRedirectAllowedForRole = (path, role) => {
     if (typeof path !== 'string' || !path.trim()) {
         return false;
     }
 
     if (role === USER_ROLE) {
-        return path === '/user' || path.startsWith('/user/');
+        return (
+            path === '/user' ||
+            path.startsWith('/user/')
+        );
     }
 
-    return path === '/admin' || path.startsWith('/admin/');
+    return (
+        path === '/admin' ||
+        path.startsWith('/admin/')
+    );
 };
 
 const canAccessRequestedPath = (path, user) => {
@@ -134,7 +146,10 @@ const canAccessRequestedPath = (path, user) => {
         return false;
     }
 
-    return hasPermission(user, matchedRoute.permission);
+    return hasPermission(
+        user,
+        matchedRoute.permission
+    );
 };
 
 const clearLocalSession = () => {
@@ -142,33 +157,51 @@ const clearLocalSession = () => {
     localStorage.removeItem('admin_user');
 };
 
+/*
+|--------------------------------------------------------------------------
+| Login Page
+|--------------------------------------------------------------------------
+*/
+
 export default function LoginPage() {
     const navigate = useNavigate();
     const location = useLocation();
-
-    const recoveryMode = ['forgot', 'reset'].includes(
-        new URLSearchParams(location.search).get('mode')
-    );
 
     const [form, setForm] = useState({
         username: '',
         password: '',
     });
 
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] =
+        useState(false);
+
+    const [loading, setLoading] =
+        useState(false);
+
+    const [checkingSession, setCheckingSession] =
+        useState(
+            () => Boolean(
+                localStorage.getItem('admin_token')
+            )
+        );
 
     /*
     |--------------------------------------------------------------------------
-    | REDIRECT BERDASARKAN ROLE DAN PERMISSION
+    | Redirect Berdasarkan Role dan Permission
     |--------------------------------------------------------------------------
     */
 
     const getRedirectAfterLogin = useCallback(
         (user) => {
-            const requestedPath = location.state?.from;
+            const requestedPath =
+                location.state?.from;
 
-            if (canAccessRequestedPath(requestedPath, user)) {
+            if (
+                canAccessRequestedPath(
+                    requestedPath,
+                    user
+                )
+            ) {
                 return requestedPath;
             }
 
@@ -179,30 +212,42 @@ export default function LoginPage() {
 
     /*
     |--------------------------------------------------------------------------
-    | SINKRONISASI SESI
+    | Sinkronisasi Sesi Login
     |--------------------------------------------------------------------------
     */
 
     useEffect(() => {
-        if (recoveryMode) {
-            return undefined;
-        }
-
         let isMounted = true;
 
         const synchronizeSession = async () => {
-            const token = localStorage.getItem('admin_token');
+            const token = localStorage.getItem(
+                'admin_token'
+            );
 
             if (!token) {
+                if (isMounted) {
+                    setCheckingSession(false);
+                }
+
                 return;
             }
 
             try {
-                const response = await api.get('/admin/me');
-                const authenticatedUser = response?.data?.data;
+                const response = await api.get(
+                    '/admin/me'
+                );
+
+                const authenticatedUser =
+                    response?.data?.data;
 
                 if (!authenticatedUser?.role) {
-                    throw new Error('Data sesi tidak lengkap.');
+                    throw new Error(
+                        'Data sesi tidak lengkap.'
+                    );
+                }
+
+                if (!isMounted) {
+                    return;
                 }
 
                 localStorage.setItem(
@@ -210,14 +255,22 @@ export default function LoginPage() {
                     JSON.stringify(authenticatedUser)
                 );
 
-                if (isMounted) {
-                    navigate(
-                        getRedirectAfterLogin(authenticatedUser),
-                        { replace: true }
-                    );
-                }
+                navigate(
+                    getRedirectAfterLogin(
+                        authenticatedUser
+                    ),
+                    {
+                        replace: true,
+                    }
+                );
             } catch (error) {
-                if (error?.response?.status !== 401) {
+                if (!isMounted) {
+                    return;
+                }
+
+                if (
+                    error?.response?.status !== 401
+                ) {
                     console.error(
                         'Session synchronization error:',
                         error?.response?.data || error
@@ -225,6 +278,10 @@ export default function LoginPage() {
                 }
 
                 clearLocalSession();
+            } finally {
+                if (isMounted) {
+                    setCheckingSession(false);
+                }
             }
         };
 
@@ -234,19 +291,21 @@ export default function LoginPage() {
             isMounted = false;
         };
     }, [
-        recoveryMode,
         navigate,
         getRedirectAfterLogin,
     ]);
 
     /*
     |--------------------------------------------------------------------------
-    | INPUT FORM
+    | Input Form
     |--------------------------------------------------------------------------
     */
 
     const handleChange = (event) => {
-        const { name, value } = event.target;
+        const {
+            name,
+            value,
+        } = event.target;
 
         setForm((previous) => ({
             ...previous,
@@ -254,12 +313,19 @@ export default function LoginPage() {
         }));
     };
 
+    /*
+    |--------------------------------------------------------------------------
+    | Validasi Form
+    |--------------------------------------------------------------------------
+    */
+
     const validateForm = () => {
         if (!form.username.trim()) {
             showWarningAlert(
                 'Username Wajib Diisi',
                 'Masukkan username terlebih dahulu.'
             );
+
             return false;
         }
 
@@ -268,6 +334,7 @@ export default function LoginPage() {
                 'Password Wajib Diisi',
                 'Masukkan password terlebih dahulu.'
             );
+
             return false;
         }
 
@@ -276,14 +343,25 @@ export default function LoginPage() {
 
     /*
     |--------------------------------------------------------------------------
-    | LOGIN
+    | Login
     |--------------------------------------------------------------------------
+    |
+    | Login hanya menggunakan username
+    | dan password.
+    |
+    | Pembatasan percobaan login tetap
+    | diterapkan melalui backend Laravel.
+    |
     */
 
     const handleSubmit = async (event) => {
         event.preventDefault();
 
-        if (!validateForm()) {
+        if (
+            loading ||
+            checkingSession ||
+            !validateForm()
+        ) {
             return;
         }
 
@@ -303,10 +381,16 @@ export default function LoginPage() {
                 }
             );
 
-            const loginData = loginResponse?.data?.data;
+            const loginData =
+                loginResponse?.data?.data;
 
-            if (!loginData?.token || !loginData?.user?.role) {
-                throw new Error('Response login tidak lengkap.');
+            if (
+                !loginData?.token ||
+                !loginData?.user?.role
+            ) {
+                throw new Error(
+                    'Response login tidak lengkap.'
+                );
             }
 
             localStorage.setItem(
@@ -319,8 +403,17 @@ export default function LoginPage() {
                 JSON.stringify(loginData.user)
             );
 
-            const meResponse = await api.get('/admin/me');
-            const authenticatedUser = meResponse?.data?.data;
+            /*
+             * Ambil data akun terbaru,
+             * termasuk role dan permission.
+             */
+
+            const meResponse = await api.get(
+                '/admin/me'
+            );
+
+            const authenticatedUser =
+                meResponse?.data?.data;
 
             if (!authenticatedUser?.role) {
                 throw new Error(
@@ -341,8 +434,12 @@ export default function LoginPage() {
             );
 
             navigate(
-                getRedirectAfterLogin(authenticatedUser),
-                { replace: true }
+                getRedirectAfterLogin(
+                    authenticatedUser
+                ),
+                {
+                    replace: true,
+                }
             );
         } catch (error) {
             console.error(
@@ -351,13 +448,25 @@ export default function LoginPage() {
             );
 
             clearLocalSession();
+
             closeAlert();
+
+            let message =
+                error?.response?.data?.message ||
+                error?.message ||
+                'Username atau password tidak sesuai.';
+
+            if (
+                error?.response?.status === 429
+            ) {
+                message =
+                    'Terlalu banyak percobaan login. ' +
+                    'Silakan coba kembali setelah batas waktu berakhir.';
+            }
 
             await showErrorAlert(
                 'Login Gagal',
-                error?.response?.data?.message ||
-                    error?.message ||
-                    'Username atau password tidak sesuai.'
+                message
             );
         } finally {
             setLoading(false);
@@ -366,26 +475,36 @@ export default function LoginPage() {
 
     const storedUser = getStoredUser();
 
+    const formDisabled =
+        loading || checkingSession;
+
     /*
     |--------------------------------------------------------------------------
-    | TAMPILAN
+    | Tampilan Login
     |--------------------------------------------------------------------------
     */
 
     return (
         <main className="director-login-page">
+
             <div className="director-login-glow director-login-glow-1" />
+
             <div className="director-login-glow director-login-glow-2" />
 
             <div className="container-fluid px-3 px-lg-5">
+
                 <div className="row min-vh-100 align-items-center g-4 g-xl-5 py-4 py-xl-5">
 
-                    {/* KALENDER PUBLIK */}
+                    {/* Kalender Publik */}
 
                     <div className="col-xl-8">
+
                         <div className="director-login-brand">
+
                             <div className="d-flex align-items-center gap-3 mb-4">
+
                                 <div className="director-login-logo">
+
                                     <img
                                         src="/images/logo-putih-tus.png"
                                         alt="Telkom University Surabaya"
@@ -394,9 +513,11 @@ export default function LoginPage() {
                                                 'none';
                                         }}
                                     />
+
                                 </div>
 
                                 <div>
+
                                     <div className="director-login-brand-title">
                                         HUMAS &amp; SEKPiM
                                     </div>
@@ -404,180 +525,241 @@ export default function LoginPage() {
                                     <div className="director-login-brand-subtitle">
                                         Telkom University Surabaya
                                     </div>
+
                                 </div>
+
                             </div>
+
                         </div>
 
                         <PublicDirectorCalendar />
+
                     </div>
 
-                    {/* LOGIN DAN RECOVERY */}
+                    {/* Form Login */}
 
                     <div className="col-xl-4">
-                        {recoveryMode ? (
-                            <PasswordRecoveryForm />
-                        ) : (
-                            <section className="card border-0 shadow-lg rounded-5 director-login-card">
-                                <div className="card-body p-4 p-lg-5">
-                                    <div className="text-center mb-4">
-                                        <div className="login-icon mx-auto mb-3">
-                                            <i className="bi bi-shield-lock-fill" />
-                                        </div>
 
-                                        <span className="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-3">
-                                            Sistem Layanan Internal
-                                        </span>
+                        <section className="card border-0 shadow-lg rounded-5 director-login-card">
 
-                                        <h2 className="fw-black mb-2">
-                                            Selamat Datang
-                                        </h2>
+                            <div className="card-body p-4 p-lg-5">
 
-                                        <p className="text-muted mb-0">
-                                            Masukkan username dan password
-                                            untuk masuk ke sistem.
-                                        </p>
+                                <div className="text-center mb-4">
+
+                                    <div className="login-icon mx-auto mb-3">
+
+                                        <i className="bi bi-shield-lock-fill" />
+
                                     </div>
 
-                                    {storedUser?.role && (
-                                        <div className="alert alert-info border-0 rounded-4">
-                                            <i className="bi bi-arrow-clockwise me-2" />
-                                            Memeriksa sesi akun yang tersimpan.
-                                        </div>
-                                    )}
+                                    <span className="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-3">
+                                        Sistem Layanan Internal
+                                    </span>
 
-                                    <form onSubmit={handleSubmit}>
-                                        <div className="mb-3">
-                                            <label
-                                                htmlFor="username"
-                                                className="form-label fw-bold"
-                                            >
-                                                Username
-                                            </label>
+                                    <h2 className="fw-black mb-2">
+                                        Selamat Datang
+                                    </h2>
 
-                                            <div className="input-group input-group-lg">
-                                                <span className="input-group-text bg-light border-end-0">
-                                                    <i className="bi bi-person-fill text-danger" />
-                                                </span>
+                                    <p className="text-muted mb-0">
+                                        Masukkan username dan password
+                                        untuk masuk ke sistem.
+                                    </p>
 
-                                                <input
-                                                    id="username"
-                                                    type="text"
-                                                    name="username"
-                                                    className="form-control border-start-0"
-                                                    placeholder="Masukkan username"
-                                                    value={form.username}
-                                                    onChange={handleChange}
-                                                    disabled={loading}
-                                                    autoComplete="username"
-                                                    autoFocus
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="mb-3">
-                                            <label
-                                                htmlFor="password"
-                                                className="form-label fw-bold"
-                                            >
-                                                Password
-                                            </label>
-
-                                            <div className="input-group input-group-lg">
-                                                <span className="input-group-text bg-light border-end-0">
-                                                    <i className="bi bi-key-fill text-danger" />
-                                                </span>
-
-                                                <input
-                                                    id="password"
-                                                    type={
-                                                        showPassword
-                                                            ? 'text'
-                                                            : 'password'
-                                                    }
-                                                    name="password"
-                                                    className="form-control border-start-0 border-end-0"
-                                                    placeholder="Masukkan password"
-                                                    value={form.password}
-                                                    onChange={handleChange}
-                                                    disabled={loading}
-                                                    autoComplete="current-password"
-                                                />
-
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-outline-secondary border-start-0"
-                                                    onClick={() =>
-                                                        setShowPassword(
-                                                            (previous) =>
-                                                                !previous
-                                                        )
-                                                    }
-                                                    disabled={loading}
-                                                    aria-label={
-                                                        showPassword
-                                                            ? 'Sembunyikan password'
-                                                            : 'Lihat password'
-                                                    }
-                                                >
-                                                    <i
-                                                        className={`bi ${
-                                                            showPassword
-                                                                ? 'bi-eye-slash-fill'
-                                                                : 'bi-eye-fill'
-                                                        }`}
-                                                    />
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div className="d-flex justify-content-end mb-4">
-                                            <Link
-                                                to="/login?mode=forgot"
-                                                className="text-danger small fw-bold text-decoration-none"
-                                            >
-                                                <i className="bi bi-question-circle me-1" />
-                                                Lupa Password?
-                                            </Link>
-                                        </div>
-
-                                        <button
-                                            type="submit"
-                                            className="btn btn-danger btn-lg rounded-pill w-100 mb-4"
-                                            disabled={loading}
-                                        >
-                                            {loading ? (
-                                                <>
-                                                    <span className="spinner-border spinner-border-sm me-2" />
-                                                    Memproses...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <i className="bi bi-box-arrow-in-right me-2" />
-                                                    Masuk Sistem
-                                                </>
-                                            )}
-                                        </button>
-                                    </form>
-
-                                    <div className="p-3 rounded-4 bg-light border">
-                                        <div className="small text-muted">
-                                            Tidak memiliki akun? Hubungi{' '}
-                                            <strong>
-                                                HUMAS &amp; SEKPiM
-                                                Telkom University Surabaya
-                                            </strong>
-                                        </div>
-                                    </div>
                                 </div>
-                            </section>
-                        )}
+
+                                {checkingSession && (
+                                    <div
+                                        className="small text-muted mb-3"
+                                        role="status"
+                                    >
+
+                                        <span className="spinner-border spinner-border-sm me-2" />
+
+                                        {storedUser?.role
+                                            ? 'Memeriksa sesi akun yang tersimpan.'
+                                            : 'Memeriksa sesi login.'}
+
+                                    </div>
+                                )}
+
+                                <form onSubmit={handleSubmit}>
+
+                                    {/* Username */}
+
+                                    <div className="mb-3">
+
+                                        <label
+                                            htmlFor="username"
+                                            className="form-label fw-bold"
+                                        >
+                                            Username
+                                        </label>
+
+                                        <div className="input-group input-group-lg">
+
+                                            <span className="input-group-text bg-light border-end-0">
+
+                                                <i className="bi bi-person-fill text-danger" />
+
+                                            </span>
+
+                                            <input
+                                                id="username"
+                                                type="text"
+                                                name="username"
+                                                className="form-control border-start-0"
+                                                placeholder="Masukkan username"
+                                                value={form.username}
+                                                onChange={handleChange}
+                                                disabled={formDisabled}
+                                                autoComplete="username"
+                                                maxLength={100}
+                                                required
+                                                autoFocus
+                                            />
+
+                                        </div>
+
+                                    </div>
+
+                                    {/* Password */}
+
+                                    <div className="mb-3">
+
+                                        <label
+                                            htmlFor="password"
+                                            className="form-label fw-bold"
+                                        >
+                                            Password
+                                        </label>
+
+                                        <div className="input-group input-group-lg">
+
+                                            <span className="input-group-text bg-light border-end-0">
+
+                                                <i className="bi bi-key-fill text-danger" />
+
+                                            </span>
+
+                                            <input
+                                                id="password"
+                                                type={
+                                                    showPassword
+                                                        ? 'text'
+                                                        : 'password'
+                                                }
+                                                name="password"
+                                                className="form-control border-start-0 border-end-0"
+                                                placeholder="Masukkan password"
+                                                value={form.password}
+                                                onChange={handleChange}
+                                                disabled={formDisabled}
+                                                autoComplete="current-password"
+                                                maxLength={255}
+                                                required
+                                            />
+
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-secondary border-start-0"
+                                                onClick={() =>
+                                                    setShowPassword(
+                                                        (previous) =>
+                                                            !previous
+                                                    )
+                                                }
+                                                disabled={formDisabled}
+                                                aria-label={
+                                                    showPassword
+                                                        ? 'Sembunyikan password'
+                                                        : 'Lihat password'
+                                                }
+                                            >
+
+                                                <i
+                                                    className={`bi ${
+                                                        showPassword
+                                                            ? 'bi-eye-slash-fill'
+                                                            : 'bi-eye-fill'
+                                                    }`}
+                                                />
+
+                                            </button>
+
+                                        </div>
+
+                                    </div>
+
+                                    {/* Pemulihan Password */}
+
+                                    <div className="d-flex justify-content-end mb-4">
+
+                                        <Link
+                                            to="/account/recovery"
+                                            className="text-danger small fw-bold text-decoration-none"
+                                        >
+                                            Lupa Password?
+                                        </Link>
+
+                                    </div>
+
+                                    {/* Tombol Login */}
+
+                                    <button
+                                        type="submit"
+                                        className="btn btn-danger btn-lg rounded-pill w-100 mb-4"
+                                        disabled={formDisabled}
+                                    >
+
+                                        {loading ? (
+                                            <>
+                                                <span className="spinner-border spinner-border-sm me-2" />
+
+                                                Memproses...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <i className="bi bi-box-arrow-in-right me-2" />
+
+                                                Masuk Sistem
+                                            </>
+                                        )}
+
+                                    </button>
+
+                                </form>
+
+                                {/* Informasi Akun */}
+
+                                <div className="small text-muted text-center">
+
+                                    Tidak memiliki akun?
+
+                                    <br />
+
+                                    Hubungi HUMAS &amp; SEKPiM
+                                    Telkom University Surabaya.
+
+                                </div>
+
+                            </div>
+
+                        </section>
 
                         <p className="text-center text-white-50 small mt-4 mb-0">
-                            © HUMAS &amp; SEKPiM Telkom University Surabaya
+
+                            © HUMAS &amp; SEKPiM
+                            Telkom University Surabaya
+
                         </p>
+
                     </div>
+
                 </div>
+
             </div>
+
+            {/* Styling */}
 
             <style>
                 {`
@@ -679,6 +861,7 @@ export default function LoginPage() {
                     }
                 `}
             </style>
+
         </main>
     );
 }

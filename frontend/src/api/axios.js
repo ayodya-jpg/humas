@@ -1,17 +1,10 @@
-
 import axios from 'axios';
-
-/*
-|--------------------------------------------------------------------------
-| KONFIGURASI BATAS UPLOAD
-|--------------------------------------------------------------------------
-*/
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 /*
 |--------------------------------------------------------------------------
-| API BASE URL
+| Konfigurasi API
 |--------------------------------------------------------------------------
 */
 
@@ -30,12 +23,16 @@ const getApiBaseUrl = () => {
         return environmentUrl;
     }
 
-    return 'http://127.0.0.1:8000/api';
+    if (import.meta.env.DEV) {
+        return '/api';
+    }
+
+    return `${window.location.origin}/api`;
 };
 
 /*
 |--------------------------------------------------------------------------
-| CLEAR SESSION
+| Session Management
 |--------------------------------------------------------------------------
 */
 
@@ -46,14 +43,28 @@ const clearLocalSession = () => {
 
 /*
 |--------------------------------------------------------------------------
-| VALIDASI FILE UPLOAD
+| Endpoint Pemulihan Akun
 |--------------------------------------------------------------------------
-|
-| Semua FormData yang dikirim melalui API ini
-| diperiksa terlebih dahulu.
-|
-| Batas berlaku per file, bukan per request.
-|
+*/
+
+const isRecoveryRequest = (config) => {
+    const url = String(config?.url || '');
+
+    return /^\/account\/recovery\/(request|status|reset)\/?$/.test(
+        url
+    );
+};
+
+const isLoginRequest = (config) => {
+    const url = String(config?.url || '');
+
+    return /^\/admin\/login\/?$/.test(url);
+};
+
+/*
+|--------------------------------------------------------------------------
+| Validasi Ukuran File
+|--------------------------------------------------------------------------
 */
 
 const assertFileUploadLimit = (formData) => {
@@ -83,7 +94,7 @@ const assertFileUploadLimit = (formData) => {
 
 /*
 |--------------------------------------------------------------------------
-| AXIOS INSTANCE
+| Axios Instance
 |--------------------------------------------------------------------------
 */
 
@@ -92,72 +103,94 @@ const api = axios.create({
 
     timeout: 30000,
 
+    withCredentials: false,
+
     headers: {
         Accept: 'application/json',
-
         'X-Requested-With': 'XMLHttpRequest',
     },
 });
 
 /*
 |--------------------------------------------------------------------------
-| REQUEST INTERCEPTOR
+| Request Interceptor
 |--------------------------------------------------------------------------
 */
 
 api.interceptors.request.use(
     (config) => {
-        const token = localStorage.getItem(
-            'admin_token'
-        );
+        config.headers = config.headers || {};
 
-        if (token) {
-            config.headers =
-                config.headers || {};
+        const recoveryRequest =
+            isRecoveryRequest(config);
 
-            config.headers.Authorization =
-                `Bearer ${token}`;
+        const loginRequest =
+            isLoginRequest(config);
+
+        /*
+         * Endpoint pemulihan menggunakan cookie
+         * HttpOnly, bukan token login Sanctum.
+         */
+
+        if (recoveryRequest) {
+            config.withCredentials = true;
+
+            config.headers['Content-Type'] =
+                'application/json';
+
+            if (
+                typeof config.headers.delete === 'function'
+            ) {
+                config.headers.delete('Authorization');
+            } else {
+                delete config.headers.Authorization;
+            }
+        } else {
+            config.withCredentials = false;
+
+            const token = localStorage.getItem(
+                'admin_token'
+            );
+
+            if (token && !loginRequest) {
+                config.headers.Authorization =
+                    `Bearer ${token}`;
+            } else {
+                if (
+                    typeof config.headers.delete === 'function'
+                ) {
+                    config.headers.delete('Authorization');
+                } else {
+                    delete config.headers.Authorization;
+                }
+            }
         }
 
         /*
-        | Periksa semua file sebelum upload.
-        */
+         * Validasi ukuran file maksimal 5 MB.
+         */
 
         if (config.data instanceof FormData) {
-            assertFileUploadLimit(
-                config.data
-            );
-
-            /*
-            | Content-Type multipart ditentukan
-            | otomatis oleh browser.
-            */
+            assertFileUploadLimit(config.data);
 
             if (
-                config.headers &&
-                typeof config.headers.delete ===
-                    'function'
+                typeof config.headers.delete === 'function'
             ) {
-                config.headers.delete(
-                    'Content-Type'
-                );
-            } else if (config.headers) {
-                delete config.headers[
-                    'Content-Type'
-                ];
+                config.headers.delete('Content-Type');
+            } else {
+                delete config.headers['Content-Type'];
             }
         }
 
         return config;
     },
 
-    (error) =>
-        Promise.reject(error)
+    (error) => Promise.reject(error)
 );
 
 /*
 |--------------------------------------------------------------------------
-| REFRESH NOTIFIKASI
+| Refresh Notifikasi
 |--------------------------------------------------------------------------
 */
 
@@ -167,19 +200,14 @@ const shouldRefreshNotifications = (config) => {
     ).toLowerCase();
 
     if (
-        ![
-            'post',
-            'put',
-            'patch',
-            'delete',
-        ].includes(method)
+        !['post', 'put', 'patch', 'delete'].includes(
+            method
+        )
     ) {
         return false;
     }
 
-    const url = String(
-        config?.url || ''
-    );
+    const url = String(config?.url || '');
 
     return /\/(orders|humas-service-requests|borrow-requests|products)(\/|$)/.test(
         url
@@ -188,7 +216,7 @@ const shouldRefreshNotifications = (config) => {
 
 /*
 |--------------------------------------------------------------------------
-| DASHBOARD ANALYTICS RESPONSE
+| Dashboard Analytics
 |--------------------------------------------------------------------------
 */
 
@@ -203,32 +231,26 @@ const isDashboardAnalyticsResponse = (response) => {
 
     return (
         method === 'get' &&
-        /\/dashboard\/analytics(?:\?.*)?$/.test(
-            url
-        ) &&
+        /\/dashboard\/analytics(?:\?.*)?$/.test(url) &&
         response?.data?.success === true
     );
 };
 
 /*
 |--------------------------------------------------------------------------
-| RESPONSE INTERCEPTOR
+| Response Interceptor
 |--------------------------------------------------------------------------
 */
 
 api.interceptors.response.use(
     (response) => {
-
         /*
-        |--------------------------------------------------------------------------
-        | REFRESH NOTIFIKASI
-        |--------------------------------------------------------------------------
-        */
+         * Perbarui notifikasi setelah terjadi
+         * perubahan data layanan.
+         */
 
         if (
-            shouldRefreshNotifications(
-                response.config
-            )
+            shouldRefreshNotifications(response.config)
         ) {
             window.dispatchEvent(
                 new Event(
@@ -238,15 +260,11 @@ api.interceptors.response.use(
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | SINKRONISASI DASHBOARD
-        |--------------------------------------------------------------------------
-        */
+         * Sinkronisasi filter dashboard.
+         */
 
         if (
-            isDashboardAnalyticsResponse(
-                response
-            )
+            isDashboardAnalyticsResponse(response)
         ) {
             const params =
                 response.config?.params || {};
@@ -278,7 +296,7 @@ api.interceptors.response.use(
 
     /*
     |--------------------------------------------------------------------------
-    | ERROR HANDLING
+    | Error Handling
     |--------------------------------------------------------------------------
     */
 
@@ -286,26 +304,33 @@ api.interceptors.response.use(
         const status =
             error?.response?.status;
 
-        const requestUrl =
-            error?.config?.url || '';
+        const loginRequest =
+            isLoginRequest(error?.config);
 
-        const isLoginRequest =
-            requestUrl.includes(
-                '/admin/login'
-            );
+        const recoveryRequest =
+            isRecoveryRequest(error?.config);
 
-        if (
-            status === 401 &&
-            !isLoginRequest
-        ) {
+        /*
+         * Error pada pemulihan password tidak boleh
+         * menyebabkan redirect login otomatis.
+         */
+
+        if (loginRequest || recoveryRequest) {
+            return Promise.reject(error);
+        }
+
+        /*
+         * Token Sanctum tidak valid atau
+         * sesi login telah berakhir.
+         */
+
+        if (status === 401) {
             clearLocalSession();
 
             const currentPath =
                 window.location.pathname;
 
-            if (
-                currentPath !== '/login'
-            ) {
+            if (currentPath !== '/login') {
                 const redirectPath =
                     encodeURIComponent(
                         `${window.location.pathname}${window.location.search}`
@@ -317,17 +342,9 @@ api.interceptors.response.use(
             }
         }
 
-        return Promise.reject(
-            error
-        );
+        return Promise.reject(error);
     }
 );
-
-/*
-|--------------------------------------------------------------------------
-| EXPORT
-|--------------------------------------------------------------------------
-*/
 
 export {
     clearLocalSession,

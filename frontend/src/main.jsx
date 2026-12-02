@@ -1,3 +1,4 @@
+
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
@@ -27,7 +28,7 @@ import UserManagementHubPage from './pages/users/UserManagementHubPage';
 
 /*
 |--------------------------------------------------------------------------
-| KONFIGURASI ROLE
+| Konfigurasi Role
 |--------------------------------------------------------------------------
 */
 
@@ -40,17 +41,14 @@ const ADMIN_ROLES = [
 
 /*
 |--------------------------------------------------------------------------
-| LAYOUT HALAMAN TERPROTEKSI
+| Private Layout
 |--------------------------------------------------------------------------
 |
-| Halaman menggunakan:
-| - ProtectedRoute
-| - DashboardLayout
-| - Sidebar
-| - Topbar
+| Seluruh halaman internal tetap menggunakan
+| ProtectedRoute dan DashboardLayout.
 |
-| Validasi keamanan tetap dilakukan
-| melalui backend Laravel Sanctum.
+| Validasi akses tetap dilakukan oleh backend
+| Laravel Sanctum.
 |
 */
 
@@ -70,7 +68,7 @@ function PrivateLayout({
 
 /*
 |--------------------------------------------------------------------------
-| ROUTING UTAMA
+| Routing Utama
 |--------------------------------------------------------------------------
 */
 
@@ -81,24 +79,24 @@ function RootRoutes() {
         location.search
     );
 
+    const recoveryMode = params.get('mode');
+
     /*
     |--------------------------------------------------------------------------
-    | KOMPATIBILITAS LINK LUPA PASSWORD LAMA
+    | Kompatibilitas Link Pemulihan Lama
     |--------------------------------------------------------------------------
     |
-    | Mengarahkan:
+    | Seluruh link pemulihan lama diarahkan
+    | ke halaman pemulihan yang baru.
     |
-    | /login?mode=forgot
-    |
-    | ke:
-    |
-    | /account/recovery
+    | Tidak ada lagi pemulihan melalui email
+    | maupun input kode pemulihan pribadi.
     |
     */
 
     if (
         location.pathname === '/login' &&
-        params.get('mode') === 'forgot'
+        ['forgot', 'reset'].includes(recoveryMode)
     ) {
         return (
             <Navigate
@@ -113,13 +111,16 @@ function RootRoutes() {
 
             {/*
             |--------------------------------------------------------------------------
-            | PEMULIHAN PASSWORD PUBLIK
+            | Pemulihan Password Publik
             |--------------------------------------------------------------------------
             |
-            | Halaman ini dapat dibuka tanpa login.
+            | Pengguna tidak perlu login.
             |
-            | Pengajuan tetap menggunakan pertanyaan
-            | keamanan dan persetujuan Superadmin.
+            | Pemulihan menggunakan:
+            | - Username
+            | - Pertanyaan keamanan
+            | - Jawaban rahasia
+            | - Persetujuan Superadmin
             |
             */}
 
@@ -130,19 +131,8 @@ function RootRoutes() {
 
             {/*
             |--------------------------------------------------------------------------
-            | MANAJEMEN AKUN USER
+            | Manajemen Akun User
             |--------------------------------------------------------------------------
-            |
-            | User dapat:
-            |
-            | - Mengedit profil sendiri
-            | - Mengubah nama dan nomor HP
-            | - Mengubah email, unit, dan jabatan
-            | - Mengatur pertanyaan keamanan
-            |
-            | Tidak dapat mengedit role atau
-            | permission melalui halaman ini.
-            |
             */}
 
             <Route
@@ -163,12 +153,8 @@ function RootRoutes() {
 
             {/*
             |--------------------------------------------------------------------------
-            | MANAJEMEN AKUN ADMIN
+            | Manajemen Akun Admin
             |--------------------------------------------------------------------------
-            |
-            | Admin dan Superadmin dapat mengubah
-            | profil akunnya masing-masing.
-            |
             */}
 
             <Route
@@ -189,24 +175,16 @@ function RootRoutes() {
 
             {/*
             |--------------------------------------------------------------------------
-            | MANAJEMEN USER TERPADU
+            | Manajemen User Terpadu
             |--------------------------------------------------------------------------
             |
-            | Halaman:
-            |
-            | /admin/users
-            |
-            | Tab:
+            | Tab yang tersedia:
             |
             | 1. Daftar User & Hak Akses
-            | 2. Edit Profil User (Superadmin)
-            | 3. Persetujuan Pemulihan (Superadmin)
+            | 2. Edit Profil User
+            | 3. Persetujuan Pemulihan
             |
-            | Permission users.view atau users.manage
-            | diperlukan untuk membuka daftar user.
-            |
-            | Aksi sensitif tetap diperiksa
-            | langsung di backend.
+            | Akses tetap mengikuti permission.
             |
             */}
 
@@ -232,19 +210,10 @@ function RootRoutes() {
 
             {/*
             |--------------------------------------------------------------------------
-            | REDIRECT HALAMAN PEMULIHAN LAMA
+            | Redirect Persetujuan Pemulihan Lama
             |--------------------------------------------------------------------------
             |
-            | Sebelumnya:
-            |
-            | /admin/recovery-requests
-            |
-            | Sekarang:
-            |
-            | /admin/users?tab=recovery
-            |
-            | Hanya Superadmin yang boleh
-            | menggunakan redirect ini.
+            | Khusus Superadmin.
             |
             */}
 
@@ -264,25 +233,22 @@ function RootRoutes() {
 
             {/*
             |--------------------------------------------------------------------------
-            | ROUTE WEBSITE YANG SUDAH ADA
+            | Routing Aplikasi Utama
             |--------------------------------------------------------------------------
             |
-            | Route lainnya tetap ditangani
-            | oleh App.jsx:
+            | Seluruh halaman lainnya tetap
+            | ditangani melalui App.jsx.
             |
             | - Login
             | - Dashboard
             | - Merchandise
             | - Layanan HUMAS
             | - Peminjaman SEKPiM
-            | - Kalender Direktorat
+            | - Request Aset
+            | - Jadwal Direktorat
+            | - Kalender
             | - Approval
-            | - Tambah User
-            | - Edit User
             | - Master Data
-            |
-            | Jangan menambahkan BrowserRouter
-            | kedua di App.jsx.
             |
             */}
 
@@ -297,7 +263,7 @@ function RootRoutes() {
 
 /*
 |--------------------------------------------------------------------------
-| RENDER APLIKASI
+| Render Aplikasi
 |--------------------------------------------------------------------------
 */
 

@@ -1,9 +1,12 @@
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
-
-const KEY = 'humas_account_recovery_code';
 
 const QUESTION_OPTIONS = [
     {
@@ -40,13 +43,54 @@ const QUESTION_OPTIONS = [
     },
 ];
 
-const getError = (err) => {
-    const first = err?.response?.data?.errors;
+const STATUS_LABELS = {
+    pending: 'Menunggu persetujuan',
+    approved: 'Disetujui',
+    rejected: 'Ditolak',
+    expired: 'Kedaluwarsa',
+    completed: 'Selesai',
+};
 
-    return first
-        ? Object.values(first).flat()[0]
-        : err?.response?.data?.message ||
-              'Permintaan gagal. Silakan coba lagi.';
+const RECOVERY_CONFIG = {
+    withCredentials: true,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+};
+
+const getError = (error) => {
+    const errors = error?.response?.data?.errors;
+
+    if (errors) {
+        return Object.values(errors).flat()[0];
+    }
+
+    if (error?.response?.status === 429) {
+        return 'Terlalu banyak percobaan. Silakan coba kembali beberapa saat lagi.';
+    }
+
+    return (
+        error?.response?.data?.message ||
+        'Permintaan gagal. Silakan coba kembali.'
+    );
+};
+
+const getStatusClass = (status) => {
+    switch (status) {
+        case 'approved':
+        case 'completed':
+            return 'text-success';
+
+        case 'rejected':
+        case 'expired':
+            return 'text-danger';
+
+        case 'pending':
+            return 'text-warning-emphasis';
+
+        default:
+            return 'text-secondary';
+    }
 };
 
 export default function RecoveryPage() {
@@ -54,68 +98,150 @@ export default function RecoveryPage() {
     const [questionId, setQuestionId] = useState('');
     const [answer, setAnswer] = useState('');
 
-    const [code, setCode] = useState(
-        () => sessionStorage.getItem(KEY) || ''
-    );
-
-    const [manualCode, setManualCode] = useState('');
     const [status, setStatus] = useState('');
     const [password, setPassword] = useState('');
     const [confirmation, setConfirmation] = useState('');
+
+    const [showAnswer, setShowAnswer] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+
+    const [initializing, setInitializing] = useState(true);
     const [busy, setBusy] = useState(false);
+
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
 
-    const saveCode = (value) => {
-        const normalized = value.trim().toLowerCase();
+    const requestInProgress = useRef(false);
+    const initialized = useRef(false);
 
-        setCode(normalized);
-        setStatus('');
+    /*
+    |--------------------------------------------------------------------------
+    | Pemeriksaan Status Pemulihan
+    |--------------------------------------------------------------------------
+    |
+    | Token pemulihan dibaca oleh backend melalui
+    | cookie HttpOnly, bukan dari input pengguna.
+    |
+    */
 
-        if (normalized) {
-            sessionStorage.setItem(KEY, normalized);
-        } else {
-            sessionStorage.removeItem(KEY);
-        }
-    };
+    const checkStatus = useCallback(
+        async (initial = false) => {
+            if (requestInProgress.current) {
+                return;
+            }
 
-    const check = async (target = code) => {
-        setBusy(true);
-        setError('');
+            requestInProgress.current = true;
 
-        try {
-            const response = await api.post(
-                '/account/recovery/status',
-                {
-                    recovery_code: target,
+            setBusy(true);
+            setError('');
+
+            try {
+                const response = await api.post(
+                    '/account/recovery/status',
+                    {},
+                    RECOVERY_CONFIG
+                );
+
+                const nextStatus =
+                    response?.data?.data?.status;
+
+                if (!Object.hasOwn(STATUS_LABELS, nextStatus)) {
+                    throw new Error(
+                        'Status pemulihan tidak valid.'
+                    );
                 }
-            );
 
-            setStatus(response.data.data.status);
-        } catch (err) {
-            setError(getError(err));
-        } finally {
-            setBusy(false);
-        }
-    };
+                setStatus(nextStatus);
+                setNotice('');
+
+                if (nextStatus !== 'approved') {
+                    setPassword('');
+                    setConfirmation('');
+                }
+            } catch (err) {
+                const responseStatus =
+                    err?.response?.data?.data?.status;
+
+                if (responseStatus === 'no_session') {
+                    setStatus('');
+                    setNotice('');
+                    setPassword('');
+                    setConfirmation('');
+
+                    if (!initial) {
+                        setError(
+                            'Sesi pemulihan telah berakhir. Silakan ajukan kembali.'
+                        );
+                    }
+
+                    return;
+                }
+
+                setError(getError(err));
+            } finally {
+                requestInProgress.current = false;
+
+                setBusy(false);
+                setInitializing(false);
+            }
+        },
+        []
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pemeriksaan Sesi Saat Halaman Dibuka
+    |--------------------------------------------------------------------------
+    */
 
     useEffect(() => {
-        const saved = sessionStorage.getItem(KEY);
-
-        if (saved) {
-            check(saved);
+        if (initialized.current) {
+            return;
         }
 
-        // Periksa otomatis saat halaman pertama dibuka.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        initialized.current = true;
+
+        // Bersihkan penyimpanan kode dari versi lama.
+        sessionStorage.removeItem(
+            'humas_account_recovery_code'
+        );
+
+        checkStatus(true);
+    }, [checkStatus]);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pengajuan Pemulihan Akun
+    |--------------------------------------------------------------------------
+    */
 
     const submitRequest = async (event) => {
         event.preventDefault();
 
-        setBusy(true);
+        if (requestInProgress.current) {
+            return;
+        }
+
         setError('');
         setNotice('');
+
+        if (!username.trim()) {
+            setError('Username wajib diisi.');
+            return;
+        }
+
+        if (!questionId) {
+            setError('Pilih pertanyaan keamanan terlebih dahulu.');
+            return;
+        }
+
+        if (!answer.trim()) {
+            setError('Jawaban rahasia wajib diisi.');
+            return;
+        }
+
+        requestInProgress.current = true;
+        setBusy(true);
 
         try {
             const response = await api.post(
@@ -124,95 +250,197 @@ export default function RecoveryPage() {
                     username: username.trim(),
                     question_id: Number(questionId),
                     answer,
-                }
+                },
+                RECOVERY_CONFIG
             );
 
-            saveCode(response.data.data.recovery_code);
+            if (
+                response?.data?.success !== true ||
+                response?.data?.data?.status !== 'pending'
+            ) {
+                throw new Error(
+                    'Respons pemulihan tidak valid.'
+                );
+            }
+
             setAnswer('');
+            setUsername('');
+            setQuestionId('');
+            setShowAnswer(false);
             setStatus('pending');
-            setNotice(response.data.message);
+
+            setNotice(
+                'Permintaan telah diterima untuk diperiksa.'
+            );
         } catch (err) {
             setError(getError(err));
         } finally {
+            requestInProgress.current = false;
             setBusy(false);
         }
     };
 
-    const reset = async (event) => {
+    /*
+    |--------------------------------------------------------------------------
+    | Reset Password
+    |--------------------------------------------------------------------------
+    */
+
+    const resetPassword = async (event) => {
         event.preventDefault();
 
-        setBusy(true);
+        if (
+            requestInProgress.current ||
+            status !== 'approved'
+        ) {
+            return;
+        }
+
         setError('');
         setNotice('');
+
+        if (password.length < 8) {
+            setError('Password minimal 8 karakter.');
+            return;
+        }
+
+        if (new TextEncoder().encode(password).length > 72) {
+            setError('Password maksimal 72 byte.');
+            return;
+        }
+
+        if (
+            !/[A-Z]/.test(password) ||
+            !/[a-z]/.test(password) ||
+            !/[0-9]/.test(password)
+        ) {
+            setError(
+                'Password harus mengandung huruf besar, huruf kecil, dan angka.'
+            );
+
+            return;
+        }
+
+        if (password !== confirmation) {
+            setError('Konfirmasi password tidak sesuai.');
+            return;
+        }
+
+        requestInProgress.current = true;
+        setBusy(true);
 
         try {
             const response = await api.post(
                 '/account/recovery/reset',
                 {
-                    recovery_code: code,
                     password,
                     password_confirmation: confirmation,
-                }
+                },
+                RECOVERY_CONFIG
             );
 
-            setNotice(response.data.message);
+            if (response?.data?.success !== true) {
+                throw new Error(
+                    'Password belum berhasil diperbarui.'
+                );
+            }
+
             setPassword('');
             setConfirmation('');
-
-            saveCode('');
+            setShowPassword(false);
             setStatus('completed');
 
+            // Bersihkan sesi login lokal.
             localStorage.removeItem('admin_token');
             localStorage.removeItem('admin_user');
+
+            sessionStorage.removeItem(
+                'humas_account_recovery_code'
+            );
         } catch (err) {
+            const responseStatus =
+                err?.response?.data?.data?.status;
+
+            if (responseStatus === 'no_session') {
+                setStatus('');
+                setPassword('');
+                setConfirmation('');
+            }
+
             setError(getError(err));
         } finally {
+            requestInProgress.current = false;
             setBusy(false);
         }
     };
 
-    const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(code);
+    /*
+    |--------------------------------------------------------------------------
+    | Pengajuan Ulang
+    |--------------------------------------------------------------------------
+    */
 
-            setNotice(
-                'Kode disalin. Simpan secara pribadi, jangan bagikan.'
-            );
-        } catch {
-            setNotice(
-                'Salin kode secara manual dari kolom di bawah.'
-            );
-        }
+    const startAgain = () => {
+        setStatus('');
+        setUsername('');
+        setQuestionId('');
+        setAnswer('');
+        setPassword('');
+        setConfirmation('');
+        setShowAnswer(false);
+        setShowPassword(false);
+        setNotice('');
+        setError('');
     };
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tampilan Halaman
+    |--------------------------------------------------------------------------
+    */
 
     return (
         <main
             className="min-vh-100 d-flex align-items-center justify-content-center p-3"
             style={{
-                background:
-                    'linear-gradient(135deg,#450a0a,#7f1d1d,#111827)',
+                backgroundColor: '#f4f5f7',
             }}
         >
-            <div
-                className="card shadow-lg border-0 rounded-4 w-100"
-                style={{ maxWidth: 580 }}
+            <section
+                className="card border rounded-3 w-100"
+                style={{
+                    maxWidth: 480,
+                    borderColor: '#e5e7eb',
+                }}
             >
-                <div className="card-body p-4 p-lg-5">
-                    <div className="text-center mb-4">
-                        <i className="bi bi-shield-check text-danger fs-1" />
+                <div className="card-body p-4 p-md-5">
 
-                        <h1 className="h3 fw-bold mt-2">
+                    {/* Header */}
+
+                    <header className="text-center mb-4">
+                        <div className="text-danger mb-3">
+                            <i
+                                className="bi bi-shield-check fs-1"
+                                aria-hidden="true"
+                            />
+                        </div>
+
+                        <h1 className="h4 fw-bold mb-2">
                             Pemulihan Akun
                         </h1>
 
-                        <p className="text-muted">
-                            HUMAS &amp; SEKPiM — tanpa email
+                        <p className="small text-muted mb-0">
+                            HUMAS &amp; SEKPiM
+                            <br />
+                            Telkom University Surabaya
                         </p>
-                    </div>
+                    </header>
+
+                    {/* Pesan Validasi */}
 
                     {error && (
                         <div
-                            className="alert alert-danger"
+                            className="alert alert-danger small"
                             role="alert"
                         >
                             {error}
@@ -221,312 +449,481 @@ export default function RecoveryPage() {
 
                     {notice && (
                         <div
-                            className="alert alert-info"
+                            className="alert alert-info small"
                             role="status"
                         >
                             {notice}
                         </div>
                     )}
 
-                    {!code && status !== 'completed' && (
+                    {/* Pemeriksaan Sesi */}
+
+                    {initializing && (
+                        <div
+                            className="text-center py-4"
+                            role="status"
+                        >
+                            <div
+                                className="spinner-border spinner-border-sm text-danger"
+                                aria-hidden="true"
+                            />
+
+                            <p className="small text-muted mt-3 mb-0">
+                                Memeriksa sesi pemulihan...
+                            </p>
+                        </div>
+                    )}
+
+                    {/* Form Pengajuan Pemulihan */}
+
+                    {!initializing && !status && (
                         <>
-                            <p className="small text-muted">
-                                Pilih pertanyaan yang sebelumnya Anda
-                                atur di Keamanan Akun. Jawaban tidak
-                                akan dilihat Superadmin. Persetujuan
-                                baru diberikan setelah Superadmin
-                                memverifikasi identitas Anda melalui
-                                jalur resmi.
+                            <p className="small text-muted mb-4">
+                                Masukkan username dan jawaban
+                                pertanyaan keamanan yang telah
+                                Anda atur sebelumnya.
                             </p>
 
                             <form onSubmit={submitRequest}>
+
                                 <div className="mb-3">
                                     <label
-                                        className="form-label fw-semibold"
                                         htmlFor="recoverUser"
+                                        className="form-label fw-semibold"
                                     >
                                         Username
                                     </label>
 
                                     <input
                                         id="recoverUser"
+                                        type="text"
                                         className="form-control"
-                                        required
-                                        maxLength={100}
+                                        placeholder="Masukkan username"
                                         autoComplete="username"
+                                        maxLength={100}
+                                        required
+                                        disabled={busy}
                                         value={username}
-                                        onChange={(e) =>
-                                            setUsername(e.target.value)
+                                        onChange={(event) =>
+                                            setUsername(
+                                                event.target.value
+                                            )
                                         }
                                     />
                                 </div>
 
                                 <div className="mb-3">
                                     <label
-                                        className="form-label fw-semibold"
                                         htmlFor="recoverQuestion"
+                                        className="form-label fw-semibold"
                                     >
-                                        Pertanyaan keamanan
+                                        Pertanyaan Keamanan
                                     </label>
 
                                     <select
                                         id="recoverQuestion"
                                         className="form-select"
                                         required
+                                        disabled={busy}
                                         value={questionId}
-                                        onChange={(e) =>
-                                            setQuestionId(e.target.value)
+                                        onChange={(event) =>
+                                            setQuestionId(
+                                                event.target.value
+                                            )
                                         }
                                     >
                                         <option value="">
-                                            Pilih pertanyaan yang pernah Anda buat
+                                            Pilih pertanyaan keamanan
                                         </option>
 
-                                        {QUESTION_OPTIONS.map((item) => (
-                                            <option
-                                                key={item.id}
-                                                value={item.id}
-                                            >
-                                                {item.label}
-                                            </option>
-                                        ))}
+                                        {QUESTION_OPTIONS.map(
+                                            (item) => (
+                                                <option
+                                                    key={item.id}
+                                                    value={item.id}
+                                                >
+                                                    {item.label}
+                                                </option>
+                                            )
+                                        )}
                                     </select>
                                 </div>
 
                                 <div className="mb-4">
                                     <label
-                                        className="form-label fw-semibold"
                                         htmlFor="recoverAnswer"
+                                        className="form-label fw-semibold"
                                     >
-                                        Jawaban rahasia
+                                        Jawaban Rahasia
                                     </label>
 
-                                    <input
-                                        id="recoverAnswer"
-                                        type="password"
-                                        className="form-control"
-                                        required
-                                        maxLength={200}
-                                        autoComplete="off"
-                                        value={answer}
-                                        onChange={(e) =>
-                                            setAnswer(e.target.value)
-                                        }
-                                    />
+                                    <div className="input-group">
+                                        <input
+                                            id="recoverAnswer"
+                                            type={
+                                                showAnswer
+                                                    ? 'text'
+                                                    : 'password'
+                                            }
+                                            className="form-control"
+                                            placeholder="Masukkan jawaban rahasia"
+                                            autoComplete="off"
+                                            maxLength={200}
+                                            required
+                                            disabled={busy}
+                                            value={answer}
+                                            onChange={(event) =>
+                                                setAnswer(
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            disabled={busy}
+                                            aria-label={
+                                                showAnswer
+                                                    ? 'Sembunyikan jawaban'
+                                                    : 'Lihat jawaban'
+                                            }
+                                            onClick={() =>
+                                                setShowAnswer(
+                                                    (previous) =>
+                                                        !previous
+                                                )
+                                            }
+                                        >
+                                            <i
+                                                className={`bi ${
+                                                    showAnswer
+                                                        ? 'bi-eye-slash'
+                                                        : 'bi-eye'
+                                                }`}
+                                            />
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <button
-                                    className="btn btn-danger w-100 rounded-pill"
+                                    type="submit"
+                                    className="btn btn-danger w-100"
                                     disabled={busy}
                                 >
-                                    {busy
-                                        ? 'Mengirim...'
-                                        : 'Ajukan Pemulihan ke Superadmin'}
+                                    {busy ? (
+                                        <>
+                                            <span className="spinner-border spinner-border-sm me-2" />
+                                            Mengirim...
+                                        </>
+                                    ) : (
+                                        'Ajukan Pemulihan'
+                                    )}
                                 </button>
+
                             </form>
 
-                            <details className="mt-4 small text-muted">
-                                <summary>
-                                    Sudah memiliki kode pemulihan?
-                                </summary>
-
-                                <input
-                                    className="form-control mt-2"
-                                    placeholder="Tempel kode 64 karakter"
-                                    aria-label="Masukkan kode pemulihan yang tersimpan"
-                                    value={manualCode}
-                                    onChange={(e) =>
-                                        setManualCode(e.target.value)
-                                    }
-                                />
-
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-danger btn-sm mt-2"
-                                    disabled={
-                                        !/^[a-f0-9]{64}$/i.test(
-                                            manualCode.trim()
-                                        )
-                                    }
-                                    onClick={() => {
-                                        const value = manualCode
-                                            .trim()
-                                            .toLowerCase();
-
-                                        saveCode(value);
-                                        check(value);
-                                    }}
-                                >
-                                    Gunakan Kode Ini
-                                </button>
-                            </details>
-                        </>
-                    )}
-
-                    {code && (
-                        <>
-                            <div className="alert alert-warning small">
-                                Simpan kode di bawah sampai proses
-                                selesai. Kode hanya berlaku 24 jam,
-                                tidak boleh dibagikan, dan digunakan
-                                sekali. Jika data keamanan tidak cocok,
-                                permintaan tidak akan ditampilkan kepada
+                            <p className="small text-muted mt-3 mb-0">
+                                Permintaan pemulihan harus
+                                diverifikasi dan disetujui oleh
                                 Superadmin.
-                            </div>
-
-                            <label
-                                className="form-label fw-semibold"
-                                htmlFor="savedRecoverCode"
-                            >
-                                Kode pemulihan pribadi
-                            </label>
-
-                            <div className="input-group mb-3">
-                                <input
-                                    id="savedRecoverCode"
-                                    className="form-control font-monospace"
-                                    readOnly
-                                    value={code}
-                                    type="password"
-                                />
-
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-secondary"
-                                    onClick={copy}
-                                >
-                                    <i className="bi bi-copy me-1" />
-                                    Salin
-                                </button>
-                            </div>
-
-                            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                                <span className="small">
-                                    Status:{' '}
-                                    <strong>
-                                        {({
-                                            pending:
-                                                'Menunggu persetujuan',
-                                            approved: 'Disetujui',
-                                            rejected: 'Ditolak',
-                                            expired: 'Kedaluwarsa',
-                                            completed: 'Selesai',
-                                        })[status] ||
-                                            'Belum diperiksa'}
-                                    </strong>
-                                </span>
-
-                                <button
-                                    className="btn btn-outline-danger btn-sm rounded-pill"
-                                    disabled={busy}
-                                    onClick={() => check()}
-                                >
-                                    Periksa Status
-                                </button>
-                            </div>
-
-                            {status === 'approved' && (
-                                <form onSubmit={reset}>
-                                    <div className="alert alert-success">
-                                        Permintaan disetujui. Silakan
-                                        buat password baru.
-                                    </div>
-
-                                    <label
-                                        className="form-label fw-semibold"
-                                        htmlFor="newPass"
-                                    >
-                                        Password baru
-                                    </label>
-
-                                    <input
-                                        id="newPass"
-                                        className="form-control mb-2"
-                                        type="password"
-                                        required
-                                        autoComplete="new-password"
-                                        minLength={8}
-                                        value={password}
-                                        onChange={(e) =>
-                                            setPassword(e.target.value)
-                                        }
-                                    />
-
-                                    <div className="form-text mb-3">
-                                        Minimal 8 karakter, termasuk
-                                        huruf besar, kecil, dan angka.
-                                    </div>
-
-                                    <label
-                                        className="form-label fw-semibold"
-                                        htmlFor="confirmPass"
-                                    >
-                                        Konfirmasi password
-                                    </label>
-
-                                    <input
-                                        id="confirmPass"
-                                        className="form-control mb-3"
-                                        type="password"
-                                        required
-                                        autoComplete="new-password"
-                                        value={confirmation}
-                                        onChange={(e) =>
-                                            setConfirmation(e.target.value)
-                                        }
-                                    />
-
-                                    <button
-                                        disabled={busy}
-                                        className="btn btn-success rounded-pill w-100"
-                                    >
-                                        Simpan Password Baru
-                                    </button>
-                                </form>
-                            )}
-
-                            {['rejected', 'expired'].includes(status) && (
-                                <button
-                                    className="btn btn-outline-secondary w-100"
-                                    onClick={() => {
-                                        saveCode('');
-                                        setNotice('');
-                                    }}
-                                >
-                                    Ajukan Ulang
-                                </button>
-                            )}
-
-                            {status === 'pending' && (
-                                <p className="small text-muted">
-                                    Hubungi pengelola akun melalui
-                                    saluran resmi untuk verifikasi
-                                    identitas. Superadmin tidak
-                                    memerlukan jawaban ataupun kode
-                                    pemulihan Anda.
-                                </p>
-                            )}
+                            </p>
                         </>
                     )}
 
-                    {status === 'completed' && !code && (
-                        <div className="alert alert-success">
-                            Password baru telah disimpan.
-                            Silakan login kembali.
-                        </div>
-                    )}
+                    {/* Status Pemulihan */}
 
-                    <div className="text-center mt-4">
-                        <Link
-                            to="/login"
-                            className="text-danger fw-semibold text-decoration-none"
-                        >
-                            <i className="bi bi-arrow-left me-1" />
-                            Kembali ke Login
-                        </Link>
-                    </div>
+                    {!initializing &&
+                        status &&
+                        status !== 'completed' && (
+                            <>
+                                <div className="border-top border-bottom py-3 mb-3">
+
+                                    <div className="small text-muted mb-1">
+                                        Status Pemulihan
+                                    </div>
+
+                                    <div
+                                        className={`fw-semibold ${getStatusClass(
+                                            status
+                                        )}`}
+                                        role="status"
+                                    >
+                                        {STATUS_LABELS[status]}
+                                    </div>
+
+                                </div>
+
+                                {/* Menunggu Persetujuan */}
+
+                                {status === 'pending' && (
+                                    <>
+                                        <p className="small text-muted">
+                                            Permintaan hanya akan
+                                            diproses apabila data
+                                            keamanan yang Anda
+                                            masukkan sesuai.
+                                        </p>
+
+                                        <p className="small text-muted">
+                                            Hubungi Superadmin melalui
+                                            saluran resmi untuk
+                                            melakukan verifikasi
+                                            identitas.
+                                        </p>
+
+                                        <p className="small text-muted">
+                                            Gunakan browser yang sama
+                                            untuk melanjutkan pemulihan.
+                                            Sesi berlaku maksimal
+                                            24 jam.
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-danger w-100"
+                                            disabled={busy}
+                                            onClick={() =>
+                                                checkStatus()
+                                            }
+                                        >
+                                            {busy ? (
+                                                <>
+                                                    <span className="spinner-border spinner-border-sm me-2" />
+                                                    Memeriksa...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <i className="bi bi-arrow-clockwise me-2" />
+                                                    Periksa Status
+                                                </>
+                                            )}
+                                        </button>
+                                    </>
+                                )}
+
+                                {/* Pemulihan Disetujui */}
+
+                                {status === 'approved' && (
+                                    <>
+                                        <p className="small text-muted mb-4">
+                                            Permintaan pemulihan telah
+                                            disetujui. Silakan buat
+                                            password baru untuk akun Anda.
+                                        </p>
+
+                                        <form
+                                            onSubmit={resetPassword}
+                                        >
+                                            <div className="mb-3">
+
+                                                <label
+                                                    htmlFor="newPassword"
+                                                    className="form-label fw-semibold"
+                                                >
+                                                    Password Baru
+                                                </label>
+
+                                                <div className="input-group">
+                                                    <input
+                                                        id="newPassword"
+                                                        type={
+                                                            showPassword
+                                                                ? 'text'
+                                                                : 'password'
+                                                        }
+                                                        className="form-control"
+                                                        autoComplete="new-password"
+                                                        placeholder="Masukkan password baru"
+                                                        minLength={8}
+                                                        maxLength={72}
+                                                        required
+                                                        disabled={busy}
+                                                        value={password}
+                                                        onChange={(event) =>
+                                                            setPassword(
+                                                                event.target.value
+                                                            )
+                                                        }
+                                                    />
+
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-outline-secondary"
+                                                        disabled={busy}
+                                                        aria-label={
+                                                            showPassword
+                                                                ? 'Sembunyikan password'
+                                                                : 'Lihat password'
+                                                        }
+                                                        onClick={() =>
+                                                            setShowPassword(
+                                                                (previous) =>
+                                                                    !previous
+                                                            )
+                                                        }
+                                                    >
+                                                        <i
+                                                            className={`bi ${
+                                                                showPassword
+                                                                    ? 'bi-eye-slash'
+                                                                    : 'bi-eye'
+                                                            }`}
+                                                        />
+                                                    </button>
+                                                </div>
+
+                                                <div className="form-text">
+                                                    Minimal 8 karakter,
+                                                    terdiri dari huruf
+                                                    besar, huruf kecil,
+                                                    dan angka.
+                                                </div>
+                                            </div>
+
+                                            <div className="mb-4">
+                                                <label
+                                                    htmlFor="confirmPassword"
+                                                    className="form-label fw-semibold"
+                                                >
+                                                    Konfirmasi Password
+                                                </label>
+
+                                                <input
+                                                    id="confirmPassword"
+                                                    type={
+                                                        showPassword
+                                                            ? 'text'
+                                                            : 'password'
+                                                    }
+                                                    className="form-control"
+                                                    placeholder="Ulangi password baru"
+                                                    autoComplete="new-password"
+                                                    maxLength={72}
+                                                    required
+                                                    disabled={busy}
+                                                    value={confirmation}
+                                                    onChange={(event) =>
+                                                        setConfirmation(
+                                                            event.target.value
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+
+                                            <button
+                                                type="submit"
+                                                className="btn btn-success w-100"
+                                                disabled={busy}
+                                            >
+                                                {busy ? (
+                                                    <>
+                                                        <span className="spinner-border spinner-border-sm me-2" />
+                                                        Menyimpan...
+                                                    </>
+                                                ) : (
+                                                    'Simpan Password Baru'
+                                                )}
+                                            </button>
+                                        </form>
+                                    </>
+                                )}
+
+                                {/* Ditolak */}
+
+                                {status === 'rejected' && (
+                                    <>
+                                        <p className="small text-muted">
+                                            Permintaan pemulihan
+                                            tidak disetujui.
+                                            Hubungi pengelola akun
+                                            untuk informasi lebih lanjut.
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary w-100"
+                                            disabled={busy}
+                                            onClick={startAgain}
+                                        >
+                                            Ajukan Ulang
+                                        </button>
+                                    </>
+                                )}
+
+                                {/* Kedaluwarsa */}
+
+                                {status === 'expired' && (
+                                    <>
+                                        <p className="small text-muted">
+                                            Masa berlaku pemulihan
+                                            telah berakhir.
+                                            Silakan ajukan permintaan
+                                            baru.
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-danger w-100"
+                                            disabled={busy}
+                                            onClick={startAgain}
+                                        >
+                                            Ajukan Ulang
+                                        </button>
+                                    </>
+                                )}
+                            </>
+                        )}
+
+                    {/* Pemulihan Berhasil */}
+
+                    {!initializing &&
+                        status === 'completed' && (
+                            <div className="text-center py-3">
+
+                                <i
+                                    className="bi bi-check-circle text-success display-5"
+                                    aria-hidden="true"
+                                />
+
+                                <h2 className="h5 fw-semibold mt-3">
+                                    Pemulihan Berhasil
+                                </h2>
+
+                                <p className="small text-muted mb-3">
+                                    Password berhasil diperbarui.
+                                    Silakan masuk kembali menggunakan
+                                    password baru Anda.
+                                </p>
+
+                                <Link
+                                    to="/login"
+                                    replace
+                                    className="btn btn-danger w-100"
+                                >
+                                    Masuk Sistem
+                                </Link>
+
+                            </div>
+                        )}
+
+                    {/* Kembali ke Login */}
+
+                    {!initializing &&
+                        status !== 'completed' && (
+                            <div className="text-center mt-4">
+                                <Link
+                                    to="/login"
+                                    className="small text-danger text-decoration-none fw-semibold"
+                                >
+                                    <i className="bi bi-arrow-left me-1" />
+                                    Kembali ke Login
+                                </Link>
+                            </div>
+                        )}
+
                 </div>
-            </div>
+            </section>
         </main>
     );
 }
