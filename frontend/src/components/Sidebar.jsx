@@ -262,14 +262,14 @@ const createMenuGroups = (basePath) => [
                 ],
                 badgeKey: null,
             },
-            {
-                label: 'Tambah User',
-                icon: 'bi-person-plus-fill',
-                path: '/admin/users/create',
-                superadminOnly: true,
-                permission: null,
-                badgeKey: null,
-            },
+            // {
+            //     label: 'Tambah User',
+            //     icon: 'bi-person-plus-fill',
+            //     path: '/admin/users/create',
+            //     superadminOnly: true,
+            //     permission: null,
+            //     badgeKey: null,
+            // },
             {
                 label: 'Pengaturan Layanan',
                 icon: 'bi-sliders2',
