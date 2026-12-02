@@ -28,11 +28,9 @@ class SecurityRecoveryController extends Controller
     ];
 
     private const RECOVERY_HOURS = 24;
-
     private const MAX_ATTEMPTS_PER_HOUR = 5;
 
     private const RECOVERY_COOKIE = 'humas_recovery_session';
-
     private const COOKIE_PATH = '/api/account/recovery';
 
     /*
@@ -68,9 +66,9 @@ class SecurityRecoveryController extends Controller
         );
     }
 
-    private function recoveryCodeHash(string $code): string
+    private function recoveryCodeHash(string $token): string
     {
-        return hash('sha256', $code);
+        return hash('sha256', $token);
     }
 
     private function requireSuperadmin(Request $request): void
@@ -95,11 +93,6 @@ class SecurityRecoveryController extends Controller
     |--------------------------------------------------------------------------
     | Recovery Cookie
     |--------------------------------------------------------------------------
-    |
-    | Token pemulihan disimpan pada browser secara otomatis.
-    | Token tidak dikirim melalui response JSON.
-    | JavaScript tidak dapat membaca cookie HttpOnly.
-    |
     */
 
     private function useSecureCookie(Request $request): bool
@@ -159,20 +152,28 @@ class SecurityRecoveryController extends Controller
         return $token;
     }
 
-    private function noRecoverySession(): JsonResponse
-    {
+    private function noRecoverySession(
+        Request $request
+    ): JsonResponse {
         return response()->json([
             'success' => false,
+
             'message' =>
                 'Sesi pemulihan tidak ditemukan atau telah berakhir. '
                 . 'Silakan ajukan pemulihan kembali.',
+
             'data' => [
                 'status' => 'no_session',
             ],
-        ], 422)->header(
-            'Cache-Control',
-            'no-store'
-        );
+
+        ], 422)
+            ->withCookie(
+                $this->clearRecoveryCookie($request)
+            )
+            ->header(
+                'Cache-Control',
+                'no-store'
+            );
     }
 
     /*
@@ -187,12 +188,13 @@ class SecurityRecoveryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'questions' => $this->questionOptions(),
 
-                'configured' => filled(
-                    $user->security_answer_hash
-                ),
+            'data' => [
+                'questions' =>
+                    $this->questionOptions(),
+
+                'configured' =>
+                    filled($user->security_answer_hash),
 
                 'question_id' =>
                     $user->security_question_id,
@@ -200,6 +202,7 @@ class SecurityRecoveryController extends Controller
                 'configured_at' =>
                     $user->security_question_set_at,
             ],
+
         ])->header(
             'Cache-Control',
             'no-store'
@@ -250,6 +253,7 @@ class SecurityRecoveryController extends Controller
             $data,
             $answer
         ): void {
+
             $user = User::query()
                 ->lockForUpdate()
                 ->findOrFail($request->user()->id);
@@ -294,10 +298,12 @@ class SecurityRecoveryController extends Controller
                     'reviewed_at' => now(),
                     'updated_at' => now(),
                 ]);
+
         }, 3);
 
         return response()->json([
             'success' => true,
+
             'message' =>
                 'Pertanyaan keamanan berhasil disimpan.',
         ]);
@@ -308,10 +314,8 @@ class SecurityRecoveryController extends Controller
     | Pengajuan Pemulihan Password
     |--------------------------------------------------------------------------
     |
-    | Pengguna memasukkan username, pertanyaan,
-    | dan jawaban rahasia.
-    |
-    | Token hanya digunakan secara internal.
+    | Cookie hanya diberikan apabila pengajuan
+    | benar-benar berhasil masuk ke database.
     |
     */
 
@@ -339,17 +343,17 @@ class SecurityRecoveryController extends Controller
             ],
         ]);
 
-        $username = trim(
-            $data['username']
-        );
+        $username = trim($data['username']);
 
         $answer = $this->normalizeAnswer(
             $data['answer']
         );
 
-        $token = bin2hex(
-            random_bytes(32)
-        );
+        /*
+        |--------------------------------------------------------------------------
+        | Pembatasan Percobaan
+        |--------------------------------------------------------------------------
+        */
 
         $rateKey = 'recovery:attempts:' .
             hash(
@@ -368,103 +372,166 @@ class SecurityRecoveryController extends Controller
         );
 
         if (
-            $attempts <= self::MAX_ATTEMPTS_PER_HOUR &&
-            strlen($answer) <= 72
+            $attempts > self::MAX_ATTEMPTS_PER_HOUR
         ) {
-            DB::transaction(function () use (
-                $username,
-                $data,
-                $answer,
-                $token
-            ): void {
-                $user = User::query()
-                    ->where('username', $username)
-                    ->lockForUpdate()
-                    ->first();
+            return response()->json([
+                'success' => false,
 
-                if (
-                    !$user ||
-                    !filled($user->security_answer_hash) ||
-                    $user->security_question_id === null
-                ) {
-                    return;
-                }
+                'message' =>
+                    'Batas percobaan pemulihan telah tercapai. '
+                    . 'Silakan coba kembali setelah batas waktu berakhir.',
 
-                $questionMatches =
-                    (int) $user->security_question_id ===
-                    (int) $data['question_id'];
+                'data' => null,
 
-                $answerMatches = Hash::check(
-                    $answer,
-                    $user->security_answer_hash
-                );
-
-                if (
-                    !$questionMatches ||
-                    !$answerMatches
-                ) {
-                    return;
-                }
-
-                /*
-                 * Batalkan permintaan sebelumnya agar
-                 * hanya ada satu permintaan aktif.
-                 */
-
-                DB::table('account_recovery_requests')
-                    ->where('user_id', $user->id)
-                    ->whereIn(
-                        'status',
-                        ['pending', 'approved']
-                    )
-                    ->update([
-                        'status' => 'rejected',
-
-                        'review_note' =>
-                            'Digantikan permintaan pemulihan baru.',
-
-                        'reviewed_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                DB::table('account_recovery_requests')
-                    ->insert([
-                        'id' => (string) Str::uuid(),
-
-                        'user_id' => $user->id,
-
-                        'recovery_code_hash' =>
-                            $this->recoveryCodeHash($token),
-
-                        'status' => 'pending',
-
-                        'expires_at' =>
-                            now()->addHours(
-                                self::RECOVERY_HOURS
-                            ),
-
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-            }, 3);
+            ], 429)->header(
+                'Cache-Control',
+                'no-store'
+            );
         }
 
         /*
-         * Response tetap generik untuk mencegah
-         * pengungkapan username atau jawaban yang valid.
-         *
-         * Token asli tidak dikembalikan dalam JSON.
-         */
+        |--------------------------------------------------------------------------
+        | Validasi dan Penyimpanan Pengajuan
+        |--------------------------------------------------------------------------
+        */
+
+        $token = bin2hex(
+            random_bytes(32)
+        );
+
+        $created = DB::transaction(function () use (
+            $username,
+            $data,
+            $answer,
+            $token
+        ): bool {
+
+            $user = User::query()
+                ->where('username', $username)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                !$user ||
+                !filled($user->security_answer_hash) ||
+                $user->security_question_id === null ||
+                strlen($answer) > 72
+            ) {
+                return false;
+            }
+
+            $questionMatches =
+                (int) $user->security_question_id ===
+                (int) $data['question_id'];
+
+            $answerMatches = Hash::check(
+                $answer,
+                $user->security_answer_hash
+            );
+
+            if (
+                !$questionMatches ||
+                !$answerMatches
+            ) {
+                return false;
+            }
+
+            /*
+             * Batalkan permintaan lama hanya
+             * setelah data keamanan dinyatakan valid.
+             */
+
+            DB::table('account_recovery_requests')
+                ->where('user_id', $user->id)
+                ->whereIn(
+                    'status',
+                    ['pending', 'approved']
+                )
+                ->update([
+                    'status' => 'rejected',
+
+                    'review_note' =>
+                        'Digantikan permintaan pemulihan baru.',
+
+                    'reviewed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $inserted = DB::table(
+                'account_recovery_requests'
+            )->insert([
+                'id' => (string) Str::uuid(),
+
+                'user_id' => $user->id,
+
+                'recovery_code_hash' =>
+                    $this->recoveryCodeHash($token),
+
+                'status' => 'pending',
+
+                'expires_at' =>
+                    now()->addHours(
+                        self::RECOVERY_HOURS
+                    ),
+
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if (!$inserted) {
+                throw new \RuntimeException(
+                    'Gagal menyimpan permintaan pemulihan.'
+                );
+            }
+
+            return true;
+
+        }, 3);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Pengajuan Tidak Valid
+        |--------------------------------------------------------------------------
+        |
+        | Jangan membuat cookie palsu.
+        | Jangan memberikan status pending.
+        | Jangan menjelaskan field mana yang salah.
+        |
+        */
+
+        if (!$created) {
+            return response()->json([
+                'success' => false,
+
+                'message' =>
+                    'Pemulihan tidak dapat diajukan. '
+                    . 'Periksa kembali data keamanan Anda '
+                    . 'atau hubungi pengelola akun.',
+
+                'data' => null,
+
+            ], 422)->header(
+                'Cache-Control',
+                'no-store'
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Pengajuan Berhasil
+        |--------------------------------------------------------------------------
+        |
+        | Pengajuan telah disimpan dan dapat
+        | dilihat oleh Superadmin.
+        |
+        */
 
         return response()->json([
             'success' => true,
 
             'message' =>
-                'Permintaan telah diterima untuk diperiksa. '
-                . 'Hubungi Superadmin melalui saluran resmi '
-                . 'untuk verifikasi identitas. '
-                . 'Permintaan hanya diproses apabila '
-                . 'data keamanan sesuai.',
+                'Pengajuan pemulihan berhasil dikirim. '
+                . 'Silakan menunggu persetujuan Superadmin.',
 
             'data' => [
                 'status' => 'pending',
@@ -485,10 +552,6 @@ class SecurityRecoveryController extends Controller
     |--------------------------------------------------------------------------
     | Pemeriksaan Status Pemulihan
     |--------------------------------------------------------------------------
-    |
-    | Tidak membutuhkan username atau kode tambahan.
-    | Token dibaca dari cookie browser.
-    |
     */
 
     public function status(Request $request): JsonResponse
@@ -500,7 +563,9 @@ class SecurityRecoveryController extends Controller
         );
 
         if (!$token) {
-            return $this->noRecoverySession();
+            return $this->noRecoverySession(
+                $request
+            );
         }
 
         $row = DB::table('account_recovery_requests')
@@ -511,28 +576,49 @@ class SecurityRecoveryController extends Controller
             ->first();
 
         /*
-         * Token yang tidak dikenal tetap mendapat
-         * respons generik.
+         * PERBAIKAN UTAMA:
+         *
+         * Jika token tidak ditemukan di database,
+         * jangan mengembalikan status pending.
          */
 
-        $status = 'pending';
+        if (!$row) {
+            return $this->noRecoverySession(
+                $request
+            );
+        }
 
-        if ($row) {
-            $isExpired =
-                now()->greaterThanOrEqualTo(
-                    $row->expires_at
-                );
+        $status = $row->status;
 
-            $status = (
-                $isExpired &&
-                in_array(
-                    $row->status,
-                    ['pending', 'approved'],
-                    true
-                )
+        if (
+            in_array(
+                $status,
+                ['pending', 'approved'],
+                true
+            ) &&
+            now()->greaterThanOrEqualTo(
+                $row->expires_at
             )
-                ? 'expired'
-                : $row->status;
+        ) {
+            $status = 'expired';
+        }
+
+        if (
+            !in_array(
+                $status,
+                [
+                    'pending',
+                    'approved',
+                    'rejected',
+                    'expired',
+                    'completed',
+                ],
+                true
+            )
+        ) {
+            return $this->noRecoverySession(
+                $request
+            );
         }
 
         $response = response()->json([
@@ -541,15 +627,21 @@ class SecurityRecoveryController extends Controller
             'data' => [
                 'status' => $status,
             ],
+
         ])->header(
             'Cache-Control',
             'no-store'
         );
 
+        /*
+         * Bersihkan cookie jika pemulihan
+         * sudah tidak dapat dilanjutkan.
+         */
+
         if (
             in_array(
                 $status,
-                ['expired', 'completed', 'rejected'],
+                ['expired', 'rejected', 'completed'],
                 true
             )
         ) {
@@ -565,14 +657,6 @@ class SecurityRecoveryController extends Controller
     |--------------------------------------------------------------------------
     | Reset Password
     |--------------------------------------------------------------------------
-    |
-    | Password hanya dapat diubah apabila:
-    |
-    | 1. Sesi pemulihan valid.
-    | 2. Permintaan disetujui Superadmin.
-    | 3. Permintaan belum kedaluwarsa.
-    | 4. Permintaan belum pernah digunakan.
-    |
     */
 
     public function reset(Request $request): JsonResponse
@@ -584,7 +668,9 @@ class SecurityRecoveryController extends Controller
         );
 
         if (!$token) {
-            return $this->noRecoverySession();
+            return $this->noRecoverySession(
+                $request
+            );
         }
 
         $data = $request->validate([
@@ -617,10 +703,11 @@ class SecurityRecoveryController extends Controller
             $token
         );
 
-        $updated = DB::transaction(function () use (
+        $result = DB::transaction(function () use (
             $data,
             $tokenHash
-        ): bool {
+        ): string {
+
             $initialRow = DB::table(
                 'account_recovery_requests'
             )
@@ -631,15 +718,20 @@ class SecurityRecoveryController extends Controller
                 ->first();
 
             if (!$initialRow) {
-                return false;
+                return 'no_session';
             }
+
+            /*
+             * Kunci user terlebih dahulu agar
+             * konsisten dengan proses pengajuan.
+             */
 
             $user = User::query()
                 ->lockForUpdate()
                 ->find($initialRow->user_id);
 
             if (!$user) {
-                return false;
+                return 'no_session';
             }
 
             $row = DB::table(
@@ -654,17 +746,30 @@ class SecurityRecoveryController extends Controller
 
             if (
                 !$row ||
-                (string) $row->user_id !== (string) $user->id ||
-                $row->status !== 'approved' ||
+                (string) $row->user_id !==
+                    (string) $user->id
+            ) {
+                return 'no_session';
+            }
+
+            if (
                 now()->greaterThanOrEqualTo(
                     $row->expires_at
                 )
             ) {
-                return false;
+                return 'expired';
+            }
+
+            if ($row->status === 'pending') {
+                return 'pending';
+            }
+
+            if ($row->status !== 'approved') {
+                return 'no_session';
             }
 
             /*
-             * Simpan password baru dalam bentuk hash.
+             * Simpan password baru.
              */
 
             $user->forceFill([
@@ -677,13 +782,13 @@ class SecurityRecoveryController extends Controller
             ])->save();
 
             /*
-             * Cabut seluruh sesi login akun terkait.
+             * Cabut semua token login lama.
              */
 
             $user->tokens()->delete();
 
             /*
-             * Nonaktifkan token pemulihan email lama.
+             * Nonaktifkan token reset email lama.
              */
 
             DB::table('password_reset_tokens')
@@ -691,7 +796,7 @@ class SecurityRecoveryController extends Controller
                 ->delete();
 
             /*
-             * Tandai permintaan sebagai selesai.
+             * Tandai pemulihan sebagai selesai.
              */
 
             DB::table('account_recovery_requests')
@@ -703,7 +808,7 @@ class SecurityRecoveryController extends Controller
                 ]);
 
             /*
-             * Batalkan permintaan aktif lainnya.
+             * Batalkan pengajuan aktif lainnya.
              */
 
             DB::table('account_recovery_requests')
@@ -723,17 +828,32 @@ class SecurityRecoveryController extends Controller
                     'updated_at' => now(),
                 ]);
 
-            return true;
+            return 'success';
 
         }, 3);
 
-        if (!$updated) {
+        if (
+            in_array(
+                $result,
+                ['no_session', 'expired'],
+                true
+            )
+        ) {
+            return $this->noRecoverySession(
+                $request
+            );
+        }
+
+        if ($result !== 'success') {
             return response()->json([
                 'success' => false,
 
                 'message' =>
-                    'Pemulihan belum disetujui, '
-                    . 'sesi tidak valid, atau sudah kedaluwarsa.',
+                    'Permintaan pemulihan belum disetujui Superadmin.',
+
+                'data' => [
+                    'status' => 'pending',
+                ],
 
             ], 422)->header(
                 'Cache-Control',
@@ -741,16 +861,11 @@ class SecurityRecoveryController extends Controller
             );
         }
 
-        /*
-         * Hapus cookie setelah reset berhasil.
-         * Token tidak dapat digunakan kembali.
-         */
-
         return response()->json([
             'success' => true,
 
             'message' =>
-                'Password berhasil diubah. '
+                'Password berhasil diperbarui. '
                 . 'Silakan login menggunakan password baru.',
 
             'data' => [
@@ -767,12 +882,8 @@ class SecurityRecoveryController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Daftar Permintaan Pemulihan
+    | Daftar Permintaan Pemulihan - Superadmin
     |--------------------------------------------------------------------------
-    |
-    | Khusus Superadmin.
-    | Token dan jawaban rahasia tidak ditampilkan.
-    |
     */
 
     public function adminIndex(Request $request): JsonResponse
@@ -811,12 +922,19 @@ class SecurityRecoveryController extends Controller
                 'reviewer.name as reviewed_by_name',
             ])
             ->orderByRaw(
-                "CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END"
+                "CASE
+                    WHEN r.status = 'pending'
+                    AND r.expires_at > ?
+                    THEN 0
+                    ELSE 1
+                END",
+                [now()]
             )
             ->orderByDesc('r.created_at')
             ->limit(100)
             ->get()
             ->map(function ($record) {
+
                 if (
                     in_array(
                         $record->status,
@@ -835,6 +953,7 @@ class SecurityRecoveryController extends Controller
 
         return response()->json([
             'success' => true,
+
             'data' => $records,
 
         ])->header(
@@ -853,6 +972,7 @@ class SecurityRecoveryController extends Controller
         Request $request,
         string $id
     ): JsonResponse {
+
         $this->requireSuperadmin($request);
 
         $data = $request->validate([
@@ -891,6 +1011,7 @@ class SecurityRecoveryController extends Controller
             $id,
             $data
         ): string {
+
             $row = DB::table(
                 'account_recovery_requests'
             )
@@ -912,6 +1033,11 @@ class SecurityRecoveryController extends Controller
             ) {
                 return 'expired';
             }
+
+            /*
+             * Superadmin tidak boleh menyetujui
+             * permintaan akunnya sendiri.
+             */
 
             if (
                 (int) $row->user_id ===
@@ -947,6 +1073,7 @@ class SecurityRecoveryController extends Controller
                 'success' => false,
 
                 'message' => match ($result) {
+
                     'self_review' =>
                         'Superadmin tidak dapat menyetujui '
                         . 'pemulihan akunnya sendiri.',

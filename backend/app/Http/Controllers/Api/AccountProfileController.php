@@ -40,8 +40,18 @@ class AccountProfileController extends Controller
 
     private function profile(User $user): array
     {
-        $extra = DB::table('account_profiles')
-            ->where('user_id', $user->id)
+        $extra = DB::table('account_profiles as p')
+            ->leftJoin(
+                'organizational_units as o',
+                'o.id',
+                '=',
+                'p.unit_id'
+            )
+            ->where('p.user_id', $user->id)
+            ->select([
+                'p.*',
+                'o.name as master_unit_name',
+            ])
             ->first();
 
         return [
@@ -53,8 +63,12 @@ class AccountProfileController extends Controller
             'phone_number' =>
                 $extra?->phone_number ?? '',
 
+            'unit_id' => $extra?->unit_id,
+
             'unit_name' =>
-                $extra?->unit_name ?? '',
+                $extra?->master_unit_name ??
+                $extra?->unit_name ??
+                '',
 
             'job_title' =>
                 $extra?->job_title ?? '',
@@ -130,11 +144,16 @@ class AccountProfileController extends Controller
                 'regex:/^\+?[0-9][0-9\s().-]{5,29}$/',
             ],
 
-            'unit_name' => [
-                'nullable',
-                'string',
-                'max:150',
-            ],
+            ...(($isSelf && $request->user()?->role !== 'superadmin') ? [] : [
+                'unit_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists(
+                        'organizational_units',
+                        'id'
+                    ),
+                ],
+            ]),
 
             'job_title' => [
                 'nullable',
@@ -198,9 +217,7 @@ class AccountProfileController extends Controller
                 $data['phone_number'] ?? null
             ),
 
-            'unit_name' => $this->optionalText(
-                $data['unit_name'] ?? null
-            ),
+
 
             'job_title' => $this->optionalText(
                 $data['job_title'] ?? null
@@ -250,6 +267,44 @@ class AccountProfileController extends Controller
             $oldProfile = DB::table('account_profiles')
                 ->where('user_id', $locked->id)
                 ->first();
+
+            if ($isSelf && $actor->role !== 'superadmin') {
+
+                // User tidak dapat mengubah unit sendiri.
+
+                $newProfile['unit_id'] =
+                    $oldProfile?->unit_id;
+
+                $newProfile['unit_name'] =
+                    $oldProfile?->unit_name;
+
+            } else {
+
+                // Superadmin dapat menetapkan unit pengguna.
+
+                $unit = DB::table('organizational_units')
+                    ->where('id', $data['unit_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    !$unit ||
+                    (
+                        !$unit->is_active &&
+                        (int) ($oldProfile?->unit_id ?? 0) !==
+                        (int) $unit->id
+                    )
+                ) {
+                    throw ValidationException::withMessages([
+                        'unit_id' => [
+                            'Pilih unit yang masih aktif.',
+                        ],
+                    ]);
+                }
+
+                $newProfile['unit_id'] = $unit->id;
+                $newProfile['unit_name'] = $unit->name;
+            }
 
             $changes = [];
 
@@ -329,6 +384,7 @@ class AccountProfileController extends Controller
                 ['user_id'],
                 [
                     'phone_number',
+                    'unit_id',
                     'unit_name',
                     'job_title',
                     'updated_at',
@@ -507,6 +563,12 @@ class AccountProfileController extends Controller
                 '=',
                 'u.id'
             )
+            ->leftJoin(
+                'organizational_units as o',
+                'o.id',
+                '=',
+                'p.unit_id'
+            )
             ->select([
                 'u.id',
                 'u.name',
@@ -515,7 +577,8 @@ class AccountProfileController extends Controller
                 'u.role',
 
                 'p.phone_number',
-                'p.unit_name',
+                'p.unit_id',
+                DB::raw('COALESCE(o.name, p.unit_name) as unit_name'),
                 'p.job_title',
             ])
             ->orderBy('u.name')

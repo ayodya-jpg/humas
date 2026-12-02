@@ -232,6 +232,8 @@ class OrderController extends Controller
                                             ]
                                         ),
 
+                                    'unit_name' => $validated['unit_name'],
+
                                     'institution_name' =>
                                         trim(
                                             $validated[
@@ -696,6 +698,8 @@ class OrderController extends Controller
                                         'pic_phone'
                                     ]
                                 ),
+
+                            'unit_name' => $validated['unit_name'],
 
                             'institution_name' =>
                                 trim(
@@ -1333,6 +1337,47 @@ class OrderController extends Controller
                     'regex:/^[0-9+\-\s().]+$/',
                 ],
 
+                'unit_name' => [
+                    'required',
+                    'string',
+                    'max:255',
+
+                    function ($attribute, $value, $fail) use ($existingOrder) {
+
+                        /*
+                         * Pengajuan revisi boleh mempertahankan
+                         * unit yang tercatat sebelumnya.
+                         */
+
+                        if (
+                            $existingOrder &&
+                            (string) $existingOrder->unit_name ===
+                                (string) $value
+                        ) {
+                            return;
+                        }
+
+                        /*
+                         * Pengajuan baru harus menggunakan
+                         * unit aktif dari master data.
+                         */
+
+                        $unitExists = DB::table(
+                            'organizational_units'
+                        )
+                            ->where('name', $value)
+                            ->where('is_active', true)
+                            ->exists();
+
+                        if (!$unitExists) {
+                            $fail(
+                                'Unit tidak terdaftar atau sudah dinonaktifkan.'
+                            );
+                        }
+
+                    },
+                ],
+
                 'institution_name' => [
                     'required',
                     'string',
@@ -1409,6 +1454,15 @@ class OrderController extends Controller
 
                 'pic_name.min' =>
                     'Nama PIC minimal dua karakter.',
+
+                'unit_name.required' =>
+                    'Unit atau program studi wajib dipilih.',
+
+                'unit_name.in' =>
+                    'Unit atau program studi yang dipilih tidak valid.',
+
+                'unit_name.max' =>
+                    'Nama unit maksimal 255 karakter.',
 
                 'pic_phone.required' =>
                     'Nomor PIC wajib diisi.',

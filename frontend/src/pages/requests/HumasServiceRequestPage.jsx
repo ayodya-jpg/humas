@@ -21,30 +21,7 @@ import {
     showWarningAlert,
 } from '../../utils/sweetAlert';
 
-const UNIT_OPTIONS = [
-    'TEKNIK TELEKOMUNIKASI',
-    'TEKNIK ELEKTRO',
-    'TEKNIK KOMPUTER',
-    'TEKNIK INDUSTRI',
-    'SISTEM INFORMASI',
-    'TEKNIK LOGISTIK',
-    'INFORMATIKA',
-    'TEKNOLOGI INFORMASI',
-    'REKAYASA PERANGKAT LUNAK',
-    'SAINS DATA',
-    'DIGITAL BISNIS',
-    'KEMAHASISWAAN',
-    'AKADEMIK',
-    'KEUANGAN',
-    'LOGISTIK',
-    'PUTI',
-    'ADMISI',
-    'LPPM',
-    'LABORATORIUM, PUSAT BAHASA & PERPUSTAKAAN',
-    'SDM',
-    'SPMP',
-    'Lainnya',
-];
+
 
 const COVERAGE_OPTIONS = [
     {
@@ -385,6 +362,90 @@ const SectionHeader = ({
 };
 
 export default function HumasServiceRequestPage() {
+
+    const [
+        masterUnitOptions,
+        setMasterUnitOptions,
+    ] = useState([]);
+
+    const [unitLoading, setUnitLoading] =
+        useState(true);
+
+    const [unitError, setUnitError] =
+        useState('');
+
+    const [unitReload, setUnitReload] =
+        useState(0);
+
+    useEffect(() => {
+
+        let active = true;
+
+        const loadMasterUnits = async () => {
+
+            setUnitLoading(true);
+            setUnitError('');
+
+            try {
+
+                const response = await api.get(
+                    '/organizational-units'
+                );
+
+                const records = response?.data?.data;
+
+                if (!Array.isArray(records)) {
+                    throw new Error(
+                        'Daftar master unit tidak valid.'
+                    );
+                }
+
+                const names = records
+                    .filter((unit) =>
+                        unit.is_active === true ||
+                        unit.is_active === 1
+                    )
+                    .map((unit) => unit.name)
+                    .filter(Boolean);
+
+                if (active) {
+                    setMasterUnitOptions([
+                        ...new Set([
+                            ...names,
+                            'Lainnya',
+                        ]),
+                    ]);
+                }
+
+            } catch (error) {
+
+                if (active) {
+                    setMasterUnitOptions([]);
+
+                    setUnitError(
+                        error?.response?.data?.message ||
+                        'Daftar unit gagal dimuat.'
+                    );
+                }
+
+            } finally {
+
+                if (active) {
+                    setUnitLoading(false);
+                }
+
+            }
+
+        };
+
+        loadMasterUnits();
+
+        return () => {
+            active = false;
+        };
+
+    }, [unitReload]);
+
     const navigate =
         useNavigate();
 
@@ -1467,15 +1528,13 @@ export default function HumasServiceRequestPage() {
                                             onChange={
                                                 handleChange
                                             }
-                                            disabled={
-                                                submitting
-                                            }
+                                            disabled={submitting || unitLoading || Boolean(unitError)}
                                         >
                                             <option value="">
-                                                Pilih unit atau program studi
+                                                {unitLoading ? 'Memuat daftar unit...' : 'Pilih unit atau program studi'}
                                             </option>
 
-                                            {UNIT_OPTIONS.map(
+                                            {masterUnitOptions.map(
                                                 (
                                                     unit
                                                 ) => (
@@ -1492,6 +1551,26 @@ export default function HumasServiceRequestPage() {
                                                 )
                                             )}
                                         </select>
+
+                                        {unitError && (
+                                            <div className="small text-danger mt-2">
+
+                                                {unitError}
+
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-link btn-sm"
+                                                    onClick={() =>
+                                                        setUnitReload(
+                                                            (previous) => previous + 1
+                                                        )
+                                                    }
+                                                >
+                                                    Coba lagi
+                                                </button>
+
+                                            </div>
+                                        )}
                                     </div>
 
                                     {form.unit_name ===

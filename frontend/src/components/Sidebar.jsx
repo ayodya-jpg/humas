@@ -249,42 +249,31 @@ const createMenuGroups = (basePath) => [
     */
 
     {
-        title: 'Manajemen Sistem',
-        adminOnly: true,
+        title: basePath === '/user'
+            ? 'Manajemen Akun'
+            : 'Manajemen Sistem',
+
         items: [
+            ...(basePath === '/admin'
+                ? [
+                    {
+                        label: 'Manajemen User',
+                        icon: 'bi-people',
+                        path: '/admin/users',
+                        publicAuthenticated: true,
+                        managementGroup: true,
+                    },
+                ]
+                : []),
+
             {
-                label: 'Manajemen User',
-                icon: 'bi-people-fill',
-                path: '/admin/users',
-                permission: [
-                    'users.view',
-                    'users.manage',
-                ],
-                badgeKey: null,
-            },
-            // {
-            //     label: 'Tambah User',
-            //     icon: 'bi-person-plus-fill',
-            //     path: '/admin/users/create',
-            //     superadminOnly: true,
-            //     permission: null,
-            //     badgeKey: null,
-            // },
-            {
-                label: 'Pengaturan Layanan',
-                icon: 'bi-sliders2',
-                path: '/admin/humas-settings',
-                adminRoleOnly: true,
-                permission: null,
-                badgeKey: null,
-            },
-            {
-                label: 'Profil & Keamanan',
-                icon: 'bi-person-gear',
-                path: `${basePath}/account-security`,
-                permission: null,
+                label: 'Pengaturan',
+                icon: 'bi-gear',
+                path: basePath === '/admin'
+                    ? '/admin/humas-settings'
+                    : '/user/account-security',
                 publicAuthenticated: true,
-                badgeKey: null,
+                settingsGroup: true,
             },
         ],
     },
@@ -391,6 +380,77 @@ export default function Sidebar({
         currentUser
     );
 
+
+    const pathname = location.pathname;
+
+    const isUserManagementLocation =
+        pathname === '/admin/users' ||
+        pathname.startsWith('/admin/users/') ||
+        pathname === '/admin/recovery-requests' ||
+        pathname === '/admin/account-security';
+
+    const isSettingsLocation =
+        basePath === '/user'
+            ? pathname === '/user/account-security'
+            : pathname === '/admin/humas-settings';
+
+    const [settingsOpen, setSettingsOpen] =
+        useState(isSettingsLocation);
+
+    const [userMenuOpen, setUserMenuOpen] =
+        useState(isUserManagementLocation);
+
+    useEffect(() => {
+        if (isSettingsLocation) {
+            setSettingsOpen(true);
+        }
+
+        if (isUserManagementLocation) {
+            setUserMenuOpen(true);
+        }
+    }, [
+        pathname,
+        location.search,
+        isSettingsLocation,
+        isUserManagementLocation,
+    ]);
+
+    const currentUserTab =
+        new URLSearchParams(location.search).get('tab') ||
+        'users';
+
+    const canViewUsers =
+        !isUserRole &&
+        hasPermission(currentUser, [
+            'users.view',
+            'users.manage',
+        ]);
+
+    const renderSettingsLink = (
+        path,
+        label,
+        active
+    ) => (
+        <Link
+            key={path}
+            to={path}
+            onClick={closeSidebar}
+            aria-current={active ? 'page' : undefined}
+            className={`sidebar-link ${active ? 'active' : ''}`}
+            style={{
+                fontSize: 12,
+                fontWeight: active ? 600 : 400,
+                minHeight: 34,
+                padding: '8px 12px',
+                whiteSpace: 'normal',
+                lineHeight: 1.5,
+            }}
+        >
+            <span className="sidebar-link-text">
+                {label}
+            </span>
+        </Link>
+    );
     const isOpen =
         Boolean(sidebarOpen) ||
         Boolean(isSidebarOpen);
@@ -682,6 +742,23 @@ export default function Sidebar({
     */
 
     const isActiveMenu = (item) => {
+
+        if (item.path === `${basePath}/account-security`) {
+            const pathname = location.pathname;
+
+            if (basePath === '/user') {
+                return pathname === '/user/account-security';
+            }
+
+            return (
+                pathname === '/admin/account-security' ||
+                pathname === '/admin/humas-settings' ||
+                pathname === '/admin/users' ||
+                pathname.startsWith('/admin/users/') ||
+                pathname === '/admin/recovery-requests'
+            );
+        }
+
         if (
             item.path === `${basePath}/dashboard` ||
             item.path === `${basePath}/director-schedule`
@@ -848,6 +925,151 @@ export default function Sidebar({
                             <div className="sidebar-menu">
                                 {group.items.map(
                                     (item) => {
+                                        if (
+                                            item.managementGroup ||
+                                            item.settingsGroup
+                                        ) {
+                                            const isManagement =
+                                                Boolean(item.managementGroup);
+
+                                            const expanded =
+                                                isManagement
+                                                    ? userMenuOpen
+                                                    : settingsOpen;
+
+                                            const menuId =
+                                                isManagement
+                                                    ? 'sidebar-user-management'
+                                                    : 'sidebar-system-settings';
+
+                                            const toggleMenu = () => {
+                                                if (isManagement) {
+                                                    setUserMenuOpen(
+                                                        (previous) => !previous
+                                                    );
+                                                } else {
+                                                    setSettingsOpen(
+                                                        (previous) => !previous
+                                                    );
+                                                }
+                                            };
+
+                                            return (
+                                                <div key={menuId}>
+
+                                                    <button
+                                                        type="button"
+                                                        className="sidebar-link w-100 border-0"
+                                                        aria-expanded={expanded}
+                                                        aria-controls={menuId}
+                                                        onClick={toggleMenu}
+                                                        style={{
+                                                            textAlign: 'left',
+                                                            background: 'transparent',
+                                                        }}
+                                                    >
+                                                        <span className="sidebar-link-icon">
+                                                            <i className={`bi ${item.icon}`} />
+                                                        </span>
+
+                                                        <span className="sidebar-link-text">
+                                                            {item.label}
+                                                        </span>
+
+                                                        <i
+                                                            className={`bi ${
+                                                                expanded
+                                                                    ? 'bi-chevron-up'
+                                                                    : 'bi-chevron-down'
+                                                            } ms-auto small`}
+                                                        />
+                                                    </button>
+
+                                                    {expanded && (
+                                                        <div
+                                                            id={menuId}
+                                                            className="ms-3 ps-2 mt-1 mb-2"
+                                                            style={{
+                                                                borderLeft:
+                                                                    '1px solid rgba(255,255,255,.18)',
+                                                            }}
+                                                        >
+
+                                                            {isManagement ? (
+                                                                <>
+                                                                    {canViewUsers && (
+                                                                        <>
+                                                                            {renderSettingsLink(
+                                                                                '/admin/users',
+                                                                                'Daftar User & Hak Akses',
+                                                                                (
+                                                                                    pathname === '/admin/users' &&
+                                                                                    currentUserTab === 'users'
+                                                                                ) ||
+                                                                                pathname.startsWith('/admin/users/')
+                                                                            )}
+
+                                                                            {role === 'superadmin' && (
+                                                                                <>
+                                                                                    {renderSettingsLink(
+                                                                                        '/admin/users?tab=profiles',
+                                                                                        'Edit Profil User',
+                                                                                        pathname === '/admin/users' &&
+                                                                                        currentUserTab === 'profiles'
+                                                                                    )}
+
+                                                                                    {renderSettingsLink(
+                                                                                        '/admin/users?tab=units',
+                                                                                        'Manajemen Unit',
+                                                                                        pathname === '/admin/users' &&
+                                                                                        currentUserTab === 'units'
+                                                                                    )}
+
+                                                                                    {renderSettingsLink(
+
+                                                                                        '/admin/users?tab=recovery',
+                                                                                        'Persetujuan Pemulihan',
+                                                                                        (
+                                                                                            pathname === '/admin/users' &&
+                                                                                            currentUserTab === 'recovery'
+                                                                                        ) ||
+                                                                                        pathname === '/admin/recovery-requests'
+                                                                                    )}
+                                                                                </>
+                                                                            )}
+                                                                        </>
+                                                                    )}
+
+                                                                    {renderSettingsLink(
+                                                                        '/admin/account-security',
+                                                                        'Profil & Keamanan Saya',
+                                                                        pathname === '/admin/account-security'
+                                                                    )}
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    {isUserRole ? (
+                                                                        renderSettingsLink(
+                                                                            '/user/account-security',
+                                                                            'Profil & Keamanan',
+                                                                            pathname === '/user/account-security'
+                                                                        )
+                                                                    ) : (
+                                                                        renderSettingsLink(
+                                                                            '/admin/humas-settings',
+                                                                            'Pengaturan Layanan',
+                                                                            pathname === '/admin/humas-settings'
+                                                                        )
+                                                                    )}
+                                                                </>
+                                                            )}
+
+                                                        </div>
+                                                    )}
+
+                                                </div>
+                                            );
+                                        }
                                         const active =
                                             isActiveMenu(
                                                 item

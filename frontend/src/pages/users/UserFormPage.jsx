@@ -403,6 +403,7 @@ const LOCAL_IMPLIED_PERMISSIONS = {
 };
 
 const INITIAL_FORM = {
+    unit_id: '',
     name: '',
     username: '',
     email: '',
@@ -595,6 +596,12 @@ export default function UserFormPage() {
     ] = useState(INITIAL_FORM);
 
     const [
+        organizationalUnits,
+        setOrganizationalUnits,
+    ] = useState([]);
+
+
+    const [
         availableRoles,
         setAvailableRoles,
     ] = useState(
@@ -737,7 +744,23 @@ export default function UserFormPage() {
                         backendImplied
                     );
 
+                    const unitResponse = await api.get(
+                        '/admin/organizational-units'
+                    );
+
+                    const unitRecords =
+                        unitResponse?.data?.data;
+
+                    if (!Array.isArray(unitRecords)) {
+                        throw new Error(
+                            'Daftar master unit gagal dimuat.'
+                        );
+                    }
+
+                    setOrganizationalUnits(unitRecords);
+
                     if (!isEdit) {
+
                         const initialPermissions =
                             normalizePermissions(
                                 backendDefaults.user ||
@@ -793,6 +816,8 @@ export default function UserFormPage() {
                     setOriginalUser(user);
 
                     setForm({
+                        unit_id: String(user.unit_id ?? ''),
+
                         name:
                             user.name ||
                             '',
@@ -1225,6 +1250,30 @@ export default function UserFormPage() {
     };
 
     const validateForm = () => {
+
+        const selectedUnit =
+            organizationalUnits.find(
+                (unit) =>
+                    String(unit.id) ===
+                    String(form.unit_id)
+            );
+
+        const isExistingUnit =
+            isEdit &&
+            String(originalUser?.unit_id ?? '') ===
+            String(form.unit_id);
+
+        if (
+            !selectedUnit ||
+            (!selectedUnit.is_active && !isExistingUnit)
+        ) {
+            showWarningAlert(
+                'Unit Wajib Dipilih',
+                'Pilih unit atau program studi yang valid.'
+            );
+
+            return false;
+        }
         if (!canManage) {
             showErrorAlert(
                 'Akses Ditolak',
@@ -1435,6 +1484,15 @@ export default function UserFormPage() {
                 payload.password_confirmation =
                     form.password_confirmation;
             }
+
+            /*
+             * Unit wajib dikirim saat membuat user.
+             *
+             * Perubahan unit akun lama dilakukan
+             * melalui menu Edit Profil User.
+             */
+
+            payload.unit_id = Number(form.unit_id);
 
             let response;
 
@@ -1767,7 +1825,7 @@ export default function UserFormPage() {
                                         </div>
                                     </div>
 
-                                    <div className="col-12">
+                                    <div className="col-md-6">
                                         <label
                                             htmlFor="email"
                                             className="form-label fw-bold"
@@ -1795,6 +1853,65 @@ export default function UserFormPage() {
                                         />
                                     </div>
 
+                                    <div className="col-md-6">
+
+                                        <label
+                                            htmlFor="unit_id"
+                                            className="form-label fw-bold"
+                                        >
+                                            Unit / Program Studi
+                                            <span className="text-danger ms-1">
+                                                *
+                                            </span>
+                                        </label>
+
+                                        <select
+                                            id="unit_id"
+                                            name="unit_id"
+                                            className="form-select rounded-pill"
+                                            value={form.unit_id}
+                                            onChange={handleChange}
+                                            disabled={submitting}
+                                            required
+                                        >
+                                            <option value="">
+                                                Pilih Unit / Program Studi
+                                            </option>
+
+                                            {organizationalUnits
+                                                .filter((unit) =>
+                                                    unit.is_active ||
+                                                    (
+                                                        isEdit &&
+                                                        String(unit.id) ===
+                                                        String(originalUser?.unit_id)
+                                                    )
+                                                )
+                                                .map((unit) => (
+                                                    <option
+                                                        key={unit.id}
+                                                        value={String(unit.id)}
+                                                    >
+                                                        {unit.name}
+                                                        {!unit.is_active
+                                                            ? ' (Nonaktif)'
+                                                            : ''}
+                                                    </option>
+                                                ))
+                                            }
+                                        </select>
+
+                                        {isEdit &&
+                                            !form.unit_id &&
+                                            originalUser?.unit_name && (
+                                                <div className="form-text text-warning">
+                                                    Unit lama: {originalUser.unit_name}.
+                                                    Pilih unit dari master data.
+                                                </div>
+                                            )
+                                        }
+
+                                    </div>
                                     <div className="col-md-6">
                                         <label
                                             htmlFor="password"

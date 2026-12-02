@@ -16,11 +16,19 @@ import {
     showWarningAlert,
 } from '../utils/sweetAlert';
 
+import {
+    useMerchandiseUnitOptions,
+    GUEST_POSITION_OPTIONS,
+    MERCHANDISE_PACKAGES,
+    GuestPositionDropdown,
+} from '../pages/requests/MerchandiseRequestPage';
+
 const INITIAL_FORM = {
     event_name: '',
 
     pic_name: '',
     pic_phone: '',
+    unit_name: '',
 
     activity_date: '',
     pickup_date: '',
@@ -186,6 +194,12 @@ export default function MerchandiseRevisionForm({
     order,
     onSuccess,
 }) {
+
+    const UNIT_OPTIONS =
+        useMerchandiseUnitOptions(
+            order?.unit_name || ''
+        );
+
     const [
         products,
         setProducts,
@@ -252,6 +266,28 @@ export default function MerchandiseRevisionForm({
             []
         );
 
+    const [guestPositionChoice, setGuestPositionChoice] =
+        useState('');
+
+    const guestRecommendation =
+        GUEST_POSITION_OPTIONS.find(
+            (item) => item.label === guestPositionChoice
+        );
+
+    const handleGuestPositionChange = (event) => {
+        const value = event.target.value;
+
+        setGuestPositionChoice(value);
+
+        setForm((previous) => ({
+            ...previous,
+            guest_position:
+                value === '__other__'
+                    ? ''
+                    : value,
+        }));
+    };
+
     const initializeForm =
         useCallback(
             () => {
@@ -273,6 +309,11 @@ export default function MerchandiseRevisionForm({
                     pic_phone:
                         order.pic_phone ||
                         '',
+
+                    unit_name:
+                        UNIT_OPTIONS.includes(order.unit_name)
+                            ? order.unit_name
+                            : '',
 
                     activity_date:
                         toInputDate(
@@ -300,6 +341,19 @@ export default function MerchandiseRevisionForm({
                         order.user_note ||
                         '',
                 };
+
+                const savedPosition =
+                    String(nextForm.guest_position || '').trim();
+
+                setGuestPositionChoice(
+                    GUEST_POSITION_OPTIONS.some(
+                        (item) => item.label === savedPosition
+                    )
+                        ? savedPosition
+                        : savedPosition
+                            ? '__other__'
+                            : ''
+                );
 
                 setForm(
                     nextForm
@@ -850,6 +904,15 @@ export default function MerchandiseRevisionForm({
 
     const validateForm =
         async () => {
+            if (!UNIT_OPTIONS.includes(form.unit_name)) {
+                await showWarningAlert(
+                    'Unit Wajib Dipilih',
+                    'Pilih unit atau program studi terlebih dahulu.'
+                );
+
+                return false;
+            }
+
             if (
                 !form.event_name.trim()
             ) {
@@ -1021,7 +1084,7 @@ export default function MerchandiseRevisionForm({
             }
 
             if (
-                !form.guest_position.trim()
+                !guestPositionChoice || form.guest_position.trim().length < 2
             ) {
                 await showWarningAlert(
                     'Jabatan Wajib Diisi',
@@ -1152,6 +1215,11 @@ export default function MerchandiseRevisionForm({
                 payload.append(
                     'pic_phone',
                     form.pic_phone.trim()
+                );
+
+                payload.append(
+                    'unit_name',
+                    form.unit_name
                 );
 
                 payload.append(
@@ -1414,6 +1482,42 @@ export default function MerchandiseRevisionForm({
                                     </div>
 
                                     <div className="col-md-6">
+                                        <label
+                                            htmlFor="revision-unit-name"
+                                            className="form-label fw-bold"
+                                        >
+                                            Unit / Program Studi
+                                        </label>
+
+                                        <fieldset
+                                            disabled={submitting}
+                                            className="border-0 p-0 m-0"
+                                            style={{ minWidth: 0 }}
+                                        >
+                                            <GuestPositionDropdown
+                                                id="revision-unit-name"
+                                                placeholder="Pilih unit atau program studi"
+                                                menuLabel="Pilihan unit atau program studi"
+                                                optionList={UNIT_OPTIONS.map(
+                                                    (unit) => ({
+                                                        label: unit,
+                                                        value: unit,
+                                                    })
+                                                )}
+                                                value={form.unit_name}
+                                                onChange={(event) =>
+                                                    handleChange({
+                                                        target: {
+                                                            name: 'unit_name',
+                                                            value: event.target.value,
+                                                        },
+                                                    })
+                                                }
+                                            />
+                                        </fieldset>
+                                    </div>
+
+                                    <div className="col-md-6">
                                         <label className="form-label fw-bold">
                                             Tanggal Kegiatan
                                         </label>
@@ -1521,26 +1625,77 @@ export default function MerchandiseRevisionForm({
                                     </div>
 
                                     <div className="col-md-6">
-                                        <label className="form-label fw-bold">
-                                            Jabatan Tamu
+                                        <label
+                                            htmlFor="revision-guest-position"
+                                            className="form-label fw-bold"
+                                        >
+                                            Jabatan / Kategori Tamu
                                         </label>
 
-                                        <input
-                                            type="text"
-                                            name="guest_position"
-                                            className="form-control rounded-pill"
-                                            value={
-                                                form.guest_position
-                                            }
-                                            onChange={
-                                                handleChange
-                                            }
-                                            disabled={
-                                                submitting
-                                            }
-                                            maxLength="255"
-                                            required
-                                        />
+                                        <fieldset
+                                            disabled={submitting}
+                                            className="border-0 p-0 m-0"
+                                            style={{ minWidth: 0 }}
+                                        >
+                                            <GuestPositionDropdown
+                                                id="revision-guest-position"
+                                                value={guestPositionChoice}
+                                                onChange={handleGuestPositionChange}
+                                            />
+
+                                            {guestPositionChoice === '__other__' && (
+                                                <div className="mt-2">
+                                                    <label
+                                                        htmlFor="revision-guest-other"
+                                                        className="form-label small"
+                                                    >
+                                                        Jabatan / Kategori Lainnya
+                                                    </label>
+
+                                                    <input
+                                                        id="revision-guest-other"
+                                                        type="text"
+                                                        name="guest_position"
+                                                        className="form-control"
+                                                        value={form.guest_position}
+                                                        onChange={handleChange}
+                                                        minLength={2}
+                                                        maxLength={255}
+                                                        required
+                                                    />
+
+                                                    <div className="form-text">
+                                                        Rekomendasi paket akan disesuaikan
+                                                        oleh Admin SEKPiM.
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {guestRecommendation && (
+                                                <div
+                                                    className="form-text mt-2"
+                                                    aria-live="polite"
+                                                >
+                                                    <i className="bi bi-info-circle me-1" />
+
+                                                    Rekomendasi:{' '}
+
+                                                    <strong className="text-danger">
+                                                        Level {guestRecommendation.level}
+                                                        {' — '}
+                                                        {MERCHANDISE_PACKAGES[
+                                                            guestRecommendation.level
+                                                        ]}
+                                                    </strong>
+
+                                                    <div className="mt-1">
+                                                        Silakan sesuaikan pemilihan
+                                                        merchandise dengan rekomendasi
+                                                        tersebut.
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </fieldset>
                                     </div>
 
                                     <div className="col-md-6">

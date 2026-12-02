@@ -770,154 +770,48 @@ export default function UserManagementPage() {
 
     return (
         <div className="container-fluid px-0">
-            <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
-                style={{
-                    background:
-                        'linear-gradient(135deg, rgba(220,38,38,0.95), rgba(15,23,42,0.98))',
-                }}
-            >
-                <div className="card-body p-4 p-lg-5 text-white">
-                    <div className="row align-items-center g-4">
-                        <div className="col-xl-7">
-                            <span className="badge rounded-pill text-bg-light text-danger px-3 py-2 mb-3">
-                                Manajemen User
-                            </span>
 
-                            <h1 className="display-6 fw-black mb-3">
-                                {canManage
-                                    ? 'Kelola akun dan hak akses.'
-                                    : 'Daftar akun dan hak akses.'}
-                            </h1>
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h2 className="h5 fw-semibold mb-1">
+                        Daftar User & Hak Akses
+                    </h2>
 
-                            <p
-                                className="mb-0 text-white-50"
-                                style={{
-                                    maxWidth: 760,
-                                    lineHeight: 1.8,
-                                }}
-                            >
-                                {canManage
-                                    ? 'Superadmin dapat menambahkan akun, mengubah role, serta menentukan menu dan fitur yang dapat digunakan oleh setiap pengguna.'
-                                    : 'Akun ini hanya dapat melihat daftar pengguna beserta hak akses efektifnya. Perubahan akun hanya dapat dilakukan oleh superadmin.'}
-                            </p>
-                        </div>
-
-                        <div className="col-xl-5">
-                            <div className="row g-3">
-                                <div className="col-6 col-md-4">
-                                    <div className="bg-white bg-opacity-10 rounded-4 p-3 h-100">
-                                        <div className="fs-3 fw-black">
-                                            {
-                                                summary.total
-                                            }
-                                        </div>
-
-                                        <div className="small text-white-50">
-                                            Total Akun
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="col-6 col-md-4">
-                                    <div className="bg-white bg-opacity-10 rounded-4 p-3 h-100">
-                                        <div className="fs-3 fw-black">
-                                            {
-                                                summary.superadmin
-                                            }
-                                        </div>
-
-                                        <div className="small text-white-50">
-                                            Super Admin
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="col-6 col-md-4">
-                                    <div className="bg-white bg-opacity-10 rounded-4 p-3 h-100">
-                                        <div className="fs-3 fw-black">
-                                            {
-                                                summary.admin
-                                            }
-                                        </div>
-
-                                        <div className="small text-white-50">
-                                            Admin
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="col-6 col-md-4">
-                                    <div className="bg-white bg-opacity-10 rounded-4 p-3 h-100">
-                                        <div className="fs-3 fw-black">
-                                            {
-                                                summary.admin_humas
-                                            }
-                                        </div>
-
-                                        <div className="small text-white-50">
-                                            Admin Humas
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="col-6 col-md-4">
-                                    <div className="bg-white bg-opacity-10 rounded-4 p-3 h-100">
-                                        <div className="fs-3 fw-black">
-                                            {
-                                                summary.admin_sekpim
-                                            }
-                                        </div>
-
-                                        <div className="small text-white-50">
-                                            Admin SEKPiM
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="col-6 col-md-4">
-                                    <div className="bg-white bg-opacity-10 rounded-4 p-3 h-100">
-                                        <div className="fs-3 fw-black">
-                                            {
-                                                summary.user
-                                            }
-                                        </div>
-
-                                        <div className="small text-white-50">
-                                            User
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <p className="small text-muted mb-0">
+                        Kelola akun dan hak akses pengguna.
+                    </p>
                 </div>
-            </section>
+
+                {canManage && (
+                    <Link
+                        to="/admin/users/create"
+                        className="btn btn-danger btn-sm px-3 py-2"
+                    >
+                        <i className="bi bi-plus-lg me-2" />
+                        Tambah User
+                    </Link>
+                )}
+            </div>
 
             {!canManage && (
-                <div className="alert alert-info border-0 shadow-sm rounded-4 mb-4">
-                    <div className="d-flex align-items-start gap-3">
-                        <i className="bi bi-eye-fill fs-4" />
-
-                        <div>
-                            <div className="fw-black">
-                                Mode hanya lihat
-                            </div>
-
-                            <div className="small">
-                                Akun dapat melihat daftar dan rincian hak akses, tetapi tidak dapat menambah, mengedit, atau menghapus user.
-                            </div>
-                        </div>
-                    </div>
+                <div className="alert alert-light border small">
+                    Anda memiliki akses untuk melihat daftar pengguna.
+                    Perubahan akun hanya dapat dilakukan oleh Superadmin.
                 </div>
             )}
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
-                <div className="card-body p-4">
-                    <div className="row g-3 align-items-end">
-                        <div className="col-lg-5">
-                            <label className="form-label fw-bold">
-                                Cari user
+            <section className="card border shadow-sm rounded-3">
+
+                <div className="card-body p-3">
+
+                    <div className="row g-3 align-items-end mb-3">
+
+                        <div className="col-lg-6">
+                            <label
+                                htmlFor="users-search"
+                                className="form-label small fw-semibold"
+                            >
+                                Cari User
                             </label>
 
                             <div className="input-group">
@@ -926,592 +820,309 @@ export default function UserManagementPage() {
                                 </span>
 
                                 <input
+                                    id="users-search"
                                     type="search"
                                     className="form-control"
-                                    placeholder="Nama, username, email, role, atau akses..."
-                                    value={
-                                        search
-                                    }
-                                    onChange={(
-                                        event
-                                    ) =>
-                                        setSearch(
-                                            event
-                                                .target
-                                                .value
-                                        )
+                                    placeholder="Nama, username, email, atau hak akses"
+                                    value={search}
+                                    onChange={(event) =>
+                                        setSearch(event.target.value)
                                     }
                                 />
                             </div>
                         </div>
 
                         <div className="col-md-6 col-lg-3">
-                            <label className="form-label fw-bold">
-                                Filter role
+                            <label
+                                htmlFor="users-role"
+                                className="form-label small fw-semibold"
+                            >
+                                Role
                             </label>
 
                             <select
+                                id="users-role"
                                 className="form-select"
-                                value={
-                                    selectedRole
-                                }
-                                onChange={(
-                                    event
-                                ) =>
-                                    setSelectedRole(
-                                        event
-                                            .target
-                                            .value
-                                    )
+                                value={selectedRole}
+                                onChange={(event) =>
+                                    setSelectedRole(event.target.value)
                                 }
                             >
                                 <option value="all">
                                     Semua Role
                                 </option>
 
-                                {ROLE_OPTIONS.map(
-                                    (role) => (
-                                        <option
-                                            key={
-                                                role.value
-                                            }
-                                            value={
-                                                role.value
-                                            }
-                                        >
-                                            {
-                                                role.label
-                                            }
-                                        </option>
-                                    )
-                                )}
+                                {ROLE_OPTIONS.map((role) => (
+                                    <option
+                                        key={role.value}
+                                        value={role.value}
+                                    >
+                                        {role.label}
+                                    </option>
+                                ))}
                             </select>
                         </div>
 
-                        <div className="col-md-6 col-lg-4">
-                            <div className="d-flex flex-wrap justify-content-lg-end gap-2">
+                        <div className="col-md-6 col-lg-3">
+                            <div className="d-flex gap-2 justify-content-lg-end">
                                 <button
                                     type="button"
-                                    className="btn btn-outline-secondary rounded-pill"
-                                    onClick={
-                                        resetFilters
-                                    }
+                                    className="btn btn-outline-secondary"
+                                    onClick={resetFilters}
                                 >
-                                    <i className="bi bi-arrow-counterclockwise me-2" />
-
                                     Reset
                                 </button>
 
                                 <button
                                     type="button"
-                                    className="btn btn-outline-danger rounded-pill"
-                                    onClick={() =>
-                                        fetchUsers(
-                                            true
-                                        )
-                                    }
-                                    disabled={
-                                        refreshing
-                                    }
+                                    className="btn btn-outline-secondary"
+                                    onClick={() => fetchUsers(true)}
+                                    disabled={refreshing}
+                                    aria-label="Muat ulang data user"
                                 >
                                     {refreshing ? (
-                                        <>
-                                            <span className="spinner-border spinner-border-sm me-2" />
-
-                                            Memuat...
-                                        </>
+                                        <span className="spinner-border spinner-border-sm" />
                                     ) : (
-                                        <>
-                                            <i className="bi bi-arrow-clockwise me-2" />
-
-                                            Refresh
-                                        </>
+                                        <i className="bi bi-arrow-clockwise" />
                                     )}
                                 </button>
-
-                                {canManage && (
-                                    <Link
-                                        to="/admin/users/create"
-                                        className="btn btn-danger rounded-pill"
-                                    >
-                                        <i className="bi bi-person-plus-fill me-2" />
-
-                                        Tambah User
-                                    </Link>
-                                )}
                             </div>
                         </div>
+
                     </div>
-                </div>
-            </section>
 
-            {loading ? (
-                <div className="card border-0 shadow-sm rounded-5">
-                    <div className="card-body p-5 text-center">
-                        <div className="spinner-border text-danger mb-3" />
-
-                        <h5 className="fw-bold mb-1">
-                            Memuat data user
-                        </h5>
-
-                        <p className="text-muted mb-0">
-                            Mohon tunggu sebentar.
-                        </p>
+                    <div className="small text-muted mb-3">
+                        Total pengguna: {summary.total}
                     </div>
-                </div>
-            ) : filteredUsers.length === 0 ? (
-                <div className="card border-0 shadow-sm rounded-5">
-                    <div className="card-body p-5 text-center">
-                        <div
-                            className="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-light text-secondary"
-                            style={{
-                                width: 82,
-                                height: 82,
-                            }}
-                        >
-                            <i className="bi bi-inbox fs-1" />
+
+                    {loading ? (
+                        <div className="text-center py-5">
+                            <div className="spinner-border spinner-border-sm text-danger" />
+                            <div className="small text-muted mt-2">
+                                Memuat data pengguna...
+                            </div>
                         </div>
+                    ) : (
+                        <div className="table-responsive border rounded-3">
+                            <table
+                                className="table table-hover align-middle small mb-0"
+                                style={{ minWidth: 780 }}
+                            >
+                                <thead className="table-light">
+                                    <tr>
+                                        <th scope="col" className="ps-3 py-3">No.</th>
+                                        <th scope="col">Nama / Username</th>
+                                        <th scope="col">Email</th>
+                                        <th scope="col">Role</th>
+                                        <th scope="col" className="text-center">
+                                            Hak Akses
+                                        </th>
+                                        <th scope="col">Dibuat</th>
+                                        <th scope="col" className="text-end pe-3">
+                                            Aksi
+                                        </th>
+                                    </tr>
+                                </thead>
 
-                        <h5 className="fw-black mb-2">
-                            User tidak ditemukan
-                        </h5>
+                                {filteredUsers.map((user, index) => {
+                                    const roleConfig =
+                                        getRoleConfig(user.role);
 
-                        <p className="text-muted mb-3">
-                            Tidak ada user berdasarkan filter yang dipilih.
-                        </p>
+                                    const effectivePermissions =
+                                        normalizePermissions(user.permissions);
 
-                        <button
-                            type="button"
-                            className="btn btn-outline-danger rounded-pill"
-                            onClick={
-                                resetFilters
-                            }
-                        >
-                            Tampilkan Semua
-                        </button>
-                    </div>
-                </div>
-            ) : (
-                <div className="row g-4">
-                    {filteredUsers.map(
-                        (user) => {
-                            const roleConfig =
-                                getRoleConfig(
-                                    user.role
-                                );
+                                    const storedPermissions =
+                                        normalizePermissions(user.stored_permissions);
 
-                            /*
-                             * permissions = akses efektif.
-                             * stored_permissions = centang yang tersimpan.
-                             */
-                            const effectivePermissions =
-                                normalizePermissions(
-                                    user.permissions
-                                );
+                                    const isCurrentAccount =
+                                        Number(currentUser.id) === Number(user.id);
 
-                            const storedPermissions =
-                                normalizePermissions(
-                                    user.stored_permissions
-                                );
+                                    const isExpanded =
+                                        expandedUsers.includes(user.id);
 
-                            const permissionGroups =
-                                getPermissionGroupSummary(
-                                    effectivePermissions
-                                );
+                                    const isSuperadmin =
+                                        user.role === 'superadmin' ||
+                                        user.is_superadmin === true;
 
-                            const isCurrentAccount =
-                                Number(
-                                    currentUser.id
-                                ) ===
-                                Number(
-                                    user.id
-                                );
+                                    return (
+                                        <tbody key={user.id}>
+                                            <tr>
+                                                <td className="ps-3 py-3">
+                                                    {index + 1}
+                                                </td>
 
-                            const isExpanded =
-                                expandedUsers.includes(
-                                    user.id
-                                );
-
-                            const isSuperadmin =
-                                user.role ===
-                                    'superadmin' ||
-                                user.is_superadmin ===
-                                    true;
-
-                            return (
-                                <div
-                                    className="col-12"
-                                    key={
-                                        user.id
-                                    }
-                                >
-                                    <article className="card border-0 shadow-sm rounded-5 overflow-hidden">
-                                        <div className="card-body p-4">
-                                            <div className="row g-4 align-items-center">
-                                                <div
-                                                    className={
-                                                        canManage
-                                                            ? 'col-xl-4'
-                                                            : 'col-xl-5'
-                                                    }
-                                                >
-                                                    <div className="d-flex align-items-start gap-3">
-                                                        <div className="profile-avatar bg-danger text-white flex-shrink-0">
-                                                            {(
-                                                                user.name ||
-                                                                'U'
-                                                            )
-                                                                .charAt(
-                                                                    0
-                                                                )
-                                                                .toUpperCase()}
-                                                        </div>
-
-                                                        <div className="min-w-0">
-                                                            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                                                <span
-                                                                    className={`badge rounded-pill bg-${roleConfig.color}-subtle text-${roleConfig.color} px-3 py-2`}
-                                                                >
-                                                                    <i
-                                                                        className={`bi ${roleConfig.icon} me-2`}
-                                                                    />
-
-                                                                    {
-                                                                        roleConfig.label
-                                                                    }
-                                                                </span>
-
-                                                                {isCurrentAccount && (
-                                                                    <span className="badge rounded-pill text-bg-warning px-3 py-2">
-                                                                        Akun Saat Ini
-                                                                    </span>
-                                                                )}
-
-                                                                {isSuperadmin && (
-                                                                    <span className="badge rounded-pill text-bg-dark px-3 py-2">
-                                                                        Akses Penuh
-                                                                    </span>
-                                                                )}
-                                                            </div>
-
-                                                            <h5 className="fw-black mb-1 text-break">
-                                                                {
-                                                                    user.name
-                                                                }
-                                                            </h5>
-
-                                                            <p className="text-muted mb-1">
-                                                                @
-                                                                {user.username ||
-                                                                    '-'}
-                                                            </p>
-
-                                                            <div className="small text-muted text-break">
-                                                                <i className="bi bi-envelope-fill me-2" />
-
-                                                                {user.email ||
-                                                                    '-'}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="col-md-6 col-xl-2">
-                                                    <div className="small text-muted fw-bold mb-1">
-                                                        Hak Akses Efektif
+                                                <td>
+                                                    <div className="fw-semibold">
+                                                        {user.name}
                                                     </div>
 
-                                                    <div className="d-flex align-items-center gap-2">
-                                                        <div className="fs-4 fw-black text-danger">
-                                                            {
-                                                                effectivePermissions.length
-                                                            }
-                                                        </div>
+                                                    <div className="text-muted">
+                                                        @{user.username || '-'}
+                                                    </div>
 
+                                                    {isCurrentAccount && (
                                                         <div className="small text-muted">
-                                                            permission
-                                                        </div>
-                                                    </div>
-
-                                                    {!isSuperadmin && (
-                                                        <div className="small text-muted mt-1">
-                                                            {
-                                                                storedPermissions.length
-                                                            }{' '}
-                                                            tersimpan
+                                                            Akun Anda
                                                         </div>
                                                     )}
-                                                </div>
+                                                </td>
 
-                                                <div className="col-md-6 col-xl-2">
-                                                    <div className="small text-muted fw-bold mb-1">
-                                                        Dibuat
-                                                    </div>
+                                                <td className="text-break">
+                                                    {user.email || '-'}
+                                                </td>
 
-                                                    <div className="fw-bold">
-                                                        {formatDateTime(
-                                                            user.created_at
-                                                        )}
-                                                    </div>
-                                                </div>
+                                                <td>
+                                                    {roleConfig.label}
+                                                </td>
 
-                                                <div
-                                                    className={
-                                                        canManage
-                                                            ? 'col-xl-4'
-                                                            : 'col-xl-3'
-                                                    }
-                                                >
-                                                    <div className="d-flex flex-wrap justify-content-xl-end gap-2">
+                                                <td className="text-center">
+                                                    {isSuperadmin
+                                                        ? 'Penuh'
+                                                        : effectivePermissions.length}
+                                                </td>
+
+                                                <td>
+                                                    {formatDateTime(user.created_at)}
+                                                </td>
+
+                                                <td className="text-end pe-3">
+                                                    <div className="d-flex justify-content-end gap-1">
                                                         <button
                                                             type="button"
-                                                            className="btn btn-outline-dark rounded-pill"
+                                                            className="btn btn-sm btn-outline-secondary"
+                                                            title="Lihat hak akses"
+                                                            aria-label={`Lihat hak akses ${user.name}`}
+                                                            aria-expanded={isExpanded}
                                                             onClick={() =>
-                                                                toggleExpandedUser(
-                                                                    user.id
-                                                                )
+                                                                toggleExpandedUser(user.id)
                                                             }
                                                         >
-                                                            <i
-                                                                className={`bi ${
-                                                                    isExpanded
-                                                                        ? 'bi-chevron-up'
-                                                                        : 'bi-chevron-down'
-                                                                } me-2`}
-                                                            />
-
-                                                            {isExpanded
-                                                                ? 'Tutup Akses'
-                                                                : 'Lihat Akses'}
+                                                            <i className={`bi ${
+                                                                isExpanded
+                                                                    ? 'bi-chevron-up'
+                                                                    : 'bi-eye'
+                                                            }`} />
                                                         </button>
 
                                                         {canManage && (
                                                             <>
                                                                 <Link
                                                                     to={`/admin/users/${user.id}/edit`}
-                                                                    className="btn btn-outline-primary rounded-pill"
+                                                                    className="btn btn-sm btn-outline-primary"
+                                                                    title="Edit pengguna"
+                                                                    aria-label={`Edit ${user.name}`}
                                                                 >
-                                                                    <i className="bi bi-pencil-square me-2" />
-
-                                                                    Edit
+                                                                    <i className="bi bi-pencil-square" />
                                                                 </Link>
 
                                                                 <button
                                                                     type="button"
-                                                                    className="btn btn-outline-danger rounded-pill"
-                                                                    onClick={() =>
-                                                                        handleDelete(
-                                                                            user
-                                                                        )
-                                                                    }
+                                                                    className="btn btn-sm btn-outline-danger"
+                                                                    title="Hapus pengguna"
+                                                                    aria-label={`Hapus ${user.name}`}
                                                                     disabled={
                                                                         isCurrentAccount ||
-                                                                        deletingId ===
-                                                                            user.id
+                                                                        deletingId === user.id
+                                                                    }
+                                                                    onClick={() =>
+                                                                        handleDelete(user)
                                                                     }
                                                                 >
-                                                                    {deletingId ===
-                                                                    user.id ? (
+                                                                    {deletingId === user.id ? (
                                                                         <span className="spinner-border spinner-border-sm" />
                                                                     ) : (
-                                                                        <>
-                                                                            <i className="bi bi-trash me-2" />
-
-                                                                            Hapus
-                                                                        </>
+                                                                        <i className="bi bi-trash" />
                                                                     )}
                                                                 </button>
                                                             </>
                                                         )}
                                                     </div>
-                                                </div>
-                                            </div>
-
-                                            {isCurrentAccount &&
-                                                canManage && (
-                                                    <div className="mt-4 p-3 rounded-4 bg-warning-subtle border border-warning-subtle">
-                                                        <div className="d-flex align-items-start gap-3">
-                                                            <i className="bi bi-exclamation-triangle-fill text-warning-emphasis fs-5" />
-
-                                                            <div>
-                                                                <div className="fw-bold text-warning-emphasis">
-                                                                    Ini akun yang sedang digunakan
-                                                                </div>
-
-                                                                <div className="small text-muted">
-                                                                    Tombol hapus dinonaktifkan untuk mencegah akun aktif terhapus.
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                )}
+                                                </td>
+                                            </tr>
 
                                             {isExpanded && (
-                                                <div className="mt-4 pt-4 border-top">
-                                                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                                                        <div>
-                                                            <h5 className="fw-black mb-1">
-                                                                Rincian Hak Akses Efektif
-                                                            </h5>
+                                                <tr>
+                                                    <td colSpan={7} className="bg-light p-3">
+                                                        <h3 className="h6 mb-2">
+                                                            Hak Akses — {user.name}
+                                                        </h3>
 
-                                                            <p className="text-muted mb-0">
-                                                                Termasuk permission turunan otomatis dari akses process atau manage.
+                                                        {isSuperadmin && (
+                                                            <p className="small mb-2">
+                                                                Superadmin memiliki akses penuh.
                                                             </p>
-                                                        </div>
+                                                        )}
 
-                                                        <div className="d-flex flex-wrap gap-2">
-                                                            <span className="badge rounded-pill text-bg-danger px-3 py-2">
-                                                                {
-                                                                    effectivePermissions.length
-                                                                }{' '}
-                                                                akses efektif
-                                                            </span>
+                                                        {effectivePermissions.length === 0 ? (
+                                                            <div className="text-muted">
+                                                                {isSuperadmin
+                                                                    ? 'Akses diberikan berdasarkan role Superadmin.'
+                                                                    : 'Belum memiliki hak akses.'}
+                                                            </div>
+                                                        ) : (
+                                                            <table className="table table-sm align-middle bg-white border mb-0">
+                                                                <thead className="table-light">
+                                                                    <tr>
+                                                                        <th scope="col">
+                                                                            Nama Hak Akses
+                                                                        </th>
+                                                                        <th scope="col">
+                                                                            Status
+                                                                        </th>
+                                                                    </tr>
+                                                                </thead>
 
-                                                            {!isSuperadmin && (
-                                                                <span className="badge rounded-pill text-bg-light border text-dark px-3 py-2">
-                                                                    {
-                                                                        storedPermissions.length
-                                                                    }{' '}
-                                                                    tersimpan
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </div>
+                                                                <tbody>
+                                                                    {effectivePermissions.map((permission) => (
+                                                                        <tr key={permission}>
+                                                                            <td>
+                                                                                {PERMISSION_LABELS[permission]?.label || permission}
+                                                                            </td>
+                                                                            <td>
+                                                                                <i className="bi bi-check-circle text-success me-2" />
 
-                                                    {permissionGroups.length ===
-                                                    0 ? (
-                                                        <div className="alert alert-warning border-0 rounded-4 mb-0">
-                                                            <i className="bi bi-exclamation-triangle-fill me-2" />
-
-                                                            Akun ini belum memiliki permission.
-                                                        </div>
-                                                    ) : (
-                                                        <div className="row g-3">
-                                                            {permissionGroups.map(
-                                                                (
-                                                                    group
-                                                                ) => (
-                                                                    <div
-                                                                        className="col-md-6 col-xl-4"
-                                                                        key={
-                                                                            group.label
-                                                                        }
-                                                                    >
-                                                                        <div className="h-100 p-3 rounded-4 bg-light border">
-                                                                            <div className="d-flex align-items-center gap-2 mb-3">
-                                                                                <div className="icon-box bg-white text-danger">
-                                                                                    <i
-                                                                                        className={`bi ${group.icon}`}
-                                                                                    />
-                                                                                </div>
-
-                                                                                <div>
-                                                                                    <div className="fw-black">
-                                                                                        {
-                                                                                            group.label
-                                                                                        }
-                                                                                    </div>
-
-                                                                                    <div className="small text-muted">
-                                                                                        {
-                                                                                            group.count
-                                                                                        }{' '}
-                                                                                        akses
-                                                                                    </div>
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <div className="d-flex flex-column gap-2">
-                                                                                {group.selectedPermissions.map(
-                                                                                    (
-                                                                                        permission
-                                                                                    ) => {
-                                                                                        const permissionConfig =
-                                                                                            PERMISSION_LABELS[
-                                                                                                permission
-                                                                                            ] || {
-                                                                                                label: permission,
-                                                                                                icon: 'bi-check-circle-fill',
-                                                                                            };
-
-                                                                                        const isStored =
-                                                                                            storedPermissions.includes(
-                                                                                                permission
-                                                                                            );
-
-                                                                                        return (
-                                                                                            <div
-                                                                                                className="d-flex align-items-start justify-content-between gap-2 small"
-                                                                                                key={
-                                                                                                    permission
-                                                                                                }
-                                                                                            >
-                                                                                                <div className="d-flex align-items-start gap-2">
-                                                                                                    <i className="bi bi-check-circle-fill text-success mt-1" />
-
-                                                                                                    <span>
-                                                                                                        {
-                                                                                                            permissionConfig.label
-                                                                                                        }
-                                                                                                    </span>
-                                                                                                </div>
-
-                                                                                                {!isSuperadmin && (
-                                                                                                    <span
-                                                                                                        className={`badge rounded-pill ${
-                                                                                                            isStored
-                                                                                                                ? 'text-bg-light border text-dark'
-                                                                                                                : 'text-bg-info'
-                                                                                                        }`}
-                                                                                                    >
-                                                                                                        {isStored
-                                                                                                            ? 'Tersimpan'
-                                                                                                            : 'Turunan'}
-                                                                                                    </span>
-                                                                                                )}
-                                                                                            </div>
-                                                                                        );
-                                                                                    }
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                )
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
+                                                                                {isSuperadmin
+                                                                                    ? 'Akses penuh'
+                                                                                    : storedPermissions.includes(permission)
+                                                                                        ? 'Tersimpan'
+                                                                                        : 'Turunan'}
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))}
+                                                                </tbody>
+                                                            </table>
+                                                        )}
+                                                    </td>
+                                                </tr>
                                             )}
-                                        </div>
-                                    </article>
-                                </div>
-                            );
-                        }
+                                        </tbody>
+                                    );
+                                })}
+
+                                {filteredUsers.length === 0 && (
+                                    <tbody>
+                                        <tr>
+                                            <td
+                                                colSpan={7}
+                                                className="text-center text-muted py-5"
+                                            >
+                                                Tidak ada pengguna yang sesuai dengan pencarian.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                )}
+                            </table>
+                        </div>
                     )}
+
+                    {!loading && (
+                        <div className="small text-muted mt-3">
+                            Menampilkan {filteredUsers.length} dari {users.length} pengguna.
+                        </div>
+                    )}
+
                 </div>
-            )}
-
-            {!loading &&
-                filteredUsers.length >
-                    0 && (
-                    <div className="mt-4 small text-muted text-center">
-                        Menampilkan{' '}
-
-                        <strong>
-                            {
-                                filteredUsers.length
-                            }
-                        </strong>{' '}
-
-                        dari{' '}
-
-                        <strong>
-                            {users.length}
-                        </strong>{' '}
-
-                        akun.
-                    </div>
-                )}
+            </section>
         </div>
     );
 }

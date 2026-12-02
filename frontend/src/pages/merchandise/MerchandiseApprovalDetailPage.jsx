@@ -624,7 +624,7 @@ export default function MerchandiseApprovalDetailPage() {
 
                             <div className="col-md-6">
                                 <InfoItem
-                                    label="Jabatan Tamu"
+                                    label="Jabatan / Kategori Tamu"
                                     value={order.guest_position}
                                     icon="bi-person-vcard"
                                 />
@@ -646,6 +646,14 @@ export default function MerchandiseApprovalDetailPage() {
                                     label="Kontak PIC"
                                     value={order.pic_phone}
                                     icon="bi-telephone"
+                                />
+                            </div>
+
+                            <div className="col-12">
+                                <InfoItem
+                                    label="Unit / Program Studi"
+                                    value={order.unit_name}
+                                    icon="bi-building"
                                 />
                             </div>
 
