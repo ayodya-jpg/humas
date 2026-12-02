@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../api/axios';
 import ProductDetailModal from '../../components/ProductDetailModal';
 import {
@@ -11,10 +11,478 @@ import {
 
 const SERVICE_KEY = 'merchandise';
 
+/*
+|--------------------------------------------------------------------------
+| CONTACT PERSON SEKPiM
+|--------------------------------------------------------------------------
+*/
+
+const SEKPIM_CONTACT = {
+    name: 'Admin SEKPiM',
+    phone: '',
+};
+
+const SEKPIM_WHATSAPP_NUMBER = (() => {
+    const digits =
+        SEKPIM_CONTACT.phone.replace(/\D/g, '');
+
+    const normalized = digits.startsWith('0')
+        ? `62${digits.slice(1)}`
+        : digits;
+
+    return /^628\d{7,12}$/.test(normalized)
+        ? normalized
+        : '';
+})();
+
+export function SekpimMerchandiseContact() {
+    return (
+        <div className="border rounded-4 p-3 mt-3 bg-white">
+            <div className="d-flex align-items-start gap-3">
+
+                <div
+                    className="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{
+                        width: 40,
+                        height: 40,
+                    }}
+                >
+                    <i className="bi bi-headset fs-5" />
+                </div>
+
+                <div className="flex-grow-1">
+                    <h6 className="fw-bold mb-1">
+                        Butuh bantuan?
+                    </h6>
+
+                    <p className="small text-muted mb-2">
+                        Hubungi Admin SEKPiM apabila mengalami
+                        kendala atau membutuhkan informasi
+                        mengenai pengajuan merchandise. 
+                    </p>
+
+                    {SEKPIM_WHATSAPP_NUMBER ? (
+                        <a
+                            href={`https://wa.me/${SEKPIM_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                                'Halo Admin SEKPiM, saya ingin menanyakan terkait pengajuan merchandise.'
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-sm btn-outline-success rounded-pill"
+                        >
+                            <i className="bi bi-whatsapp me-2" />
+
+                            Hubungi {SEKPIM_CONTACT.name}
+                        </a>
+                    ) : (
+                        <div className="small text-muted">
+                            Silakan hubungi Admin SEKPiM
+                            melalui saluran resmi unit.
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| KLASIFIKASI TAMU DAN REKOMENDASI MERCHANDISE
+|--------------------------------------------------------------------------
+*/
+
+const GUEST_POSITION_OPTIONS = [
+    // LEVEL 0 - VVIP
+    { label: 'Tamu Pimpinan VVIP', level: 0 },
+    { label: 'Mitra Eksekutif Prioritas Sangat Tinggi', level: 0 },
+
+    // LEVEL 1 - PREMIUM
+    { label: 'Tamu VIP', level: 1 },
+    { label: 'Rektor', level: 1 },
+    { label: 'CEO', level: 1 },
+    { label: 'Direktur (VIP)', level: 1 },
+    { label: 'Kepala Dinas', level: 1 },
+    { label: 'Pejabat Tinggi Pemerintahan', level: 1 },
+
+    // LEVEL 2 - EKSEKUTIF
+    { label: 'Direktur (Strategis)', level: 2 },
+    { label: 'Dekan', level: 2 },
+    { label: 'Profesor', level: 2 },
+    { label: 'Asesor', level: 2 },
+
+    // LEVEL 3 - PARTNERSHIP
+    { label: 'Kepala Bagian', level: 3 },
+    { label: 'Manajer', level: 3 },
+    { label: 'Narasumber di Bawah Profesor', level: 3 },
+    { label: 'Kepala Sekolah', level: 3 },
+    { label: 'Pimpinan Komunitas', level: 3 },
+
+    // LEVEL 4 - APRESIASI
+    { label: 'Pimpinan di Bawah Manajer', level: 4 },
+    { label: 'Peserta Kegiatan Eksternal', level: 4 },
+    { label: 'Guru Pendamping', level: 4 },
+    { label: 'Tamu Umum Institusi', level: 4 },
+];
+
+const MERCHANDISE_PACKAGES = {
+    0: 'Paket VVIP',
+    1: 'Paket Premium',
+    2: 'Paket Eksekutif',
+    3: 'Paket Partnership',
+    4: 'Paket Apresiasi (Standar)',
+};
+
+/*
+|--------------------------------------------------------------------------
+| DROPDOWN JABATAN TAMU
+|--------------------------------------------------------------------------
+*/
+
+function GuestPositionDropdown({
+    value,
+    onChange,
+    id = 'merch-guest-position',
+    placeholder = 'Pilih jabatan atau kategori tamu',
+    menuLabel = 'Pilihan jabatan atau kategori tamu',
+    optionList = null,
+}) {
+    const [open, setOpen] = useState(false);
+
+    const dropdownRef = useRef(null);
+    const triggerRef = useRef(null);
+
+    const options = optionList || [
+        ...GUEST_POSITION_OPTIONS.map((item) => ({
+            label: item.label,
+            value: item.label,
+        })),
+        {
+            label: 'Lainnya',
+            value: '__other__',
+        },
+    ];
+
+    const selected = options.find(
+        (item) => item.value === value
+    );
+
+    useEffect(() => {
+        if (!open) return;
+
+        const handleOutsideClick = (event) => {
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(event.target)
+            ) {
+                setOpen(false);
+            }
+        };
+
+        document.addEventListener(
+            'pointerdown',
+            handleOutsideClick
+        );
+
+        return () => {
+            document.removeEventListener(
+                'pointerdown',
+                handleOutsideClick
+            );
+        };
+    }, [open]);
+
+    useEffect(() => {
+        if (!open) return;
+
+        const menu = dropdownRef.current;
+
+        const option =
+            menu?.querySelector('[data-selected="true"]') ||
+            menu?.querySelector('[data-guest-option]');
+
+        option?.focus();
+    }, [open]);
+
+    const handleSelect = (nextValue) => {
+        onChange({
+            target: {
+                value: nextValue,
+            },
+        });
+
+        setOpen(false);
+
+        triggerRef.current?.focus();
+    };
+
+    const handleKeyDown = (event) => {
+        if (event.key === 'Escape' && open) {
+            event.preventDefault();
+
+            setOpen(false);
+            triggerRef.current?.focus();
+
+            return;
+        }
+
+        if (
+            !['ArrowDown', 'ArrowUp', 'Home', 'End']
+                .includes(event.key)
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (!open) {
+            setOpen(true);
+            return;
+        }
+
+        const buttons = Array.from(
+            dropdownRef.current?.querySelectorAll(
+                '[data-guest-option]'
+            ) || []
+        );
+
+        if (!buttons.length) return;
+
+        const index = buttons.indexOf(
+            document.activeElement
+        );
+
+        let nextIndex = index;
+
+        if (event.key === 'ArrowDown') {
+            nextIndex = (index + 1) % buttons.length;
+        }
+
+        if (event.key === 'ArrowUp') {
+            nextIndex =
+                index <= 0
+                    ? buttons.length - 1
+                    : index - 1;
+        }
+
+        if (event.key === 'Home') {
+            nextIndex = 0;
+        }
+
+        if (event.key === 'End') {
+            nextIndex = buttons.length - 1;
+        }
+
+        buttons[nextIndex]?.focus();
+    };
+
+    return (
+        <div
+            ref={dropdownRef}
+            className="position-relative"
+            onKeyDown={handleKeyDown}
+            onBlur={(event) => {
+                if (
+                    !event.currentTarget.contains(
+                        event.relatedTarget
+                    )
+                ) {
+                    setOpen(false);
+                }
+            }}
+        >
+            <button
+                ref={triggerRef}
+                id={id}
+                type="button"
+                className="form-control d-flex align-items-center justify-content-between gap-2 text-start"
+                aria-expanded={open}
+                aria-controls={`${id}-menu`}
+                onClick={() =>
+                    setOpen((previous) => !previous)
+                }
+                style={{
+                    minHeight: 40,
+                    fontSize: '0.875rem',
+                    borderRadius: 8,
+                }}
+            >
+                <span
+                    className={
+                        selected
+                            ? 'text-break'
+                            : 'text-muted'
+                    }
+                >
+                    {selected?.label ||
+                        placeholder}
+                </span>
+
+                <i
+                    className={`bi ${
+                        open
+                            ? 'bi-chevron-up'
+                            : 'bi-chevron-down'
+                    }`}
+                    aria-hidden="true"
+                />
+            </button>
+
+            {open && (
+                <div
+                    id={`${id}-menu`}
+                    role="group"
+                    aria-label={menuLabel}
+                    className="position-absolute bg-white border rounded-3 shadow-sm w-100 mt-1 py-1"
+                    style={{
+                        zIndex: 1050,
+                        maxHeight: 180,
+                        overflowY: 'auto',
+                        overflowX: 'hidden',
+                        overscrollBehavior: 'contain',
+                        scrollbarWidth: 'thin',
+                    }}
+                >
+                    {options.map((item) => (
+                        <button
+                            key={item.value}
+                            type="button"
+                            data-guest-option
+                            data-selected={
+                                value === item.value
+                            }
+                            aria-pressed={
+                                value === item.value
+                            }
+                            className={`dropdown-item px-3 py-2 ${
+                                value === item.value
+                                    ? 'bg-light text-danger fw-semibold'
+                                    : ''
+                            }`}
+                            style={{
+                                fontSize: '0.875rem',
+                                whiteSpace: 'normal',
+                                lineHeight: 1.4,
+                            }}
+                            onClick={() =>
+                                handleSelect(item.value)
+                            }
+                        >
+                            {item.label}
+
+                            {value === item.value && (
+                                <i className="bi bi-check-lg ms-2" />
+                            )}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+/*
+|--------------------------------------------------------------------------
+| MASTER UNIT MERCHANDISE
+|--------------------------------------------------------------------------
+|
+| Mengambil unit aktif langsung dari database.
+| Digunakan oleh form pengajuan dan revisi.
+|
+*/
+
+export function useMerchandiseUnitOptions(
+    previousUnitName = ''
+) {
+
+    const [units, setUnits] = useState([]);
+
+    useEffect(() => {
+
+        let active = true;
+
+        const loadUnits = async () => {
+
+            try {
+
+                const response = await api.get(
+                    '/organizational-units'
+                );
+
+                const records =
+                    response?.data?.data;
+
+                if (!Array.isArray(records)) {
+                    throw new Error(
+                        'Format master unit tidak valid.'
+                    );
+                }
+
+                if (active) {
+
+                    setUnits(
+                        records
+                            .filter((unit) =>
+                                unit.is_active === true ||
+                                unit.is_active === 1
+                            )
+                            .map((unit) => unit.name)
+                            .filter(Boolean)
+                    );
+
+                }
+
+            } catch (error) {
+
+                if (active) {
+
+                    setUnits([]);
+
+                    await showErrorAlert(
+                        'Gagal Memuat Unit',
+                        error?.response?.data?.message ||
+                        'Daftar unit gagal dimuat. Muat ulang halaman untuk mencoba kembali.'
+                    );
+
+                }
+
+            }
+
+        };
+
+        loadUnits();
+
+        return () => {
+            active = false;
+        };
+
+    }, []);
+
+    /*
+     * Pertahankan unit lama pada pengajuan revisi,
+     * termasuk apabila unit sudah dinonaktifkan.
+     */
+
+    return useMemo(
+        () => [...new Set([
+            ...units,
+            ...(previousUnitName
+                ? [previousUnitName]
+                : []),
+        ])].sort(
+            (a, b) => a.localeCompare(b, 'id')
+        ),
+        [units, previousUnitName]
+    );
+
+}
+
+
 const INITIAL_FORM = {
     event_name: '',
     pic_name: '',
     pic_phone: '',
+    unit_name: '',
     activity_date: '',
     pickup_date: '',
     institution_name: '',
@@ -353,11 +821,37 @@ function MerchandiseCard({
 */
 
 export default function MerchandiseRequestPage() {
+
+    const UNIT_OPTIONS =
+        useMerchandiseUnitOptions();
+
     const [products, setProducts] = useState([]);
 
     const [cart, setCart] = useState([]);
 
     const [form, setForm] = useState(INITIAL_FORM);
+
+    const [selectedGuestPosition, setSelectedGuestPosition] =
+        useState('');
+
+    const guestRecommendation =
+        GUEST_POSITION_OPTIONS.find(
+            (item) => item.label === selectedGuestPosition
+        );
+
+    const handleGuestPositionChange = (event) => {
+        const value = event.target.value;
+
+        setSelectedGuestPosition(value);
+
+        setForm((previous) => ({
+            ...previous,
+            guest_position:
+                value === '__other__'
+                    ? ''
+                    : value,
+        }));
+    };
 
     const [proofFile, setProofFile] = useState(null);
 
@@ -814,6 +1308,7 @@ export default function MerchandiseRequestPage() {
     */
 
     const handleReset = () => {
+        setSelectedGuestPosition('');
         setForm({
             ...INITIAL_FORM,
         });
@@ -841,6 +1336,35 @@ export default function MerchandiseRequestPage() {
         event.preventDefault();
 
         if (submitting) return;
+
+        if (!UNIT_OPTIONS.includes(form.unit_name)) {
+            await showWarningAlert(
+                'Unit Belum Dipilih',
+                'Pilih unit atau program studi terlebih dahulu.'
+            );
+
+            document.getElementById(
+                'merch-unit-name'
+            )?.focus();
+
+            return;
+        }
+
+        if (
+            !selectedGuestPosition ||
+            form.guest_position.trim().length < 2
+        ) {
+            await showWarningAlert(
+                'Jabatan Tamu Belum Diisi',
+                'Pilih jabatan atau kategori tamu terlebih dahulu.'
+            );
+
+            document.getElementById(
+                'merch-guest-position'
+            )?.focus();
+
+            return;
+        }
 
         if (selectedItems.length === 0) {
             await showWarningAlert(
@@ -912,8 +1436,16 @@ export default function MerchandiseRequestPage() {
             await showSuccessAlert(
                 'Pengajuan Berhasil',
 
-                response?.data?.message ||
-                    'Pengajuan merchandise berhasil dikirim.'
+                [
+                    response?.data?.message ||
+                        'Pengajuan merchandise berhasil dikirim.',
+
+                    'Pantau status pengajuan melalui My Requests.',
+
+                    SEKPIM_WHATSAPP_NUMBER
+                        ? `Jika mengalami kendala, hubungi ${SEKPIM_CONTACT.name} di ${SEKPIM_CONTACT.phone}.`
+                        : 'Jika mengalami kendala, hubungi Admin SEKPiM melalui saluran resmi unit.',
+                ].join('\n')
             );
 
             handleReset();
@@ -1239,6 +1771,41 @@ export default function MerchandiseRequestPage() {
                                         </div>
                                     </div>
 
+                                    {/* UNIT / PROGRAM STUDI */}
+
+                                    <div className="mb-3">
+                                        <label
+                                            htmlFor="merch-unit-name"
+                                            className="form-label fw-bold"
+                                        >
+                                            Unit / Program Studi
+                                            <span className="text-danger ms-1">
+                                                *
+                                            </span>
+                                        </label>
+
+                                        <GuestPositionDropdown
+                                            id="merch-unit-name"
+                                            placeholder="Pilih unit atau program studi"
+                                            menuLabel="Pilihan unit atau program studi"
+                                            optionList={UNIT_OPTIONS.map(
+                                                (unit) => ({
+                                                    label: unit,
+                                                    value: unit,
+                                                })
+                                            )}
+                                            value={form.unit_name}
+                                            onChange={(event) =>
+                                                handleChange({
+                                                    target: {
+                                                        name: 'unit_name',
+                                                        value: event.target.value,
+                                                    },
+                                                })
+                                            }
+                                        />
+                                    </div>
+
                                     {/* TANGGAL KEGIATAN */}
 
                                     <div className="mb-3">
@@ -1352,25 +1919,74 @@ export default function MerchandiseRequestPage() {
                                         />
                                     </div>
 
-                                    {/* JABATAN TAMU */}
+                                    {/* JABATAN / KATEGORI TAMU */}
 
                                     <div className="mb-3">
                                         <label
                                             htmlFor="merch-guest-position"
                                             className="form-label fw-bold"
                                         >
-                                            Jabatan Tamu
+                                            Jabatan / Kategori Tamu
                                         </label>
 
-                                        <input
-                                            id="merch-guest-position"
-                                            type="text"
-                                            name="guest_position"
-                                            className="form-control rounded-pill"
-                                            value={form.guest_position}
-                                            onChange={handleChange}
-                                            required
+                                        <GuestPositionDropdown
+                                            value={selectedGuestPosition}
+                                            onChange={handleGuestPositionChange}
                                         />
+
+                                        {selectedGuestPosition === '__other__' && (
+                                            <div className="mt-2">
+                                                <label
+                                                    htmlFor="merch-guest-position-other"
+                                                    className="form-label small fw-semibold"
+                                                >
+                                                    Jabatan / Kategori Lainnya
+                                                </label>
+
+                                                <input
+                                                    id="merch-guest-position-other"
+                                                    type="text"
+                                                    name="guest_position"
+                                                    className="form-control"
+                                                    placeholder="Masukkan jabatan atau kategori tamu"
+                                                    value={form.guest_position}
+                                                    onChange={handleChange}
+                                                    minLength={2}
+                                                    maxLength={255}
+                                                    required
+                                                />
+
+                                                <div className="form-text">
+                                                    Rekomendasi paket akan
+                                                    disesuaikan oleh Admin SEKPiM.
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {guestRecommendation && (
+                                            <div
+                                                className="form-text mt-2"
+                                                aria-live="polite"
+                                            >
+                                                <i className="bi bi-info-circle me-1" />
+
+                                                Rekomendasi:{' '}
+
+                                                <strong className="text-danger">
+                                                    Level {guestRecommendation.level}
+                                                    {' — '}
+                                                    {MERCHANDISE_PACKAGES[
+                                                        guestRecommendation.level
+                                                    ]}
+                                                </strong>
+
+                                                <div className="mt-1">
+                                                    Silakan sesuaikan pemilihan
+                                                    merchandise dengan rekomendasi
+                                                    tersebut.
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* UPLOAD LAMPIRAN */}
@@ -1462,6 +2078,8 @@ export default function MerchandiseRequestPage() {
                                         </button>
                                     </div>
                                 </form>
+
+                                <SekpimMerchandiseContact />
                             </div>
                         </section>
                     </div>
@@ -1770,3 +2388,10 @@ export default function MerchandiseRequestPage() {
         </div>
     );
 }
+
+export {
+    UNIT_OPTIONS,
+    GUEST_POSITION_OPTIONS,
+    MERCHANDISE_PACKAGES,
+    GuestPositionDropdown,
+};

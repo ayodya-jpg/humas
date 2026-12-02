@@ -19,6 +19,7 @@ import {
 } from '../../components/ProtectedRoute';
 
 import UserManagementPage from './UserManagementPage';
+import UnitManagementPage from './UnitManagementPage';
 
 import AdminRecoveryRequestsPage from '../security/AdminRecoveryRequestsPage';
 
@@ -32,7 +33,7 @@ const EMPTY_FORM = {
     name: '',
     email: '',
     phone_number: '',
-    unit_name: '',
+    unit_id: '',
     job_title: '',
     current_password: '',
 };
@@ -60,11 +61,10 @@ const PROFILE_FIELDS = [
         maxLength: 30,
     },
     {
-        name: 'unit_name',
-        label: 'Unit Kerja / Bagian',
-        type: 'text',
-        required: false,
-        maxLength: 150,
+        name: 'unit_id',
+        label: 'Unit / Program Studi',
+        type: 'select',
+        required: true,
     },
     {
         name: 'job_title',
@@ -107,7 +107,7 @@ const normalizeForm = (user) => ({
     name: String(user?.name ?? ''),
     email: String(user?.email ?? ''),
     phone_number: String(user?.phone_number ?? ''),
-    unit_name: String(user?.unit_name ?? ''),
+    unit_id: String(user?.unit_id ?? ''),
     job_title: String(user?.job_title ?? ''),
     current_password: '',
 });
@@ -132,9 +132,35 @@ function UserProfileEditor() {
     const currentUser = getStoredUser();
 
     const [users, setUsers] = useState([]);
+    const [masterUnits, setMasterUnits] = useState([]);
     const [selectedId, setSelectedId] = useState('');
 
     const [search, setSearch] = useState('');
+
+    const [unitFilter, setUnitFilter] =
+        useState('all');
+
+    const unitOptions = useMemo(
+        () => [...new Set([
+            ...masterUnits.map(
+                (unit) =>
+                    String(unit.name || '')
+                        .trim()
+                        .toUpperCase()
+            ),
+
+            ...users.map(
+                (user) =>
+                    String(user.unit_name || '')
+                        .trim()
+                        .toUpperCase()
+            ),
+        ].filter(Boolean))]
+            .sort((a, b) =>
+                a.localeCompare(b, 'id')
+            ),
+        [masterUnits, users]
+    );
 
     const [form, setForm] = useState(EMPTY_FORM);
     const [originalForm, setOriginalForm] = useState(
@@ -158,9 +184,21 @@ function UserProfileEditor() {
         setError('');
 
         try {
-            const response = await api.get(
-                '/admin/user-profiles'
-            );
+            const [response, unitResponse] =
+                await Promise.all([
+                    api.get('/admin/user-profiles'),
+                    api.get('/admin/organizational-units'),
+                ]);
+
+            const unitRecords = unitResponse?.data?.data;
+
+            if (!Array.isArray(unitRecords)) {
+                throw new Error(
+                    'Master unit gagal dimuat.'
+                );
+            }
+
+            setMasterUnits(unitRecords);
 
             const records = response?.data?.data;
 
@@ -203,15 +241,18 @@ function UserProfileEditor() {
     */
 
     const filteredUsers = useMemo(() => {
-        const keyword = search
-            .trim()
-            .toLowerCase();
-
-        if (!keyword) {
-            return users;
-        }
+        const keyword = search.trim().toLowerCase();
 
         return users.filter((user) => {
+            const unit = String(user.unit_name || '')
+                .trim()
+                .toUpperCase();
+
+            const matchesUnit =
+                unitFilter === 'all' ||
+                (unitFilter === '__empty__' && !unit) ||
+                unit === unitFilter;
+
             const searchableText = [
                 user.name,
                 user.username,
@@ -224,9 +265,10 @@ function UserProfileEditor() {
                 .join(' ')
                 .toLowerCase();
 
-            return searchableText.includes(keyword);
+            return matchesUnit &&
+                searchableText.includes(keyword);
         });
-    }, [users, search]);
+    }, [users, search, unitFilter]);
 
     /*
     |--------------------------------------------------------------------------
@@ -236,6 +278,19 @@ function UserProfileEditor() {
 
     const handleSelectUser = (event) => {
         const id = event.target.value;
+
+        if (saving || String(id) === String(selectedId)) {
+            return;
+        }
+
+        if (
+            hasChanges &&
+            !window.confirm(
+                'Perubahan belum disimpan. Pindah ke pengguna lain?'
+            )
+        ) {
+            return;
+        }
 
         setSelectedId(id);
 
@@ -342,8 +397,7 @@ function UserProfileEditor() {
                 phone_number:
                     form.phone_number.trim(),
 
-                unit_name:
-                    form.unit_name.trim(),
+                unit_id: Number(form.unit_id),
 
                 job_title:
                     form.job_title.trim(),
@@ -535,13 +589,13 @@ function UserProfileEditor() {
                     </div>
                 ) : (
                     <>
-                        {/* SEARCH */}
+                                                {/* FILTER PENGGUNA */}
 
-                        <div className="row g-3 mb-4">
-                            <div className="col-lg-6">
+                        <div className="row g-3 mb-3">
+                            <div className="col-md-7">
                                 <label
                                     htmlFor="user-profile-search"
-                                    className="form-label fw-semibold"
+                                    className="form-label"
                                 >
                                     Cari User
                                 </label>
@@ -555,53 +609,152 @@ function UserProfileEditor() {
                                         id="user-profile-search"
                                         type="search"
                                         className="form-control"
-                                        placeholder="Nama, username, email, atau unit"
+                                        placeholder="Nama, username, atau email"
                                         value={search}
                                         onChange={(event) =>
-                                            setSearch(
-                                                event.target.value
-                                            )
+                                            setSearch(event.target.value)
                                         }
                                     />
                                 </div>
                             </div>
 
-                            <div className="col-lg-6">
+                            <div className="col-md-5">
                                 <label
-                                    htmlFor="user-profile-select"
-                                    className="form-label fw-semibold"
+                                    htmlFor="user-profile-unit"
+                                    className="form-label"
                                 >
-                                    Pilih User
+                                    Filter Unit / Program Studi
                                 </label>
 
                                 <select
-                                    id="user-profile-select"
+                                    id="user-profile-unit"
                                     className="form-select"
-                                    value={selectedId}
-                                    onChange={handleSelectUser}
+                                    value={unitFilter}
+                                    onChange={(event) =>
+                                        setUnitFilter(event.target.value)
+                                    }
                                 >
-                                    <option value="">
-                                        Pilih akun pengguna
+                                    <option value="all">
+                                        Semua Unit
                                     </option>
 
-                                    {filteredUsers.map((user) => (
+                                    {unitOptions.map((unit) => (
                                         <option
-                                            key={user.id}
-                                            value={user.id}
+                                            key={unit}
+                                            value={unit}
                                         >
-                                            {user.name} (@{user.username})
+                                            {unit}
                                         </option>
                                     ))}
+
+                                    <option value="__empty__">
+                                        Belum Mengisi Unit
+                                    </option>
                                 </select>
                             </div>
                         </div>
 
-                        {/* EMPTY SELECTION */}
+                        <div
+                            className="table-responsive border rounded-3 mb-2"
+                            style={{
+                                maxHeight: 350,
+                                overflowY: 'auto',
+                            }}
+                        >
+                            <table className="table table-hover align-middle mb-0 small">
+                                <thead
+                                    className="table-light"
+                                    style={{
+                                        position: 'sticky',
+                                        top: 0,
+                                        zIndex: 1,
+                                    }}
+                                >
+                                    <tr>
+                                        <th scope="col">Nama User</th>
+                                        <th scope="col">Unit</th>
+                                        <th scope="col">Role</th>
+                                        <th scope="col" className="text-end">
+                                            Aksi
+                                        </th>
+                                    </tr>
+                                </thead>
 
-                        {!selectedUser && (
-                            <div className="border rounded-3 p-4 text-center text-muted">
-                                <i className="bi bi-person-lines-fill fs-3 d-block mb-2" />
-                                Pilih pengguna untuk melihat atau mengedit profil.
+                                <tbody>
+                                    {filteredUsers.map((user) => (
+                                        <tr
+                                            key={user.id}
+                                            className={
+                                                String(user.id) === String(selectedId)
+                                                    ? 'table-active'
+                                                    : ''
+                                            }
+                                        >
+                                            <td>
+                                                <div className="fw-semibold">
+                                                    {user.name}
+                                                </div>
+
+                                                <div className="text-muted">
+                                                    @{user.username}
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                {user.unit_name || '-'}
+                                            </td>
+
+                                            <td>
+                                                {ROLE_LABELS[user.role] || user.role}
+                                            </td>
+
+                                            <td className="text-end">
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-outline-secondary"
+                                                    disabled={saving}
+                                                    onClick={() =>
+                                                        handleSelectUser({
+                                                            target: {
+                                                                value: String(user.id),
+                                                            },
+                                                        })
+                                                    }
+                                                >
+                                                    <i className="bi bi-pencil-square me-1" />
+                                                    Edit
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+
+                                    {filteredUsers.length === 0 && (
+                                        <tr>
+                                            <td
+                                                colSpan={4}
+                                                className="text-center text-muted py-4"
+                                            >
+                                                Tidak ada pengguna yang sesuai.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="small text-muted mb-4">
+                            Menampilkan {filteredUsers.length} dari {users.length} pengguna.
+                        </div>
+
+                        {selectedUser && (
+                            <div className="border-top pt-4 mb-3">
+                                <h2 className="h6 fw-semibold mb-1">
+                                    Form Edit Profil
+                                </h2>
+
+                                <div className="small text-muted">
+                                    Akun yang sedang diedit: {selectedUser.name}
+                                </div>
                             </div>
                         )}
 
@@ -654,6 +807,42 @@ function UserProfileEditor() {
                                                 )}
                                             </label>
 
+                                            {field.name === 'unit_id' ? (
+
+                                                <select
+                                                    id={`user-profile-${field.name}`}
+                                                    name="unit_id"
+                                                    className="form-select"
+                                                    value={form.unit_id}
+                                                    onChange={handleChange}
+                                                    disabled={saving}
+                                                    required
+                                                >
+                                                    <option value="">
+                                                        Pilih Unit / Program Studi
+                                                    </option>
+
+                                                    {masterUnits
+                                                        .filter((unit) =>
+                                                            unit.is_active ||
+                                                            String(unit.id) ===
+                                                            String(originalForm.unit_id)
+                                                        )
+                                                        .map((unit) => (
+                                                            <option
+                                                                key={unit.id}
+                                                                value={String(unit.id)}
+                                                            >
+                                                                {unit.name}
+                                                                {!unit.is_active
+                                                                    ? ' (Nonaktif)'
+                                                                    : ''}
+                                                            </option>
+                                                        ))
+                                                    }
+                                                </select>
+
+                                            ) : (
                                             <input
                                                 id={`user-profile-${field.name}`}
                                                 name={field.name}
@@ -675,6 +864,7 @@ function UserProfileEditor() {
                                                 }
                                                 onChange={handleChange}
                                             />
+                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -767,7 +957,7 @@ function UserProfileEditor() {
 */
 
 export default function UserManagementHubPage() {
-    const [searchParams, setSearchParams] =
+    const [searchParams] =
         useSearchParams();
 
     const currentUser = getStoredUser();
@@ -796,6 +986,12 @@ export default function UserManagementHubPage() {
                     icon: 'bi-pencil-square',
                 },
                 {
+                    key: 'units',
+                    label: 'Manajemen Unit',
+                    icon: 'bi-building',
+                },
+                {
+
                     key: 'recovery',
                     label: 'Persetujuan Pemulihan',
                     icon: 'bi-shield-check',
@@ -819,21 +1015,7 @@ export default function UserManagementHubPage() {
     |--------------------------------------------------------------------------
     */
 
-    const handleTabChange = (tab) => {
-        if (
-            !tabs.some(
-                (item) => item.key === tab
-            )
-        ) {
-            return;
-        }
 
-        setSearchParams(
-            tab === 'users'
-                ? {}
-                : { tab }
-        );
-    };
 
     /*
     |--------------------------------------------------------------------------
@@ -843,41 +1025,6 @@ export default function UserManagementHubPage() {
 
     return (
         <div className="container-fluid px-0">
-
-            {/* NAVIGATION */}
-
-            <div
-                className="border-bottom mb-4"
-                role="tablist"
-                aria-label="Manajemen User"
-            >
-                <div className="d-flex flex-wrap gap-1">
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={
-                                activeTab === tab.key
-                            }
-                            onClick={() =>
-                                handleTabChange(tab.key)
-                            }
-                            className={`btn rounded-0 border-0 border-bottom border-3 px-3 py-3 ${
-                                activeTab === tab.key
-                                    ? 'border-danger text-danger fw-semibold'
-                                    : 'border-transparent text-secondary'
-                            }`}
-                        >
-                            <i
-                                className={`bi ${tab.icon} me-2`}
-                            />
-
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
 
             {/* DAFTAR USER */}
 
@@ -890,6 +1037,13 @@ export default function UserManagementHubPage() {
             {activeTab === 'profiles' &&
                 isSuperadmin && (
                     <UserProfileEditor />
+                )}
+
+                        {/* MANAJEMEN UNIT */}
+
+            {activeTab === 'units' &&
+                isSuperadmin && (
+                    <UnitManagementPage />
                 )}
 
             {/* PERSETUJUAN PEMULIHAN */}

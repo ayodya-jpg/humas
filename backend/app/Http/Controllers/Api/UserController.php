@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\OrganizationalUnit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class UserController extends Controller
@@ -44,13 +46,32 @@ class UserController extends Controller
             );
         }
 
+        $profiles = DB::table('account_profiles as p')
+            ->leftJoin(
+                'organizational_units as o',
+                'o.id',
+                '=',
+                'p.unit_id'
+            )
+            ->select([
+                'p.user_id',
+                'p.unit_id',
+                DB::raw('COALESCE(o.name, p.unit_name) as unit_name'),
+            ])
+            ->get()
+            ->keyBy('user_id');
+
         $users = User::query()
             ->latest('created_at')
             ->get()
             ->map(
                 fn (User $user): array =>
                     $this->transformUser(
-                        $user
+                        $user,
+                        $profiles->get(
+                            $user->id,
+                            (object) []
+                        )
                     )
             )
             ->values();
@@ -101,15 +122,17 @@ class UserController extends Controller
     public function store(
         Request $request
     ): JsonResponse {
-        if (
-            !$this->canManageUsers(
-                $request
-            )
-        ) {
+        if (!$this->canManageUsers($request)) {
             return $this->forbiddenResponse(
                 'Hanya superadmin yang dapat menambahkan akun.'
             );
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDASI DATA USER
+        |--------------------------------------------------------------------------
+        */
 
         $validated = $request->validate([
             'name' => [
@@ -145,8 +168,19 @@ class UserController extends Controller
 
             'role' => [
                 'required',
-                Rule::in(
-                    self::AVAILABLE_ROLES
+                Rule::in(self::AVAILABLE_ROLES),
+            ],
+
+            'unit_id' => [
+                'required',
+                'integer',
+
+                Rule::exists(
+                    'organizational_units',
+                    'id'
+                )->where(
+                    'is_active',
+                    true
                 ),
             ],
 
@@ -158,48 +192,92 @@ class UserController extends Controller
             'permissions.*' => [
                 'required',
                 'string',
+
                 Rule::in(
                     User::AVAILABLE_PERMISSIONS
                 ),
             ],
+
         ], [
-            'name.required' => 'Nama user wajib diisi.',
-            'name.min' => 'Nama user minimal tiga karakter.',
-            'name.max' => 'Nama user maksimal 255 karakter.',
+            'name.required' =>
+                'Nama user wajib diisi.',
 
-            'username.required' => 'Username wajib diisi.',
-            'username.min' => 'Username minimal tiga karakter.',
-            'username.max' => 'Username maksimal 100 karakter.',
-            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung.',
-            'username.unique' => 'Username sudah digunakan oleh akun lain.',
+            'name.min' =>
+                'Nama user minimal tiga karakter.',
 
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.max' => 'Email maksimal 255 karakter.',
-            'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'name.max' =>
+                'Nama user maksimal 255 karakter.',
 
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal enam karakter.',
-            'password.max' => 'Password maksimal 255 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            'username.required' =>
+                'Username wajib diisi.',
 
-            'role.required' => 'Role wajib dipilih.',
-            'role.in' => 'Role yang dipilih tidak valid.',
+            'username.min' =>
+                'Username minimal tiga karakter.',
 
-            'permissions.array' => 'Format permission tidak valid.',
-            'permissions.*.required' => 'Permission tidak boleh kosong.',
-            'permissions.*.in' => 'Terdapat permission yang tidak valid.',
+            'username.max' =>
+                'Username maksimal 100 karakter.',
+
+            'username.regex' =>
+                'Username hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung.',
+
+            'username.unique' =>
+                'Username sudah digunakan oleh akun lain.',
+
+            'email.required' =>
+                'Email wajib diisi.',
+
+            'email.email' =>
+                'Format email tidak valid.',
+
+            'email.max' =>
+                'Email maksimal 255 karakter.',
+
+            'email.unique' =>
+                'Email sudah digunakan oleh akun lain.',
+
+            'password.required' =>
+                'Password wajib diisi.',
+
+            'password.min' =>
+                'Password minimal enam karakter.',
+
+            'password.max' =>
+                'Password maksimal 255 karakter.',
+
+            'password.confirmed' =>
+                'Konfirmasi password tidak sesuai.',
+
+            'role.required' =>
+                'Role wajib dipilih.',
+
+            'role.in' =>
+                'Role yang dipilih tidak valid.',
+
+            'unit_id.required' =>
+                'Unit atau Program Studi wajib dipilih.',
+
+            'unit_id.integer' =>
+                'Unit yang dipilih tidak valid.',
+
+            'unit_id.exists' =>
+                'Unit tidak ditemukan atau sudah dinonaktifkan.',
+
+            'permissions.array' =>
+                'Format permission tidak valid.',
+
+            'permissions.*.required' =>
+                'Permission tidak boleh kosong.',
+
+            'permissions.*.in' =>
+                'Terdapat permission yang tidak valid.',
         ]);
 
         /*
-         * Gunakan array_key_exists agar:
-         *
-         * - field tidak dikirim:
-         *   gunakan permission default role;
-         *
-         * - field dikirim sebagai []:
-         *   simpan benar-benar kosong.
-         */
+        |--------------------------------------------------------------------------
+        | NORMALISASI PERMISSION
+        |--------------------------------------------------------------------------
+        */
+
         $permissionInput =
             array_key_exists(
                 'permissions',
@@ -214,13 +292,45 @@ class UserController extends Controller
                 $validated['role']
             );
 
+        /*
+        |--------------------------------------------------------------------------
+        | SIMPAN USER DAN PROFIL
+        |--------------------------------------------------------------------------
+        */
+
         try {
-            $user = DB::transaction(
+            $result = DB::transaction(
                 function () use (
                     $validated,
                     $permissions
-                ): User {
-                    return User::query()->create([
+                ): array {
+
+                    /*
+                     * Pastikan unit masih aktif
+                     * sebelum akun disimpan.
+                     */
+
+                    $unit = OrganizationalUnit::query()
+                        ->whereKey(
+                            $validated['unit_id']
+                        )
+                        ->active()
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$unit) {
+                        throw ValidationException::withMessages([
+                            'unit_id' => [
+                                'Unit tidak ditemukan atau sudah dinonaktifkan.',
+                            ],
+                        ]);
+                    }
+
+                    /*
+                     * Buat akun pengguna.
+                     */
+
+                    $user = User::query()->create([
                         'name' => trim(
                             $validated['name']
                         ),
@@ -244,28 +354,82 @@ class UserController extends Controller
                         'permissions' =>
                             $permissions,
                     ]);
+
+                    /*
+                     * Buat profil pengguna.
+                     *
+                     * unit_id menjadi referensi master.
+                     * unit_name dipertahankan untuk
+                     * kompatibilitas fitur lama.
+                     */
+
+                    $now = now();
+
+                    DB::table('account_profiles')
+                        ->insert([
+                            'user_id' => $user->id,
+
+                            'unit_id' => $unit->id,
+
+                            'unit_name' => $unit->name,
+
+                            'phone_number' => null,
+
+                            'job_title' => null,
+
+                            'created_at' => $now,
+
+                            'updated_at' => $now,
+                        ]);
+
+                    return [
+                        'user' => $user,
+                        'unit' => $unit,
+                    ];
                 }
             );
 
             return response()->json([
                 'success' => true,
-                'message' => 'User berhasil ditambahkan.',
-                'data' => $this->transformUser(
-                    $user
-                ),
+
+                'message' =>
+                    'User berhasil ditambahkan.',
+
+                'data' => [
+                    ...$this->transformUser(
+                        $result['user']
+                    ),
+
+                    'unit_id' =>
+                        $result['unit']->id,
+
+                    'unit_name' =>
+                        $result['unit']->name,
+                ],
+
             ], 201);
+
+        } catch (ValidationException $error) {
+
+            throw $error;
+
         } catch (Throwable $error) {
+
             report($error);
 
             return response()->json([
                 'success' => false,
-                'message' => 'User gagal ditambahkan.',
+
+                'message' =>
+                    'User gagal ditambahkan.',
+
                 'data' => null,
+
             ], 500);
         }
     }
 
-    /**
+/**
      * Memperbarui user.
      *
      * Pengelolaan akun hanya boleh dilakukan oleh superadmin.
@@ -335,6 +499,12 @@ class UserController extends Controller
                 ),
             ],
 
+            'unit_id' => [
+                'required',
+                'integer',
+                Rule::exists('organizational_units', 'id'),
+            ],
+
             'permissions' => [
                 'sometimes',
                 'array',
@@ -369,6 +539,10 @@ class UserController extends Controller
 
             'role.required' => 'Role wajib dipilih.',
             'role.in' => 'Role yang dipilih tidak valid.',
+
+            'unit_id.required' => 'Unit wajib dipilih.',
+            'unit_id.integer' => 'Unit tidak valid.',
+            'unit_id.exists' => 'Unit tidak ditemukan.',
 
             'permissions.array' => 'Format permission tidak valid.',
             'permissions.*.required' => 'Permission tidak boleh kosong.',
@@ -473,8 +647,7 @@ class UserController extends Controller
                 function () use (
                     $user,
                     $payload,
-                    $authenticatedUser
-                ): void {
+                    $authenticatedUser, $validated ): void {
                     $roleChanged =
                         $user->role !==
                         $payload['role'];
@@ -492,8 +665,52 @@ class UserController extends Controller
                             $payload
                         );
 
-                    $user->update(
-                        $payload
+                    $user = User::query()
+                        ->lockForUpdate()
+                        ->findOrFail($user->id);
+
+                    $oldProfile = DB::table('account_profiles')
+                        ->where('user_id', $user->id)
+                        ->first();
+
+                    $unit = OrganizationalUnit::query()
+                        ->whereKey($validated['unit_id'])
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (
+                        !$unit ||
+                        (
+                            !$unit->is_active &&
+                            (int) ($oldProfile?->unit_id ?? 0) !==
+                            (int) $unit->id
+                        )
+                    ) {
+                        throw ValidationException::withMessages([
+                            'unit_id' => [
+                                'Pilih unit yang masih aktif.',
+                            ],
+                        ]);
+                    }
+
+                    $user->update($payload);
+
+                    DB::table('account_profiles')->upsert(
+                        [
+                            [
+                                'user_id' => $user->id,
+                                'unit_id' => $unit->id,
+                                'unit_name' => $unit->name,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ],
+                        ],
+                        ['user_id'],
+                        [
+                            'unit_id',
+                            'unit_name',
+                            'updated_at',
+                        ]
                     );
 
                     /*
@@ -526,6 +743,8 @@ class UserController extends Controller
                     $user
                 ),
             ]);
+        } catch (ValidationException $error) {
+            throw $error;
         } catch (Throwable $error) {
             report($error);
 
@@ -744,9 +963,27 @@ class UserController extends Controller
      * Format data user untuk response API.
      */
     private function transformUser(
-        User $user
+        User $user,
+        ?object $profile = null
     ): array {
+        $profile ??= DB::table('account_profiles as p')
+            ->leftJoin(
+                'organizational_units as o',
+                'o.id',
+                '=',
+                'p.unit_id'
+            )
+            ->where('p.user_id', $user->id)
+            ->select([
+                'p.unit_id',
+                DB::raw('COALESCE(o.name, p.unit_name) as unit_name'),
+            ])
+            ->first();
+
         return [
+            'unit_id' => $profile->unit_id ?? null,
+            'unit_name' => $profile?->unit_name ?? '',
+
             'id' =>
                 $user->id,
 

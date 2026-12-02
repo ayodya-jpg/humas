@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/axios';
 import MerchandiseRevisionForm from '../../components/MerchandiseRevisionForm';
+import { SekpimMerchandiseContact } from './MerchandiseRequestPage';
 import DirectorateDocuments from '../../components/DirectorateDocuments';
 
 const TYPES = {
@@ -708,6 +709,14 @@ export default function MyRequestDetailPage() {
                 </div>
             )}
 
+            {/* CONTACT PERSON SEKPiM */}
+
+            {type === 'merchandise' && (
+                <div className="mb-4">
+                    <SekpimMerchandiseContact />
+                </div>
+            )}
+
             {/* REVISI MERCHANDISE */}
             {type === 'merchandise' && data.status === 'revision' && (
                 <>
@@ -958,6 +967,11 @@ export default function MyRequestDetailPage() {
                                             icon="bi-whatsapp"
                                         />
                                         <InfoItem
+                                            label="Unit / Program Studi"
+                                            value={data.unit_name}
+                                            icon="bi-building-fill"
+                                        />
+                                        <InfoItem
                                             label="Instansi Tamu"
                                             value={data.institution_name}
                                             icon="bi-buildings-fill"
@@ -968,7 +982,7 @@ export default function MyRequestDetailPage() {
                                             icon="bi-person-badge-fill"
                                         />
                                         <InfoItem
-                                            label="Jabatan Tamu"
+                                            label="Jabatan / Kategori Tamu"
                                             value={data.guest_position}
                                             icon="bi-briefcase-fill"
                                         />

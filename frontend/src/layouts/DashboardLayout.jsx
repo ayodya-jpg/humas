@@ -7,10 +7,12 @@ import Topbar from '../components/Topbar';
 import Breadcrumbs from '../components/Breadcrumbs';
 
 export default function DashboardLayout() {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarOpen, setSidebarOpen] =
+        useState(false);
 
     return (
         <div className="dashboard-shell">
+
             <Sidebar
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
@@ -19,6 +21,7 @@ export default function DashboardLayout() {
             />
 
             <div className="dashboard-main">
+
                 <Topbar
                     sidebarOpen={sidebarOpen}
                     setSidebarOpen={setSidebarOpen}
@@ -27,10 +30,15 @@ export default function DashboardLayout() {
                 />
 
                 <main className="dashboard-content">
+
                     <Breadcrumbs />
+
                     <Outlet />
+
                 </main>
+
             </div>
+
         </div>
     );
 }

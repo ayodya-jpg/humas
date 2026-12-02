@@ -14,6 +14,7 @@ const EMPTY_PROFILE = {
     username: '',
     email: '',
     phone_number: '',
+    unit_id: '',
     unit_name: '',
     job_title: '',
     role: '',
@@ -49,7 +50,7 @@ const PROFILE_FIELDS = [
         label: 'Unit kerja / Bagian',
         type: 'text',
         maxLength: 150,
-        placeholder: 'Contoh: HUMAS',
+        placeholder: 'Unit ditetapkan oleh Superadmin',
     },
     {
         name: 'job_title',
@@ -94,6 +95,7 @@ function normalizeProfile(data = {}) {
         username: String(data.username ?? ''),
         email: String(data.email ?? ''),
         phone_number: String(data.phone_number ?? ''),
+        unit_id: String(data.unit_id ?? ''),
         unit_name: String(data.unit_name ?? ''),
         job_title: String(data.job_title ?? ''),
         role: String(data.role ?? ''),
@@ -119,6 +121,65 @@ export default function AccountManagementPage() {
     const [success, setSuccess] = useState('');
 
     const [profileLoaded, setProfileLoaded] = useState(false);
+
+    const [masterUnits, setMasterUnits] = useState([]);
+    const [unitLoading, setUnitLoading] = useState(false);
+    const [unitError, setUnitError] = useState('');
+    const [unitReload, setUnitReload] = useState(0);
+
+    const canManageUnit =
+        originalProfile.role === 'superadmin';
+
+    useEffect(() => {
+        if (!canManageUnit) {
+            return;
+        }
+
+        let active = true;
+
+        const fetchUnits = async () => {
+            setUnitLoading(true);
+            setUnitError('');
+
+            try {
+                const response = await api.get(
+                    '/organizational-units'
+                );
+
+                const records = response?.data?.data;
+
+                if (!Array.isArray(records)) {
+                    throw new Error(
+                        'Daftar master unit tidak valid.'
+                    );
+                }
+
+                if (active) {
+                    setMasterUnits(records);
+                }
+
+            } catch (err) {
+                if (active) {
+                    setUnitError(
+                        getErrorMessage(err)
+                    );
+                }
+
+            } finally {
+                if (active) {
+                    setUnitLoading(false);
+                }
+            }
+        };
+
+        fetchUnits();
+
+        return () => {
+            active = false;
+        };
+
+    }, [canManageUnit, unitReload]);
+
 
     /*
     |--------------------------------------------------------------------------
@@ -227,7 +288,7 @@ export default function AccountManagementPage() {
         'name',
         'email',
         'phone_number',
-        'unit_name',
+        'unit_id',
         'job_title',
     ];
 
@@ -295,6 +356,7 @@ export default function AccountManagementPage() {
                 email: profile.email,
 
                 phone_number: profile.phone_number,
+                unit_id: profile.unit_id,
                 unit_name: profile.unit_name,
                 job_title: profile.job_title,
             };
@@ -344,6 +406,32 @@ export default function AccountManagementPage() {
             return;
         }
 
+        if (canManageUnit) {
+            const selectedUnit = masterUnits.find(
+                (unit) =>
+                    String(unit.id) ===
+                    String(form.unit_id)
+            );
+
+            const isExistingUnit =
+                Boolean(originalProfile.unit_id) &&
+                String(form.unit_id) ===
+                String(originalProfile.unit_id);
+
+            if (
+                !form.unit_id ||
+                unitLoading ||
+                unitError ||
+                (!selectedUnit && !isExistingUnit)
+            ) {
+                setError(
+                    'Pilih unit yang valid sebelum menyimpan profil.'
+                );
+
+                return;
+            }
+        }
+
         if (!form.current_password) {
             setError(
                 'Masukkan password saat ini untuk menyimpan perubahan.'
@@ -362,8 +450,11 @@ export default function AccountManagementPage() {
                 phone_number:
                     form.phone_number.trim(),
 
-                unit_name:
-                    form.unit_name.trim(),
+                ...(canManageUnit
+                    ? {
+                        unit_id: Number(form.unit_id),
+                    }
+                    : {}),
 
                 job_title:
                     form.job_title.trim(),
@@ -706,9 +797,103 @@ export default function AccountManagementPage() {
                                                 )}
                                             </label>
 
+                                            {field.name === 'unit_name' ? (
+                                                <div>
+
+                                                    <select
+                                                        id={`account-${field.name}`}
+                                                        name="unit_id"
+                                                        className="form-select"
+                                                        value={form.unit_id}
+                                                        onChange={handleChange}
+                                                        disabled={
+                                                            !canManageUnit ||
+                                                            saving ||
+                                                            unitLoading ||
+                                                            Boolean(unitError)
+                                                        }
+                                                        required={canManageUnit}
+                                                    >
+                                                        <option value="">
+                                                            {unitLoading
+                                                                ? 'Memuat daftar unit...'
+                                                                : !canManageUnit &&
+                                                                    originalProfile.unit_name
+                                                                    ? originalProfile.unit_name
+                                                                    : 'Pilih Unit / Program Studi'}
+                                                        </option>
+
+                                                        {originalProfile.unit_id &&
+                                                            (
+                                                                !canManageUnit ||
+                                                                !masterUnits.some(
+                                                                    (unit) =>
+                                                                        String(unit.id) ===
+                                                                        String(originalProfile.unit_id)
+                                                                )
+                                                            ) && (
+                                                                <option
+                                                                    value={originalProfile.unit_id}
+                                                                >
+                                                                    {originalProfile.unit_name ||
+                                                                        'Unit saat ini'}
+                                                                </option>
+                                                        )}
+
+                                                        {canManageUnit &&
+                                                            masterUnits.map((unit) => (
+                                                                <option
+                                                                    key={unit.id}
+                                                                    value={String(unit.id)}
+                                                                >
+                                                                    {unit.name}
+                                                                </option>
+                                                            ))
+                                                        }
+
+                                                    </select>
+
+                                                    <div className="form-text">
+                                                        {canManageUnit
+                                                            ? 'Pilih unit dari master data.'
+                                                            : 'Unit dikelola oleh Superadmin.'}
+                                                    </div>
+
+                                                    {!originalProfile.unit_id &&
+                                                        originalProfile.unit_name && (
+                                                            <div className="form-text text-warning">
+                                                                Unit lama: {originalProfile.unit_name}.
+                                                                Belum terhubung dengan master unit.
+                                                            </div>
+                                                    )}
+
+                                                    {unitError && canManageUnit && (
+                                                        <div className="small text-danger mt-2">
+
+                                                            {unitError}
+
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-link btn-sm"
+                                                                onClick={() =>
+                                                                    setUnitReload(
+                                                                        (previous) =>
+                                                                            previous + 1
+                                                                    )
+                                                                }
+                                                            >
+                                                                Coba lagi
+                                                            </button>
+
+                                                        </div>
+                                                    )}
+
+                                                </div>
+                                            ) : (
                                             <input
                                                 id={`account-${field.name}`}
                                                 name={field.name}
+                                                readOnly={field.name === 'unit_name'}
                                                 type={field.type}
                                                 className="form-control"
                                                 required={
@@ -739,6 +924,7 @@ export default function AccountManagementPage() {
                                                                 : 'off'
                                                 }
                                             />
+                                            )}
                                         </div>
                                     ))}
                                 </div>

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserCalendarAvailabilityController;
+use App\Http\Controllers\Api\OrganizationalUnitController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -67,6 +68,54 @@ Route::get('/event-schedules/public', [
 */
 
 Route::middleware('auth:sanctum')->group(function (): void {
+
+    /*
+    |--------------------------------------------------------------------------
+    | MASTER DATA UNIT / PROGRAM STUDI
+    |--------------------------------------------------------------------------
+    |
+    | Daftar unit aktif dapat diakses oleh seluruh
+    | pengguna yang telah login.
+    |
+    | Tambah, edit, dan pengaturan status unit
+    | hanya dapat dilakukan oleh Superadmin.
+    |
+    */
+
+    Route::get('/organizational-units', [
+        OrganizationalUnitController::class,
+        'index',
+    ]);
+
+    Route::prefix('admin')->group(function (): void {
+
+        Route::get('/organizational-units', [
+            OrganizationalUnitController::class,
+            'adminIndex',
+        ]);
+
+        Route::post('/organizational-units', [
+            OrganizationalUnitController::class,
+            'store',
+        ]);
+
+        Route::get('/organizational-units/{unit}', [
+            OrganizationalUnitController::class,
+            'show',
+        ])->whereNumber('unit');
+
+        Route::put('/organizational-units/{unit}', [
+            OrganizationalUnitController::class,
+            'update',
+        ])->whereNumber('unit');
+
+        Route::patch('/organizational-units/{unit}/status', [
+            OrganizationalUnitController::class,
+            'updateStatus',
+        ])->whereNumber('unit');
+
+    });
+
 
     /*
     |--------------------------------------------------------------------------

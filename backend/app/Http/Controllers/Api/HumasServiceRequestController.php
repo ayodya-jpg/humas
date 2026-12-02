@@ -18,30 +18,7 @@ use Throwable;
 
 class HumasServiceRequestController extends Controller
 {
-    private const UNIT_NAMES = [
-        'TEKNIK TELEKOMUNIKASI',
-        'TEKNIK ELEKTRO',
-        'TEKNIK KOMPUTER',
-        'TEKNIK INDUSTRI',
-        'SISTEM INFORMASI',
-        'TEKNIK LOGISTIK',
-        'INFORMATIKA',
-        'TEKNOLOGI INFORMASI',
-        'REKAYASA PERANGKAT LUNAK',
-        'SAINS DATA',
-        'DIGITAL BISNIS',
-        'KEMAHASISWAAN',
-        'AKADEMIK',
-        'KEUANGAN',
-        'LOGISTIK',
-        'PUTI',
-        'ADMISI',
-        'LPPM',
-        'LABORATORIUM, PUSAT BAHASA & PERPUSTAKAAN',
-        'SDM',
-        'SPMP',
-        'Lainnya',
-    ];
+
 
     private const COVERAGE_TYPES = [
         'REQUEST DESIGN INSTAGRAM',
@@ -228,7 +205,13 @@ class HumasServiceRequestController extends Controller
                     'required',
 
                     Rule::in(
-                        self::UNIT_NAMES
+                        array_merge(
+                            DB::table('organizational_units')
+                                ->where('is_active', true)
+                                ->pluck('name')
+                                ->all(),
+                            ['Lainnya']
+                        )
                     ),
                 ],
 

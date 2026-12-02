@@ -354,6 +354,19 @@ const getUserManagementPageInfo = (
     const tab = params.get('tab');
 
     if (
+        tab === 'units' &&
+        isSuperadmin
+    ) {
+        return {
+            title: 'Manajemen Unit',
+            subtitle:
+                'Kelola master unit kerja dan program studi.',
+            icon: 'bi-building',
+        };
+    }
+
+
+    if (
         tab === 'profiles' &&
         isSuperadmin
     ) {

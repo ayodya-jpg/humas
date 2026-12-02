@@ -17,6 +17,7 @@ class Order extends Model
 
         'pic_name',
         'pic_phone',
+        'unit_name',
 
         'institution_name',
         'guest_name',
@@ -85,6 +86,12 @@ class Order extends Model
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | RELASI USER
+    |--------------------------------------------------------------------------
+    */
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(
@@ -92,12 +99,24 @@ class Order extends Model
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | RELASI ITEM MERCHANDISE
+    |--------------------------------------------------------------------------
+    */
+
     public function items(): HasMany
     {
         return $this->hasMany(
             OrderItem::class
         );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RIWAYAT REVISI
+    |--------------------------------------------------------------------------
+    */
 
     public function revisionHistories(): HasMany
     {
@@ -112,6 +131,12 @@ class Order extends Model
                 'id'
             );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RIWAYAT REVISI TERBARU
+    |--------------------------------------------------------------------------
+    */
 
     public function latestRevisionHistory(): HasMany
     {
