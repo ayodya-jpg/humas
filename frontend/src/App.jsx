@@ -266,7 +266,10 @@ function App() {
                 <Route
                     path="/admin"
                     element={
-                        <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                        <ProtectedRoute
+                            allowedRoles={ADMIN_ROLES}
+                            layoutOnly={true}
+                        >
                             <DashboardLayout />
                         </ProtectedRoute>
                     }
@@ -481,7 +484,10 @@ function App() {
                     <Route
                         path="humas-settings"
                         element={
-                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="settings.services.view"
+                            >
                                 <HumasSettingsPage />
                             </ProtectedRoute>
                         }
@@ -490,7 +496,10 @@ function App() {
                     <Route
                         path="service-contacts"
                         element={
-                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="settings.contacts.view"
+                            >
                                 <ServiceContactsPage />
                             </ProtectedRoute>
                         }
@@ -641,7 +650,10 @@ function App() {
                     <Route
                         path="users/create"
                         element={
-                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="users.create"
+                            >
                                 <UserFormPage />
                             </ProtectedRoute>
                         }
@@ -650,7 +662,13 @@ function App() {
                     <Route
                         path="users/:id/edit"
                         element={
-                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission={[
+                                    'users.update',
+                                    'users.permissions.manage',
+                                ]}
+                            >
                                 <UserFormPage />
                             </ProtectedRoute>
                         }

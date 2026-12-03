@@ -17,6 +17,7 @@ import {
     getDefaultPath,
     getStoredUser,
     hasPermission,
+    canAccessDelegatedAdminPath,
 } from '../../components/ProtectedRoute';
 
 import PublicDirectorCalendar from '../../components/PublicDirectorCalendar';
@@ -123,6 +124,18 @@ const isRedirectAllowedForRole = (path, role) => {
 };
 
 const canAccessRequestedPath = (path, user) => {
+
+    if (
+        user?.role === USER_ROLE &&
+        typeof path === 'string' &&
+        path.startsWith('/admin/')
+    ) {
+        return canAccessDelegatedAdminPath(
+            user,
+            path
+        );
+    }
+
     if (!isRedirectAllowedForRole(path, user?.role)) {
         return false;
     }

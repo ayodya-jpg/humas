@@ -1,4 +1,8 @@
 import {
+    hasPermission as sharedHasPermission,
+} from '../../components/ProtectedRoute';
+
+import {
     useCallback,
     useEffect,
     useMemo,
@@ -100,46 +104,15 @@ const getCurrentUser =
         }
     };
 
-const normalizePermissions =
-    (
-        permissions
-    ) => {
-        if (
-            !Array.isArray(
-                permissions
-            )
-        ) {
-            return [];
-        }
-
-        return [
-            ...new Set(
-                permissions.filter(
-                    Boolean
-                )
-            ),
-        ];
-    };
-
-const hasPermission =
-    (
+const hasPermission = (
+    currentUser,
+    permission
+) => {
+    return sharedHasPermission(
         currentUser,
         permission
-    ) => {
-        if (
-            currentUser?.role ===
-            'superadmin'
-        ) {
-            return true;
-        }
-
-        return normalizePermissions(
-            currentUser?.permissions
-        ).includes(
-            permission
-        );
-    };
-
+    );
+};
 const formatDate =
     (
         date

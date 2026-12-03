@@ -15,6 +15,7 @@ import api, {
 
 import {
     getStoredUser,
+    hasPermission,
 } from './ProtectedRoute';
 
 import NotificationCenter from './NotificationCenter';
@@ -386,7 +387,10 @@ const createPageMap = (basePath) => [
 const getUserManagementPageInfo = (
     pathname,
     search,
-    isSuperadmin
+    isSuperadmin,
+    canViewUnits,
+    canViewProfiles,
+    canViewRecovery
 ) => {
     if (pathname !== '/admin/users') {
         return null;
@@ -400,7 +404,7 @@ const getUserManagementPageInfo = (
 
     if (
         tab === 'units' &&
-        isSuperadmin
+        canViewUnits
     ) {
         return {
             title: 'Manajemen Unit',
@@ -413,7 +417,7 @@ const getUserManagementPageInfo = (
 
     if (
         tab === 'profiles' &&
-        isSuperadmin
+        canViewProfiles
     ) {
         return {
             title: 'Edit Profil User',
@@ -425,7 +429,7 @@ const getUserManagementPageInfo = (
 
     if (
         tab === 'recovery' &&
-        isSuperadmin
+        canViewRecovery
     ) {
         return {
             title: 'Persetujuan Pemulihan',
@@ -543,10 +547,13 @@ export default function Topbar({
 
         const userManagementInfo =
             getUserManagementPageInfo(
-                location.pathname,
-                location.search,
-                isSuperadmin
-            );
+    location.pathname,
+    location.search,
+    isSuperadmin,
+    hasPermission(currentUser, 'units.view'),
+    hasPermission(currentUser, 'users.profiles.view'),
+    hasPermission(currentUser, 'users.recovery.view')
+);
 
         if (userManagementInfo) {
             return userManagementInfo;
@@ -583,6 +590,7 @@ export default function Topbar({
         location.pathname,
         location.search,
         isSuperadmin,
+        currentUser,
     ]);
 
     /*

@@ -9,6 +9,7 @@ import api from '../../api/axios';
 
 import {
     getStoredUser,
+    hasPermission,
 } from '../../components/ProtectedRoute';
 
 import {
@@ -282,8 +283,15 @@ export default function ServiceContactsPage() {
 
     const currentUser = getStoredUser();
 
-    const canManage =
-        currentUser?.role === 'superadmin';
+    const canView = hasPermission(
+        currentUser,
+        'settings.contacts.view'
+    );
+
+    const canManage = hasPermission(
+        currentUser,
+        'settings.contacts.manage'
+    );
 
     const [contacts, setContacts] = useState([]);
 
@@ -303,7 +311,7 @@ export default function ServiceContactsPage() {
 
     const loadContacts = useCallback(async () => {
 
-        if (!canManage) {
+        if (!canView) {
             setLoading(false);
             return;
         }
@@ -337,13 +345,15 @@ export default function ServiceContactsPage() {
 
         }
 
-    }, [canManage]);
+    }, [canView]);
 
     useEffect(() => {
         loadContacts();
     }, [loadContacts]);
 
     const openEdit = (contact) => {
+
+        if (!canManage) return;
 
         setEditingId(contact.id);
 
@@ -377,7 +387,12 @@ export default function ServiceContactsPage() {
 
         event.preventDefault();
 
-        if (!editingId || !draft || savingId !== null) {
+        if (
+            !canManage ||
+            !editingId ||
+            !draft ||
+            savingId !== null
+        ) {
             return;
         }
 
@@ -457,11 +472,11 @@ export default function ServiceContactsPage() {
 
     });
 
-    if (!canManage) {
+    if (!canView) {
 
         return (
             <div className="alert alert-warning">
-                Halaman ini hanya dapat diakses Superadmin.
+                Anda tidak memiliki izin melihat kontak layanan.
             </div>
         );
 
@@ -825,6 +840,7 @@ export default function ServiceContactsPage() {
                                                 type="button"
                                                 className="btn btn-sm btn-outline-primary"
                                                 disabled={
+                                                    !canManage ||
                                                     editingId !== null ||
                                                     savingId !== null
                                                 }

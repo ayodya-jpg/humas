@@ -51,6 +51,83 @@ const ROLE_OPTIONS = [
 ];
 
 const PERMISSION_LABELS = {
+    'users.create': {
+        label: 'Tambah User',
+        icon: 'bi-person-plus',
+    },
+
+    'users.update': {
+        label: 'Edit User',
+        icon: 'bi-person-gear',
+    },
+
+    'users.delete': {
+        label: 'Hapus User',
+        icon: 'bi-person-dash',
+    },
+
+    'users.permissions.manage': {
+        label: 'Kelola Hak Akses',
+        icon: 'bi-shield-lock',
+    },
+
+
+    'users.profiles.view': {
+        label: 'Lihat Profil User',
+        icon: 'bi-person-vcard',
+    },
+
+    'users.profiles.manage': {
+        label: 'Kelola Profil User',
+        icon: 'bi-person-gear',
+    },
+
+    'users.recovery.view': {
+        label: 'Lihat Pengajuan Pemulihan',
+        icon: 'bi-shield',
+    },
+
+    'users.recovery.process': {
+        label: 'Proses Pemulihan Akun',
+        icon: 'bi-shield-check',
+    },
+
+
+    'settings.services.view': {
+        label: 'Lihat Pengaturan Layanan',
+        icon: 'bi-gear',
+    },
+
+    'settings.services.manage': {
+        label: 'Kelola Ketersediaan Layanan',
+        icon: 'bi-gear-fill',
+    },
+
+    'settings.rules.manage': {
+        label: 'Kelola Ketentuan Pengajuan',
+        icon: 'bi-calendar-check',
+    },
+
+    'settings.contacts.view': {
+        label: 'Lihat Kontak & PIC',
+        icon: 'bi-person-lines-fill',
+    },
+
+    'settings.contacts.manage': {
+        label: 'Kelola Kontak & PIC',
+        icon: 'bi-pencil-square',
+    },
+
+    'units.view': {
+        label: 'Lihat Data Unit',
+        icon: 'bi-building',
+    },
+
+    'units.manage': {
+        label: 'Kelola Data Unit',
+        icon: 'bi-building-gear',
+    },
+
 
     'approval.directorate.view': {
         label: 'Lihat Approval Jadwal',
@@ -164,12 +241,71 @@ const PERMISSION_LABELS = {
     },
 
     'users.manage': {
-        label: 'Kelola User',
+        label: 'Akses Manajemen User (Lama)',
         icon: 'bi-person-gear',
     },
 };
 
 const PERMISSION_GROUPS = [
+    {
+        label: 'Delegasi Manajemen User',
+        icon: 'bi-person-gear',
+        permissions: [
+            'users.create',
+            'users.update',
+            'users.delete',
+            'users.permissions.manage',
+        ],
+    },
+
+
+    {
+        label: 'Edit Profil User',
+        icon: 'bi-person-vcard',
+        permissions: [
+            'users.profiles.view',
+            'users.profiles.manage',
+        ],
+    },
+
+    {
+        label: 'Persetujuan Pemulihan',
+        icon: 'bi-shield-check',
+        permissions: [
+            'users.recovery.view',
+            'users.recovery.process',
+        ],
+    },
+
+
+    {
+        label: 'Pengaturan Layanan',
+        icon: 'bi-gear-fill',
+        permissions: [
+            'settings.services.view',
+            'settings.services.manage',
+            'settings.rules.manage',
+        ],
+    },
+
+    {
+        label: 'Kontak & PIC Layanan',
+        icon: 'bi-person-lines-fill',
+        permissions: [
+            'settings.contacts.view',
+            'settings.contacts.manage',
+        ],
+    },
+
+    {
+        label: 'Manajemen Unit',
+        icon: 'bi-building',
+        permissions: [
+            'units.view',
+            'units.manage',
+        ],
+    },
+
 
     {
         label: 'Approval Jadwal Direktorat',
@@ -440,9 +576,31 @@ export default function UserManagementPage() {
      * Backend menetapkan create, update, delete,
      * dan pengaturan permission hanya untuk superadmin.
      */
+    const canCreate = hasPermission(
+        currentUser,
+        'users.create'
+    );
+
+    const canUpdate = hasPermission(
+        currentUser,
+        'users.update'
+    );
+
+    const canDelete = hasPermission(
+        currentUser,
+        'users.delete'
+    );
+
+    const canManagePermissions = hasPermission(
+        currentUser,
+        'users.permissions.manage'
+    );
+
     const canManage =
-        currentUser?.role ===
-        'superadmin';
+        canCreate ||
+        canUpdate ||
+        canDelete ||
+        canManagePermissions;
 
     const canView =
         canManage ||
@@ -691,13 +849,13 @@ export default function UserManagementPage() {
     };
 
     const ensureManageAccess = async () => {
-        if (canManage) {
+        if (canDelete) {
             return true;
         }
 
         await showErrorAlert(
             'Akses Ditolak',
-            'Hanya superadmin yang dapat menambah, mengubah, atau menghapus akun.'
+            'Anda tidak memiliki izin menghapus akun.'
         );
 
         return false;
@@ -707,6 +865,7 @@ export default function UserManagementPage() {
         user
     ) => {
         if (
+            user.can_delete !== true ||
             !(await ensureManageAccess())
         ) {
             return;
@@ -852,7 +1011,7 @@ export default function UserManagementPage() {
                     </p>
                 </div>
 
-                {canManage && (
+                {canCreate && (
                     <Link
                         to="/admin/users/create"
                         className="btn btn-danger btn-sm px-3 py-2"
@@ -866,7 +1025,7 @@ export default function UserManagementPage() {
             {!canManage && (
                 <div className="alert alert-light border small">
                     Anda memiliki akses untuk melihat daftar pengguna.
-                    Perubahan akun hanya dapat dilakukan oleh Superadmin.
+                    Perubahan akun mengikuti permission dan kewenangan akun Anda.
                 </div>
             )}
 
@@ -1074,38 +1233,36 @@ export default function UserManagementPage() {
                                                             }`} />
                                                         </button>
 
-                                                        {canManage && (
-                                                            <>
-                                                                <Link
-                                                                    to={`/admin/users/${user.id}/edit`}
-                                                                    className="btn btn-sm btn-outline-primary"
-                                                                    title="Edit pengguna"
-                                                                    aria-label={`Edit ${user.name}`}
-                                                                >
-                                                                    <i className="bi bi-pencil-square" />
-                                                                </Link>
+                                                        {user.can_edit === true && (
+    <Link
+        to={`/admin/users/${user.id}/edit`}
+        className="btn btn-sm btn-outline-primary"
+        title="Edit pengguna dan hak akses"
+        aria-label={`Edit ${user.name}`}
+    >
+        <i className="bi bi-pencil-square" />
+    </Link>
+)}
 
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-sm btn-outline-danger"
-                                                                    title="Hapus pengguna"
-                                                                    aria-label={`Hapus ${user.name}`}
-                                                                    disabled={
-                                                                        isCurrentAccount ||
-                                                                        deletingId === user.id
-                                                                    }
-                                                                    onClick={() =>
-                                                                        handleDelete(user)
-                                                                    }
-                                                                >
-                                                                    {deletingId === user.id ? (
-                                                                        <span className="spinner-border spinner-border-sm" />
-                                                                    ) : (
-                                                                        <i className="bi bi-trash" />
-                                                                    )}
-                                                                </button>
-                                                            </>
-                                                        )}
+{user.can_delete === true && (
+    <button
+        type="button"
+        className="btn btn-sm btn-outline-danger"
+        title="Hapus pengguna"
+        aria-label={`Hapus ${user.name}`}
+        disabled={
+            isCurrentAccount ||
+            deletingId === user.id
+        }
+        onClick={() => handleDelete(user)}
+    >
+        {deletingId === user.id ? (
+            <span className="spinner-border spinner-border-sm" />
+        ) : (
+            <i className="bi bi-trash" />
+        )}
+    </button>
+)}
                                                     </div>
                                                 </td>
                                             </tr>

@@ -1,3 +1,7 @@
+import {
+    hasPermission as sharedHasPermission,
+} from '../../components/ProtectedRoute';
+
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -49,13 +53,7 @@ function getCurrentUser() {
 }
 
 function hasPermission(user, permission) {
-    if (user?.role === 'superadmin') return true;
-
-    const permissions = Array.isArray(user?.permissions)
-        ? user.permissions
-        : [];
-
-    return permissions.includes(permission);
+    return sharedHasPermission(user, permission);
 }
 
 function formatDate(value) {

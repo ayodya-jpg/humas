@@ -176,16 +176,14 @@ class HumasSettingController extends Controller
 
                 'access' => [
                     'can_manage_services' =>
-                        $user !== null &&
-                        in_array(
-                            $user->role,
-                            self::ADMIN_ROLES,
-                            true
-                        ),
+                        $user?->hasPermission(
+                            'settings.services.manage'
+                        ) ?? false,
 
                     'can_manage_submission_rule' =>
-                        $user?->role ===
-                        'superadmin',
+                        $user?->hasPermission(
+                            'settings.rules.manage'
+                        ) ?? false,
                 ],
             ],
         ]);
@@ -205,10 +203,8 @@ class HumasSettingController extends Controller
 
         if (
             !$user ||
-            !in_array(
-                $user->role,
-                self::ADMIN_ROLES,
-                true
+            !$user->hasPermission(
+                'settings.services.manage'
             )
         ) {
             return response()->json([
@@ -330,15 +326,16 @@ class HumasSettingController extends Controller
 
         if (
             !$user ||
-            $user->role !==
-            'superadmin'
+            !$user->hasPermission(
+                'settings.rules.manage'
+            )
         ) {
             return response()->json([
                 'success' =>
                     false,
 
                 'message' =>
-                    'Hanya Super Administrator yang dapat mengubah aturan batas waktu pengajuan.',
+                    'Akun tidak memiliki izin mengubah aturan batas waktu pengajuan.',
 
                 'data' =>
                     null,

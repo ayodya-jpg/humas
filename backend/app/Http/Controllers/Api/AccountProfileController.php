@@ -23,12 +23,14 @@ class AccountProfileController extends Controller
     |
     */
 
-    private function requireSuperadmin(Request $request): void
-    {
+    private function requirePermission(
+        Request $request,
+        string $permission
+    ): void {
         abort_unless(
-            $request->user()?->role === 'superadmin',
+            $request->user()?->hasPermission($permission),
             403,
-            'Hanya Superadmin yang dapat mengelola akun pengguna lain.'
+            'Anda tidak memiliki izin mengakses profil pengguna.'
         );
     }
 
@@ -259,6 +261,39 @@ class AccountProfileController extends Controller
             $locked = User::query()
                 ->lockForUpdate()
                 ->findOrFail($target->id);
+
+            if (!$isSelf && !$actor->isSuperadmin()) {
+
+                abort_unless(
+                    \App\Services\UserDelegation::canTarget(
+                        $actor,
+                        $locked
+                    ),
+                    403,
+                    'Akun ini berada di luar kewenangan Anda.'
+                );
+            }
+
+            abort_unless(
+                $actor->role === 'superadmin' ||
+                $locked->role !== 'superadmin',
+                403,
+                'Profil Superadmin tidak dapat diubah oleh akun lain.'
+            );
+
+            if (
+                !$isSelf &&
+                $actor->role !== 'superadmin'
+            ) {
+                abort_unless(
+                    empty(array_diff(
+                        $locked->getPermissionList(),
+                        $actor->getPermissionList()
+                    )),
+                    403,
+                    'Anda tidak dapat mengubah akun dengan hak akses lebih tinggi.'
+                );
+            }
 
             /*
              * Ambil data profil sebelumnya.
@@ -547,8 +582,9 @@ class AccountProfileController extends Controller
         Request $request
     ): JsonResponse {
 
-        $this->requireSuperadmin(
-            $request
+        $this->requirePermission(
+            $request,
+            'users.profiles.view'
         );
 
         /*
@@ -581,6 +617,15 @@ class AccountProfileController extends Controller
                 DB::raw('COALESCE(o.name, p.unit_name) as unit_name'),
                 'p.job_title',
             ])
+            ->when(
+                $request->user()->role !== 'superadmin',
+                fn ($query) =>
+                    $query->where(
+                        'u.role',
+                        '<>',
+                        'superadmin'
+                    )
+            )
             ->orderBy('u.name')
             ->get();
 
@@ -612,8 +657,16 @@ class AccountProfileController extends Controller
         User $user
     ): JsonResponse {
 
-        $this->requireSuperadmin(
-            $request
+        $this->requirePermission(
+            $request,
+            'users.profiles.manage'
+        );
+
+        abort_unless(
+            $request->user()->role === 'superadmin' ||
+            $user->role !== 'superadmin',
+            403,
+            'Profil Superadmin tidak dapat diubah oleh akun lain.'
         );
 
         return $this->save(

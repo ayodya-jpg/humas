@@ -33,12 +33,14 @@ class ServiceContactController extends Controller
         ];
     }
 
-    private function requireSuperadmin(Request $request): void
-    {
+    private function requirePermission(
+        Request $request,
+        string $permission
+    ): void {
         abort_unless(
-            $request->user()?->role === 'superadmin',
+            $request->user()?->hasPermission($permission),
             403,
-            'Hanya Superadmin yang dapat mengelola kontak layanan.'
+            'Anda tidak memiliki izin mengakses kontak layanan.'
         );
     }
 
@@ -75,7 +77,10 @@ class ServiceContactController extends Controller
 
     public function adminIndex(Request $request): JsonResponse
     {
-        $this->requireSuperadmin($request);
+        $this->requirePermission(
+            $request,
+            'settings.contacts.view'
+        );
 
         $contacts = DB::table('service_contacts')
             ->orderBy('id')
@@ -102,7 +107,10 @@ class ServiceContactController extends Controller
         int $contact
     ): JsonResponse {
 
-        $this->requireSuperadmin($request);
+        $this->requirePermission(
+            $request,
+            'settings.contacts.manage'
+        );
 
         $validated = $request->validate([
 

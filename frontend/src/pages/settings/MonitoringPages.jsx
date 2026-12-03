@@ -27,6 +27,7 @@ const SERVICES = {
 };
 
 const ACTIONS = {
+    permissions_updated: 'Mengubah Hak Akses User',
     device_force_logout: 'Logout Paksa Perangkat',
     submitted: 'Mengajukan',
     approved: 'Menyetujui',

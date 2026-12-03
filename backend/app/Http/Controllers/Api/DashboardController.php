@@ -2637,10 +2637,21 @@ class DashboardController extends Controller
             $services[] = self::SERVICE_ASSET_REQUEST;
         }
 
-        // Pengajuan jadwal resmi dapat dilihat penuh hanya oleh
-        // admin dan superadmin, sesuai aturan approval jadwal.
-        if (in_array($user->role, ['admin', 'superadmin'], true)) {
+        if (
+            $this->userHasPermission(
+                $user,
+                'approval.directorate.view'
+            )
+        ) {
             $services[] = self::SERVICE_SCHEDULE_REQUEST;
+        }
+
+        if (
+            $this->userHasPermission(
+                $user,
+                'schedule.activity.view'
+            )
+        ) {
             $services[] = self::SERVICE_AGENDA;
         }
 

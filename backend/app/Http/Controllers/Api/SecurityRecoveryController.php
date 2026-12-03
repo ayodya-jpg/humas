@@ -71,13 +71,63 @@ class SecurityRecoveryController extends Controller
         return hash('sha256', $token);
     }
 
-    private function requireSuperadmin(Request $request): void
-    {
+    private function requirePermission(
+        Request $request,
+        string $permission
+    ): void {
         abort_unless(
-            $request->user()?->role === 'superadmin',
+            $request->user()?->hasPermission($permission),
             403,
-            'Hanya Superadmin yang dapat memproses pemulihan akun.'
+            'Anda tidak memiliki izin mengakses pemulihan akun.'
         );
+    }
+
+    private function canReviewTarget(
+        User $actor,
+        User $target
+    ): bool {
+
+        if (
+            !$actor->isSuperadmin() &&
+            !\App\Services\UserDelegation::canTarget(
+                $actor,
+                $target
+            )
+        ) {
+            return false;
+        }
+
+        if (
+            (int) $actor->id ===
+            (int) $target->id
+        ) {
+            return false;
+        }
+
+        if (!$actor->hasPermission(
+            'users.recovery.process'
+        )) {
+            return false;
+        }
+
+        if ($actor->role === 'superadmin') {
+            return true;
+        }
+
+        if ($target->role === 'superadmin') {
+            return false;
+        }
+
+        if ($target->hasPermission(
+            'users.recovery.process'
+        )) {
+            return false;
+        }
+
+        return empty(array_diff(
+            $target->getPermissionList(),
+            $actor->getPermissionList()
+        ));
     }
 
     private function requireJson(Request $request): void
@@ -768,6 +818,23 @@ class SecurityRecoveryController extends Controller
                 return 'no_session';
             }
 
+            $reviewer = User::query()
+                ->find($row->reviewed_by);
+
+            if (!$reviewer) {
+                return 'no_session';
+            }
+
+            if (
+                !$reviewer->isSuperadmin() &&
+                !$this->canReviewTarget(
+                    $reviewer,
+                    $user
+                )
+            ) {
+                return 'no_session';
+            }
+
             /*
              * Simpan password baru.
              */
@@ -888,7 +955,10 @@ class SecurityRecoveryController extends Controller
 
     public function adminIndex(Request $request): JsonResponse
     {
-        $this->requireSuperadmin($request);
+        $this->requirePermission(
+            $request,
+            'users.recovery.view'
+        );
 
         $records = DB::table(
             'account_recovery_requests as r'
@@ -930,10 +1000,42 @@ class SecurityRecoveryController extends Controller
                 END",
                 [now()]
             )
+            ->when(
+                $request->user()->role !== 'superadmin',
+                fn ($query) =>
+                    $query->where(
+                        'u.role',
+                        '<>',
+                        'superadmin'
+                    )
+            )
             ->orderByDesc('r.created_at')
             ->limit(100)
-            ->get()
-            ->map(function ($record) {
+            ->get();
+
+        $targets = User::query()
+            ->whereIn(
+                'id',
+                $records->pluck('user_id')
+            )
+            ->get([
+                'id',
+                'role',
+                'permissions',
+            ])
+            ->keyBy('id');
+
+        $records = $records->map(
+            function ($record) use ($request, $targets) {
+
+                $target = $targets->get($record->user_id);
+
+                $record->can_process =
+                    $target instanceof User &&
+                    $this->canReviewTarget(
+                        $request->user(),
+                        $target
+                    );
 
                 if (
                     in_array(
@@ -973,7 +1075,10 @@ class SecurityRecoveryController extends Controller
         string $id
     ): JsonResponse {
 
-        $this->requireSuperadmin($request);
+        $this->requirePermission(
+            $request,
+            'users.recovery.process'
+        );
 
         $data = $request->validate([
             'action' => [
@@ -1046,6 +1151,19 @@ class SecurityRecoveryController extends Controller
                 return 'self_review';
             }
 
+            $target = User::query()
+                ->lockForUpdate()
+                ->findOrFail($row->user_id);
+
+            abort_unless(
+                $this->canReviewTarget(
+                    $request->user(),
+                    $target
+                ),
+                403,
+                'Anda tidak memiliki kewenangan memproses pemulihan akun ini.'
+            );
+
             DB::table('account_recovery_requests')
                 ->where('id', $id)
                 ->update([
@@ -1075,7 +1193,7 @@ class SecurityRecoveryController extends Controller
                 'message' => match ($result) {
 
                     'self_review' =>
-                        'Superadmin tidak dapat menyetujui '
+                        'Pengguna tidak dapat menyetujui '
                         . 'pemulihan akunnya sendiri.',
 
                     'expired' =>

@@ -18,6 +18,48 @@ const SUPERADMIN_ROLE =
     'superadmin';
 
 const IMPLIED_PERMISSIONS = {
+    'users.create': [
+        'users.view',
+    ],
+
+    'users.update': [
+        'users.view',
+    ],
+
+    'users.delete': [
+        'users.view',
+    ],
+
+    'users.permissions.manage': [
+        'users.view',
+    ],
+
+
+    'users.profiles.manage': [
+        'users.profiles.view',
+    ],
+
+    'users.recovery.process': [
+        'users.recovery.view',
+    ],
+
+
+    'settings.services.manage': [
+        'settings.services.view',
+    ],
+
+    'settings.rules.manage': [
+        'settings.services.view',
+    ],
+
+    'settings.contacts.manage': [
+        'settings.contacts.view',
+    ],
+
+    'units.manage': [
+        'units.view',
+    ],
+
     'approval.directorate.process': [
         'approval.directorate.view',
     ],
@@ -329,6 +371,29 @@ const hasAllPermissions = (
 
 const DELEGATED_ADMIN_ROUTES = [
     {
+        pattern: /^\/admin\/users\/create\/?$/,
+        permission: 'users.create',
+    },
+    {
+        pattern: /^\/admin\/users\/\d+\/edit\/?$/,
+        permission: [
+            'users.update',
+            'users.permissions.manage',
+        ],
+    },
+
+    {
+        pattern: /^\/admin\/humas-settings\/?$/,
+        permission: 'settings.services.view',
+        path: '/admin/humas-settings',
+    },
+    {
+        pattern: /^\/admin\/service-contacts\/?$/,
+        permission: 'settings.contacts.view',
+        path: '/admin/service-contacts',
+    },
+
+    {
         pattern: /^\/admin\/director-schedule\/requests\/?$/,
         permission: 'approval.directorate.view',
         path: '/admin/director-schedule/requests',
@@ -377,6 +442,9 @@ const DELEGATED_ADMIN_ROUTES = [
         permission: [
             'users.view',
             'users.manage',
+            'units.view',
+            'users.profiles.view',
+            'users.recovery.view',
         ],
         path: '/admin/users',
     },
@@ -643,7 +711,17 @@ const getDefaultPath = (
         return '/admin/users';
     }
 
-    return '/admin/unauthorized';
+    const delegatedHome = DELEGATED_ADMIN_ROUTES.find(
+        (route) =>
+            route.path &&
+            hasPermission(
+                currentUser,
+                route.permission
+            )
+    );
+
+    return delegatedHome?.path ||
+        '/admin/unauthorized';
 };
 
 /**
@@ -659,213 +737,160 @@ const clearLocalSession = () => {
     );
 };
 
+/*
+|--------------------------------------------------------------------------
+| Central Route Authorization
+|--------------------------------------------------------------------------
+|
+| Role digunakan untuk identitas dan akses khusus.
+| Permission digunakan untuk menentukan akses fitur.
+|
+| Layout admin dapat digunakan oleh User yang
+| membuka fitur yang didelegasikan.
+|
+| Setiap halaman tetap memeriksa permission sendiri.
+|
+*/
+
+function resolveRouteAccess({
+    role,
+    pathname,
+    allowedRoles = [],
+    layoutOnly = false,
+    permissionDeclared = false,
+    permissionGranted = false,
+}) {
+    if (!permissionGranted) {
+        return false;
+    }
+
+    if (!ALL_AUTHENTICATED_ROLES.includes(role)) {
+        return false;
+    }
+
+    const roles = Array.isArray(allowedRoles)
+        ? allowedRoles
+        : [];
+
+    const adminArea =
+        pathname === '/admin' ||
+        pathname.startsWith('/admin/');
+
+    const userArea =
+        pathname === '/user' ||
+        pathname.startsWith('/user/');
+
+    /*
+     * User dapat memakai layout admin, tetapi
+     * halaman di dalamnya tetap membutuhkan izin.
+     */
+
+    if (role === 'user' && adminArea) {
+        const delegatableRoleGroup = [
+            'admin',
+            'admin_humas',
+            'admin_sekpim',
+            'superadmin',
+        ].every((item) => roles.includes(item));
+
+        if (!delegatableRoleGroup) {
+            return false;
+        }
+
+        return layoutOnly || permissionDeclared;
+    }
+
+    /*
+     * Role administratif tetap menggunakan
+     * area akun administratif masing-masing.
+     */
+
+    if (role !== 'user' && userArea) {
+        return false;
+    }
+
+    return (
+        roles.length === 0 ||
+        roles.includes(role)
+    );
+}
+
 export default function ProtectedRoute({
     children,
 
-    allowedRoles =
-        ALL_AUTHENTICATED_ROLES,
+    allowedRoles = ALL_AUTHENTICATED_ROLES,
 
-    requiredPermission =
-        null,
+    requiredPermission = null,
 
-    requiredPermissions =
-        [],
+    requiredPermissions = [],
+
+    layoutOnly = false,
 }) {
-    const location =
-        useLocation();
+    const location = useLocation();
 
-    const token =
-        localStorage.getItem(
-            'admin_token'
-        );
+    const token = localStorage.getItem('admin_token');
 
-    const currentUser =
-        getStoredUser();
+    const currentUser = getStoredUser();
 
-    const role =
-        currentUser?.role;
-
-    /*
-    |--------------------------------------------------------------------------
-    | Belum login
-    |--------------------------------------------------------------------------
-    */
-
-    if (!token) {
-        return (
-            <Navigate
-                to="/login"
-                replace
-                state={{
-                    from:
-                        location.pathname,
-                }}
-            />
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Data sesi lokal tidak lengkap atau rusak
-    |--------------------------------------------------------------------------
-    */
+    const role = currentUser?.role;
 
     if (
-        !role ||
-        !ALL_AUTHENTICATED_ROLES.includes(
-            role
-        )
+        !token ||
+        !ALL_AUTHENTICATED_ROLES.includes(role)
     ) {
-        clearLocalSession();
+        if (token) {
+            clearLocalSession();
+        }
 
         return (
             <Navigate
                 to="/login"
                 replace
                 state={{
-                    from:
-                        location.pathname,
+                    from: location.pathname,
                 }}
             />
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | User biasa tidak boleh masuk area admin
-    |--------------------------------------------------------------------------
-    */
+    const permissionDeclared =
+        (
+            typeof requiredPermission === 'string' &&
+            requiredPermission.trim() !== ''
+        ) ||
+        normalizePermissions(
+            requiredPermission
+        ).length > 0 ||
+        normalizePermissions(
+            requiredPermissions
+        ).length > 0;
 
-    const delegatedAdminAccess =
-        role === USER_ROLE &&
-        canAccessDelegatedAdminPath(
-            currentUser,
-            location.pathname
-        );
-
-    if (
-        role === USER_ROLE &&
-        isAdminArea(location.pathname) &&
-        !delegatedAdminAccess
-    ) {
-        return (
-            <Navigate
-                to="/user/unauthorized"
-                replace
-            />
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Role admin tidak boleh masuk area user
-    |--------------------------------------------------------------------------
-    */
-
-    if (
-        role !==
-            USER_ROLE &&
-        isUserArea(
-            location.pathname
-        )
-    ) {
-        return (
-            <Navigate
-                to={getDefaultPath(
-                    currentUser
-                )}
-                replace
-            />
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pemeriksaan role
-    |--------------------------------------------------------------------------
-    */
-
-    const normalizedAllowedRoles =
-        Array.isArray(
-            allowedRoles
-        )
-            ? allowedRoles
-            : [];
-
-    if (
-        normalizedAllowedRoles.length >
-            0 &&
-        !normalizedAllowedRoles.includes(
-            role
-        ) &&
-        !(
-            delegatedAdminAccess &&
-            normalizedAllowedRoles.includes('admin') &&
-            normalizedAllowedRoles.includes('admin_humas') &&
-            normalizedAllowedRoles.includes('admin_sekpim')
-        )
-    ) {
-        return (
-            <Navigate
-                to={getUnauthorizedPath(
-                    role
-                )}
-                replace
-                state={{
-                    from:
-                        location.pathname,
-                }}
-            />
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pemeriksaan satu permission atau salah satu permission
-    |--------------------------------------------------------------------------
-    */
-
-    if (
-        !hasPermission(
+    const permissionGranted =
+        hasPermission(
             currentUser,
             requiredPermission
-        )
-    ) {
-        return (
-            <Navigate
-                to={getUnauthorizedPath(
-                    role
-                )}
-                replace
-                state={{
-                    from:
-                        location.pathname,
-                }}
-            />
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pemeriksaan seluruh permission
-    |--------------------------------------------------------------------------
-    */
-
-    if (
-        !hasAllPermissions(
+        ) &&
+        hasAllPermissions(
             currentUser,
             requiredPermissions
-        )
-    ) {
+        );
+
+    const allowed = resolveRouteAccess({
+        role,
+        pathname: location.pathname,
+        allowedRoles,
+        layoutOnly,
+        permissionDeclared,
+        permissionGranted,
+    });
+
+    if (!allowed) {
         return (
             <Navigate
-                to={getUnauthorizedPath(
-                    role
-                )}
+                to={getUnauthorizedPath(role)}
                 replace
                 state={{
-                    from:
-                        location.pathname,
+                    from: location.pathname,
                 }}
             />
         );
@@ -875,6 +900,7 @@ export default function ProtectedRoute({
 }
 
 export {
+    canAccessDelegatedAdminPath,
     ALL_AUTHENTICATED_ROLES,
     IMPLIED_PERMISSIONS,
     expandPermissions,

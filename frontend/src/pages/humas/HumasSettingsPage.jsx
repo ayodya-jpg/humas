@@ -328,10 +328,14 @@ export default function HumasSettingsPage() {
             []
         );
 
-    const isSuperadmin =
-        currentUser
-            ?.role ===
-        'superadmin';
+    const canManageRule =
+        currentUser?.role === 'superadmin' ||
+        (
+            Array.isArray(currentUser?.permissions) &&
+            currentUser.permissions.includes(
+                'settings.rules.manage'
+            )
+        );
 
     /*
     |--------------------------------------------------------------------------
@@ -740,14 +744,14 @@ export default function HumasSettingsPage() {
             serviceKey
         ) => {
             if (
-                !isSuperadmin ||
+                !canManageRule ||
                 !settings
                     .access
                     .can_manage_submission_rule
             ) {
                 await showErrorAlert(
                     'Akses Ditolak',
-                    'Hanya Super Administrator yang dapat mengubah aturan batas waktu pengajuan.'
+                    'Anda tidak memiliki izin mengubah aturan batas waktu pengajuan.'
                 );
 
                 return;
@@ -1284,11 +1288,11 @@ export default function HumasSettingsPage() {
                             </p>
                         </div>
 
-                        {!isSuperadmin && (
+                        {!canManageRule && (
                             <div className="alert alert-warning border-0 rounded-4 mb-0">
                                 <i className="bi bi-lock-fill me-2" />
 
-                                Hanya Super Administrator yang dapat mengubah aturan H-n.
+                                Anda tidak memiliki izin mengubah aturan H-n.
                             </div>
                         )}
                     </div>
@@ -1402,7 +1406,7 @@ export default function HumasSettingsPage() {
                                                         )
                                                     }
                                                     disabled={
-                                                        !isSuperadmin ||
+                                                        !canManageRule ||
                                                         !settings
                                                             .access
                                                             .can_manage_submission_rule ||
@@ -1452,7 +1456,7 @@ export default function HumasSettingsPage() {
                                                     0 = H-0, 1 = H-1, 4 = H-4, dan seterusnya.
                                                 </div>
 
-                                                {isSuperadmin && (
+                                                {canManageRule && (
                                                     <button
                                                         type="button"
                                                         className="btn btn-danger rounded-pill px-4"
