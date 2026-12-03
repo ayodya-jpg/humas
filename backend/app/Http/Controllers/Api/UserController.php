@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\UserDelegation;
+use App\Services\SystemActionLog;
 use App\Models\OrganizationalUnit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -122,9 +124,9 @@ class UserController extends Controller
     public function store(
         Request $request
     ): JsonResponse {
-        if (!$this->canManageUsers($request)) {
+        if (!$request->user()?->hasPermission('users.create')) {
             return $this->forbiddenResponse(
-                'Hanya superadmin yang dapat menambahkan akun.'
+                'Anda tidak memiliki izin menambahkan akun.'
             );
         }
 
@@ -302,8 +304,43 @@ class UserController extends Controller
             $result = DB::transaction(
                 function () use (
                     $validated,
-                    $permissions
+                    $permissions,
+                    $request
                 ): array {
+
+                    $actor = User::query()
+                        ->lockForUpdate()
+                        ->findOrFail($request->user()->id);
+
+                    abort_unless(
+                        $actor->hasPermission('users.create'),
+                        403,
+                        'Anda tidak memiliki izin membuat akun.'
+                    );
+
+                    if (!$actor->isSuperadmin()) {
+
+                        abort_unless(
+                            $validated['role'] === 'user',
+                            403,
+                            'Hanya Superadmin yang dapat menentukan role administratif.'
+                        );
+
+                        $permissions = User::normalizePermissions(
+                            $validated['permissions'] ?? [],
+                            'user'
+                        );
+
+                        abort_unless(
+                            $permissions === [] ||
+                            UserDelegation::canGrant(
+                                $actor,
+                                $permissions
+                            ),
+                            403,
+                            'Permission yang diberikan melebihi kewenangan Anda.'
+                        );
+                    }
 
                     /*
                      * Pastikan unit masih aktif
@@ -413,6 +450,8 @@ class UserController extends Controller
 
             throw $error;
 
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $error) {
+            throw $error;
         } catch (Throwable $error) {
 
             report($error);
@@ -438,13 +477,25 @@ class UserController extends Controller
         Request $request,
         User $user
     ): JsonResponse {
-        if (
-            !$this->canManageUsers(
-                $request
-            )
-        ) {
-            return $this->forbiddenResponse(
-                'Hanya superadmin yang dapat memperbarui akun.'
+
+        $actor = $request->user();
+
+        abort_unless(
+            $actor instanceof User &&
+            UserDelegation::canEdit($actor, $user),
+            403,
+            'Anda tidak memiliki izin mengubah akun ini.'
+        );
+
+        /*
+         * Permission-only dapat mengubah hak akses,
+         * tetapi tidak dapat mengubah informasi akun.
+         */
+
+        if (!$actor->hasPermission('users.update')) {
+            return $this->updatePermissionsOnly(
+                $request,
+                $user
             );
         }
 
@@ -648,12 +699,85 @@ class UserController extends Controller
                     $user,
                     $payload,
                     $authenticatedUser, $validated ): void {
+
+                    $authenticatedUser = User::query()
+                        ->lockForUpdate()
+                        ->findOrFail($authenticatedUser->id);
+
+                    $user = User::query()
+                        ->lockForUpdate()
+                        ->findOrFail($user->id);
+
+                    abort_unless(
+                        $authenticatedUser->hasPermission('users.update') &&
+                        UserDelegation::canTarget(
+                            $authenticatedUser,
+                            $user
+                        ),
+                        403,
+                        'Anda tidak memiliki izin mengubah akun ini.'
+                    );
+
+                    if (!$authenticatedUser->isSuperadmin()) {
+
+                        abort_unless(
+                            $payload['role'] === $user->role,
+                            403,
+                            'Hanya Superadmin yang dapat mengubah role.'
+                        );
+
+                        abort_unless(
+                            !array_key_exists('password', $payload),
+                            403,
+                            'Reset password langsung hanya dapat dilakukan Superadmin.'
+                        );
+
+                        if (!array_key_exists(
+                            'permissions',
+                            $validated
+                        )) {
+                            $payload['permissions'] =
+                                $user->getStoredPermissionList();
+                        }
+
+                        $requestedPermissions =
+                            User::normalizePermissions(
+                                $payload['permissions'],
+                                $user->role
+                            );
+
+                        if (
+                            $requestedPermissions !==
+                            $user->getPermissionList()
+                        ) {
+                            abort_unless(
+                                UserDelegation::canGrant(
+                                    $authenticatedUser,
+                                    $requestedPermissions
+                                ),
+                                403,
+                                'Anda tidak memiliki kewenangan memberikan permission tersebut.'
+                            );
+                        }
+
+                        $payload['permissions'] =
+                            $requestedPermissions;
+                    }
+
+                    $identityChanged =
+                        $user->username !== $payload['username'] ||
+                        $user->email !== $payload['email'];
+
+                    if ($user->email !== $payload['email']) {
+                        $payload['email_verified_at'] = null;
+                    }
+
                     $roleChanged =
                         $user->role !==
                         $payload['role'];
 
                     $permissionsChanged =
-                        $user->getStoredPermissionList() !==
+                        $user->getPermissionList() !==
                         User::normalizePermissions(
                             $payload['permissions'],
                             $payload['role']
@@ -665,9 +789,7 @@ class UserController extends Controller
                             $payload
                         );
 
-                    $user = User::query()
-                        ->lockForUpdate()
-                        ->findOrFail($user->id);
+
 
                     $oldProfile = DB::table('account_profiles')
                         ->where('user_id', $user->id)
@@ -694,6 +816,27 @@ class UserController extends Controller
                     }
 
                     $user->update($payload);
+
+                    if (
+                        array_key_exists(
+                            'email_verified_at',
+                            $payload
+                        )
+                    ) {
+                        $user->forceFill([
+                            'email_verified_at' => null,
+                        ])->save();
+                    }
+
+                    if ($permissionsChanged) {
+                        SystemActionLog::record(
+                            actor: $authenticatedUser,
+                            service: 'users',
+                            action: 'permissions_updated',
+                            targetId: (string) $user->id,
+                            targetCode: '@'.$user->username
+                        );
+                    }
 
                     DB::table('account_profiles')->upsert(
                         [
@@ -724,7 +867,8 @@ class UserController extends Controller
                         (
                             $roleChanged ||
                             $permissionsChanged ||
-                            $passwordChanged
+                            $passwordChanged ||
+                            $identityChanged
                         ) &&
                         (int) $user->id !==
                             (int) $authenticatedUser->id
@@ -744,6 +888,8 @@ class UserController extends Controller
                 ),
             ]);
         } catch (ValidationException $error) {
+            throw $error;
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $error) {
             throw $error;
         } catch (Throwable $error) {
             report($error);
@@ -765,15 +911,16 @@ class UserController extends Controller
         Request $request,
         User $user
     ): JsonResponse {
-        if (
-            !$this->canManageUsers(
-                $request
-            )
-        ) {
-            return $this->forbiddenResponse(
-                'Hanya superadmin yang dapat menghapus akun.'
-            );
-        }
+
+        abort_unless(
+            $request->user() instanceof User &&
+            UserDelegation::canDelete(
+                $request->user(),
+                $user
+            ),
+            403,
+            'Anda tidak memiliki izin menghapus akun ini.'
+        );
 
         $authenticatedUser =
             $request->user();
@@ -812,8 +959,33 @@ class UserController extends Controller
         try {
             DB::transaction(
                 function () use (
-                    $user
+                    $user,
+                    $authenticatedUser
                 ): void {
+
+                    $actor = User::query()
+                        ->lockForUpdate()
+                        ->findOrFail($authenticatedUser->id);
+
+                    $user = User::query()
+                        ->lockForUpdate()
+                        ->findOrFail($user->id);
+
+                    abort_unless(
+                        UserDelegation::canDelete(
+                            $actor,
+                            $user
+                        ),
+                        403,
+                        'Anda tidak memiliki izin menghapus akun ini.'
+                    );
+
+                    abort_if(
+                        $this->isLastSuperadmin($user),
+                        422,
+                        'Superadmin terakhir tidak dapat dihapus.'
+                    );
+
                     $user->tokens()->delete();
                     $user->delete();
                 }
@@ -824,6 +996,8 @@ class UserController extends Controller
                 'message' => 'User berhasil dihapus.',
                 'data' => null,
             ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $error) {
+            throw $error;
         } catch (Throwable $error) {
             report($error);
 
@@ -855,6 +1029,18 @@ class UserController extends Controller
             );
         }
 
+        $actor = $request->user();
+
+        $availablePermissions =
+            UserDelegation::grantable($actor);
+
+        $availableRoles = $actor->isSuperadmin()
+            ? self::AVAILABLE_ROLES
+            : array_values(array_diff(
+                self::AVAILABLE_ROLES,
+                ['superadmin']
+            ));
+
         $defaultPermissions = [];
 
         foreach (
@@ -862,9 +1048,14 @@ class UserController extends Controller
             as $role
         ) {
             $defaultPermissions[$role] =
-                User::defaultPermissionsForRole(
-                    $role
-                );
+                $actor->hasPermission(
+                    'users.permissions.manage'
+                )
+                    ? array_values(array_intersect(
+                        User::defaultPermissionsForRole($role),
+                        $availablePermissions
+                    ))
+                    : [];
         }
 
         return response()->json([
@@ -872,10 +1063,10 @@ class UserController extends Controller
             'message' => 'Daftar permission berhasil diambil.',
             'data' => [
                 'available_roles' =>
-                    self::AVAILABLE_ROLES,
+                    $availableRoles,
 
                 'available_permissions' =>
-                    User::AVAILABLE_PERMISSIONS,
+                    $availablePermissions,
 
                 'implied_permissions' =>
                     User::IMPLIED_PERMISSIONS,
@@ -917,12 +1108,106 @@ class UserController extends Controller
     private function canManageUsers(
         Request $request
     ): bool {
-        $user = $request->user();
+        return $request->user()?->hasAnyPermission([
+            'users.create',
+            'users.update',
+            'users.permissions.manage',
+        ]) ?? false;
+    }
 
-        return (
-            $user !== null &&
-            $user->isSuperadmin()
+    /*
+     * Khusus pengguna dengan permission mengatur hak akses.
+     * Endpoint ini tidak mengubah nama, role, unit,
+     * email, username, maupun password.
+     */
+
+    private function updatePermissionsOnly(
+        Request $request,
+        User $user
+    ): JsonResponse {
+
+        abort_unless(
+            $request->user()->hasPermission(
+                'users.permissions.manage'
+            ),
+            403
         );
+
+        $validated = $request->validate([
+            'permissions' => [
+                'present',
+                'array',
+            ],
+            'permissions.*' => [
+                'string',
+                Rule::in(User::AVAILABLE_PERMISSIONS),
+            ],
+            'name' => ['prohibited'],
+            'username' => ['prohibited'],
+            'email' => ['prohibited'],
+            'role' => ['prohibited'],
+            'unit_id' => ['prohibited'],
+            'password' => ['prohibited'],
+            'password_confirmation' => ['prohibited'],
+        ]);
+
+        $updated = DB::transaction(
+            function () use (
+                $request,
+                $user,
+                $validated
+            ): User {
+
+                $actor = User::query()
+                    ->lockForUpdate()
+                    ->findOrFail($request->user()->id);
+
+                $target = User::query()
+                    ->lockForUpdate()
+                    ->findOrFail($user->id);
+
+                abort_unless(
+                    UserDelegation::canTarget($actor, $target) &&
+                    UserDelegation::canGrant(
+                        $actor,
+                        $validated['permissions']
+                    ),
+                    403,
+                    'Perubahan hak akses melebihi kewenangan Anda.'
+                );
+
+                $permissions = User::normalizePermissions(
+                    $validated['permissions'],
+                    $target->role
+                );
+
+                if ($permissions !== $target->getPermissionList()) {
+
+                    $target->update([
+                        'permissions' => $permissions,
+                    ]);
+
+                    $target->tokens()->delete();
+
+                    SystemActionLog::record(
+                        actor: $actor,
+                        service: 'users',
+                        action: 'permissions_updated',
+                        targetId: (string) $target->id,
+                        targetCode: '@'.$target->username
+                    );
+                }
+
+                return $target;
+            },
+            3
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Hak akses pengguna berhasil diperbarui.',
+            'data' => $this->transformUser($updated),
+        ]);
     }
 
     /**
@@ -980,7 +1265,17 @@ class UserController extends Controller
             ])
             ->first();
 
+        $actor = request()->user();
+
         return [
+            'can_edit' =>
+                $actor instanceof User &&
+                UserDelegation::canEdit($actor, $user),
+
+            'can_delete' =>
+                $actor instanceof User &&
+                UserDelegation::canDelete($actor, $user),
+
             'unit_id' => $profile->unit_id ?? null,
             'unit_name' => $profile?->unit_name ?? '',
 

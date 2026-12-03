@@ -742,7 +742,9 @@ Route::get('/admin/me', [
         Route::get('/users/permissions', [
             UserController::class,
             'permissions',
-        ])->middleware('permission:users.manage');
+        ])->middleware(
+            'permission:users.create,users.update,users.permissions.manage'
+        );
 
         Route::get('/users', [
             UserController::class,
@@ -752,7 +754,7 @@ Route::get('/admin/me', [
         Route::post('/users', [
             UserController::class,
             'store',
-        ])->middleware('permission:users.manage');
+        ])->middleware('permission:users.create');
 
         Route::get('/users/{user}', [
             UserController::class,
@@ -766,21 +768,25 @@ Route::get('/admin/me', [
             'update',
         ])
             ->whereNumber('user')
-            ->middleware('permission:users.manage');
+            ->middleware(
+                'permission:users.update,users.permissions.manage'
+            );
 
         Route::patch('/users/{user}', [
             UserController::class,
             'update',
         ])
             ->whereNumber('user')
-            ->middleware('permission:users.manage');
+            ->middleware(
+                'permission:users.update,users.permissions.manage'
+            );
 
         Route::delete('/users/{user}', [
             UserController::class,
             'destroy',
         ])
             ->whereNumber('user')
-            ->middleware('permission:users.manage');
+            ->middleware('permission:users.delete');
     });
 });
 

@@ -14,6 +14,29 @@ class User extends Authenticatable
      * Daftar seluruh permission yang tersedia pada sistem.
      */
     public const AVAILABLE_PERMISSIONS = [
+        'users.create',
+        'users.update',
+        'users.delete',
+        'users.permissions.manage',
+
+
+        'users.profiles.view',
+        'users.profiles.manage',
+
+        'users.recovery.view',
+        'users.recovery.process',
+
+
+        'settings.services.view',
+        'settings.services.manage',
+        'settings.rules.manage',
+
+        'settings.contacts.view',
+        'settings.contacts.manage',
+
+        'units.view',
+        'units.manage',
+
 
         'approval.directorate.view',
         'approval.directorate.process',
@@ -115,6 +138,48 @@ class User extends Authenticatable
      * products.manage otomatis mempunyai products.view.
      */
     public const IMPLIED_PERMISSIONS = [
+        'users.create' => [
+            'users.view',
+        ],
+
+        'users.update' => [
+            'users.view',
+        ],
+
+        'users.delete' => [
+            'users.view',
+        ],
+
+        'users.permissions.manage' => [
+            'users.view',
+        ],
+
+
+        'users.profiles.manage' => [
+            'users.profiles.view',
+        ],
+
+        'users.recovery.process' => [
+            'users.recovery.view',
+        ],
+
+
+        'settings.services.manage' => [
+            'settings.services.view',
+        ],
+
+        'settings.rules.manage' => [
+            'settings.services.view',
+        ],
+
+        'settings.contacts.manage' => [
+            'settings.contacts.view',
+        ],
+
+        'units.manage' => [
+            'units.view',
+        ],
+
 
         'approval.directorate.process' => [
             'approval.directorate.view',

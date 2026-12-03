@@ -255,7 +255,7 @@ const createMenuGroups = (
             : 'Manajemen Sistem',
 
         items: [
-            ...(basePath === '/admin' || canViewUsers
+            ...(canViewUsers
                 ? [
                     {
                         label: 'Manajemen User',
@@ -391,6 +391,8 @@ export default function Sidebar({
         pathname === '/admin/account-security';
 
     const isSettingsLocation =
+        pathname === '/admin/humas-settings' ||
+        pathname === '/admin/service-contacts' ||
         ((basePath === '/user'
             ? pathname === '/user/account-security'
             : (
@@ -433,6 +435,21 @@ export default function Sidebar({
             'users.manage',
         ]);
 
+    const canViewProfiles = hasPermission(
+        currentUser,
+        'users.profiles.view'
+    );
+
+    const canViewRecovery = hasPermission(
+        currentUser,
+        'users.recovery.view'
+    );
+
+    const canViewUnits = hasPermission(
+        currentUser,
+        'units.view'
+    );
+
     const renderSettingsLink = (
         path,
         label,
@@ -465,11 +482,17 @@ export default function Sidebar({
     const menuGroups = useMemo(
         () => createMenuGroups(
             basePath,
-            canViewUsers
+            canViewUsers ||
+            canViewUnits ||
+            canViewProfiles ||
+            canViewRecovery
         ),
         [
             basePath,
             canViewUsers,
+            canViewUnits,
+            canViewProfiles,
+            canViewRecovery,
         ]
     );
 
@@ -1007,57 +1030,48 @@ export default function Sidebar({
                                                         >
 
                                                             {isManagement ? (
-                                                                <>
-                                                                    {canViewUsers && (
-                                                                        <>
-                                                                            {renderSettingsLink(
-                                                                                '/admin/users',
-                                                                                'Daftar User & Hak Akses',
-                                                                                (
-                                                                                    pathname === '/admin/users' &&
-                                                                                    currentUserTab === 'users'
-                                                                                ) ||
-                                                                                pathname.startsWith('/admin/users/')
-                                                                            )}
+    <>
+        {canViewUsers && renderSettingsLink(
+            '/admin/users',
+            'Daftar User & Hak Akses',
+            (
+                pathname === '/admin/users' &&
+                currentUserTab === 'users'
+            ) ||
+            pathname.startsWith('/admin/users/')
+        )}
 
-                                                                            {role === 'superadmin' && (
-                                                                                <>
-                                                                                    {renderSettingsLink(
-                                                                                        '/admin/users?tab=profiles',
-                                                                                        'Edit Profil User',
-                                                                                        pathname === '/admin/users' &&
-                                                                                        currentUserTab === 'profiles'
-                                                                                    )}
+        {canViewProfiles && renderSettingsLink(
+            '/admin/users?tab=profiles',
+            'Edit Profil User',
+            pathname === '/admin/users' &&
+            currentUserTab === 'profiles'
+        )}
 
-                                                                                    {renderSettingsLink(
-                                                                                        '/admin/users?tab=units',
-                                                                                        'Manajemen Unit',
-                                                                                        pathname === '/admin/users' &&
-                                                                                        currentUserTab === 'units'
-                                                                                    )}
+        {canViewUnits && renderSettingsLink(
+            '/admin/users?tab=units',
+            'Manajemen Unit',
+            pathname === '/admin/users' &&
+            currentUserTab === 'units'
+        )}
 
-                                                                                    {renderSettingsLink(
+        {canViewRecovery && renderSettingsLink(
+            '/admin/users?tab=recovery',
+            'Persetujuan Pemulihan',
+            (
+                pathname === '/admin/users' &&
+                currentUserTab === 'recovery'
+            ) ||
+            pathname === '/admin/recovery-requests'
+        )}
 
-                                                                                        '/admin/users?tab=recovery',
-                                                                                        'Persetujuan Pemulihan',
-                                                                                        (
-                                                                                            pathname === '/admin/users' &&
-                                                                                            currentUserTab === 'recovery'
-                                                                                        ) ||
-                                                                                        pathname === '/admin/recovery-requests'
-                                                                                    )}
-                                                                                </>
-                                                                            )}
-                                                                        </>
-                                                                    )}
-
-                                                                    {renderSettingsLink(
-                                                                        `${basePath}/account-security`,
-                                                                        'Profil & Keamanan Saya',
-                                                                        pathname === `${basePath}/account-security`
-                                                                    )}
-                                                                </>
-                                                            ) : (
+        {renderSettingsLink(
+            `${basePath}/account-security`,
+            'Profil & Keamanan Saya',
+            pathname === `${basePath}/account-security`
+        )}
+    </>
+) : (
                                                                 <>
                                                                     {renderSettingsLink(
                                                                         `${basePath}/online-devices`,
@@ -1076,35 +1090,29 @@ export default function Sidebar({
                                                                         )
                                                                     }
 
-                                                                    {isUserRole ? (
-                                                                        renderSettingsLink(
-                                                                            '/user/account-security',
-                                                                            'Profil & Keamanan',
-                                                                            pathname === '/user/account-security'
-                                                                        )
-                                                                    ) : (
-                                                                        <>
-    {<>
-    {renderSettingsLink(
-        '/admin/humas-settings',
-        'Pengaturan Layanan',
-        pathname === '/admin/humas-settings'
-    )}
+                                                                    {hasPermission(
+    currentUser,
+    'settings.services.view'
+) && renderSettingsLink(
+    '/admin/humas-settings',
+    'Pengaturan Layanan',
+    pathname === '/admin/humas-settings'
+)}
 
-    {currentUser?.role === 'superadmin' && (
-        <>
+{hasPermission(
+    currentUser,
+    'settings.contacts.view'
+) && renderSettingsLink(
+    '/admin/service-contacts',
+    'Kontak & PIC Layanan',
+    pathname === '/admin/service-contacts'
+)}
 
-        </>
-    )}
-</>}
-
-    {role === 'superadmin' && renderSettingsLink(
-        '/admin/service-contacts',
-        'Kontak & PIC Layanan',
-        pathname === '/admin/service-contacts'
-    )}
-</>
-                                                                    )}
+{isUserRole && renderSettingsLink(
+    '/user/account-security',
+    'Profil & Keamanan',
+    pathname === '/user/account-security'
+)}
                                                                 </>
                                                             )}
 

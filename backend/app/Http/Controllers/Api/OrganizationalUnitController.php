@@ -16,9 +16,18 @@ class OrganizationalUnitController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    private function canView(Request $request): bool
+    {
+        return $request->user()?->hasPermission(
+            'units.view'
+        ) ?? false;
+    }
+
     private function canManage(Request $request): bool
     {
-        return $request->user()?->role === 'superadmin';
+        return $request->user()?->hasPermission(
+            'units.manage'
+        ) ?? false;
     }
 
     private function forbiddenResponse(): JsonResponse
@@ -27,7 +36,7 @@ class OrganizationalUnitController extends Controller
             'success' => false,
 
             'message' =>
-                'Hanya Superadmin yang dapat mengelola master unit.',
+                'Anda tidak memiliki izin mengakses atau mengelola master unit.',
 
             'data' => null,
         ], 403);
@@ -117,7 +126,7 @@ class OrganizationalUnitController extends Controller
 
     public function adminIndex(Request $request): JsonResponse
     {
-        if (!$this->canManage($request)) {
+        if (!$this->canView($request)) {
             return $this->forbiddenResponse();
         }
 
@@ -205,7 +214,7 @@ class OrganizationalUnitController extends Controller
         Request $request,
         OrganizationalUnit $unit
     ): JsonResponse {
-        if (!$this->canManage($request)) {
+        if (!$this->canView($request)) {
             return $this->forbiddenResponse();
         }
 
@@ -499,7 +508,7 @@ class OrganizationalUnitController extends Controller
         Request $request
     ): JsonResponse {
 
-        if (!$this->canManage($request)) {
+        if ($request->user()?->role !== 'superadmin') {
             return $this->forbiddenResponse();
         }
 
@@ -577,7 +586,7 @@ class OrganizationalUnitController extends Controller
         Request $request
     ): JsonResponse {
 
-        if (!$this->canManage($request)) {
+        if ($request->user()?->role !== 'superadmin') {
             return $this->forbiddenResponse();
         }
 

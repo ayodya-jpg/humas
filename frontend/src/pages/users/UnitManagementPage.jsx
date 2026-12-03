@@ -9,6 +9,7 @@ import api from '../../api/axios';
 
 import {
     getStoredUser,
+    hasPermission,
 } from '../../components/ProtectedRoute';
 
 import {
@@ -565,8 +566,15 @@ export default function UnitManagementPage() {
 
     const currentUser = getStoredUser();
 
-    const canManage =
-        currentUser?.role === 'superadmin';
+    const canView = hasPermission(
+        currentUser,
+        'units.view'
+    );
+
+    const canManage = hasPermission(
+        currentUser,
+        'units.manage'
+    );
 
     const [units, setUnits] = useState([]);
 
@@ -607,7 +615,7 @@ export default function UnitManagementPage() {
 
     const loadUnits = useCallback(async () => {
 
-        if (!canManage) {
+        if (!canView) {
             setLoading(false);
             return;
         }
@@ -643,7 +651,7 @@ export default function UnitManagementPage() {
 
         }
 
-    }, [canManage]);
+    }, [canView]);
 
     useEffect(() => {
         loadUnits();
@@ -730,6 +738,8 @@ export default function UnitManagementPage() {
 
     const openCreateForm = () => {
 
+        if (!canManage) return;
+
         setEditingId(null);
 
         setForm({
@@ -748,6 +758,8 @@ export default function UnitManagementPage() {
     */
 
     const openEditForm = (unit) => {
+
+        if (!canManage) return;
 
         setEditingId(unit.id);
 
@@ -786,6 +798,8 @@ export default function UnitManagementPage() {
     const handleSubmit = async (event) => {
 
         event.preventDefault();
+
+        if (!canManage) return;
 
         if (busy) {
             return;
@@ -904,6 +918,8 @@ export default function UnitManagementPage() {
 
     const handleToggleStatus = async (unit) => {
 
+        if (!canManage) return;
+
         if (busy || formOpen) {
             return;
         }
@@ -988,12 +1004,12 @@ export default function UnitManagementPage() {
     |--------------------------------------------------------------------------
     */
 
-    if (!canManage) {
+    if (!canView) {
 
         return (
             <div className="alert alert-warning">
-                Halaman ini hanya dapat diakses
-                oleh Superadmin.
+                Anda tidak memiliki izin
+                mengakses master unit.
             </div>
         );
 
@@ -1027,6 +1043,7 @@ export default function UnitManagementPage() {
                     className="btn btn-danger btn-sm px-3 py-2"
                     onClick={openCreateForm}
                     disabled={
+                        !canManage ||
                         loading ||
                         busy ||
                         formOpen
@@ -1062,9 +1079,11 @@ export default function UnitManagementPage() {
                 </div>
             )}
 
-            <UnitSynchronization
-                disabled={busy || loading || formOpen}
-            />
+            {currentUser?.role === 'superadmin' && (
+                <UnitSynchronization
+                    disabled={busy || loading || formOpen}
+                />
+            )}
 
             {/* FORM TAMBAH / EDIT */}
 
@@ -1456,6 +1475,7 @@ export default function UnitManagementPage() {
                                                                 openEditForm(unit)
                                                             }
                                                             disabled={
+                                                                !canManage ||
                                                                 busy ||
                                                                 formOpen
                                                             }
@@ -1476,6 +1496,7 @@ export default function UnitManagementPage() {
                                                                 handleToggleStatus(unit)
                                                             }
                                                             disabled={
+                                                                !canManage ||
                                                                 busy ||
                                                                 formOpen
                                                             }

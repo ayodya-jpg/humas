@@ -16,6 +16,7 @@ import api, {
 
 import {
     getStoredUser,
+    hasPermission,
 } from '../../components/ProtectedRoute';
 
 import UserManagementPage from './UserManagementPage';
@@ -131,6 +132,14 @@ const normalizeForm = (user) => ({
 function UserProfileEditor() {
     const currentUser = getStoredUser();
 
+    const canManageProfiles = hasPermission(
+        currentUser,
+        'users.profiles.manage'
+    );
+
+    const isSuperadminActor =
+        currentUser?.role === 'superadmin';
+
     const [users, setUsers] = useState([]);
     const [masterUnits, setMasterUnits] = useState([]);
     const [selectedId, setSelectedId] = useState('');
@@ -187,7 +196,11 @@ function UserProfileEditor() {
             const [response, unitResponse] =
                 await Promise.all([
                     api.get('/admin/user-profiles'),
-                    api.get('/admin/organizational-units'),
+                    api.get(
+                        hasPermission(currentUser, 'units.view')
+                            ? '/admin/organizational-units'
+                            : '/organizational-units'
+                    ),
                 ]);
 
             const unitRecords = unitResponse?.data?.data;
@@ -198,9 +211,35 @@ function UserProfileEditor() {
                 );
             }
 
-            setMasterUnits(unitRecords);
-
             const records = response?.data?.data;
+
+            const unitsMap = new Map(
+                unitRecords.map(
+                    unit => [String(unit.id), unit]
+                )
+            );
+
+            if (Array.isArray(records)) {
+                records.forEach(user => {
+                    if (
+                        user.unit_id &&
+                        !unitsMap.has(String(user.unit_id))
+                    ) {
+                        unitsMap.set(
+                            String(user.unit_id),
+                            {
+                                id: user.unit_id,
+                                name: user.unit_name || '-',
+                                is_active: false,
+                            }
+                        );
+                    }
+                });
+            }
+
+            setMasterUnits(
+                Array.from(unitsMap.values())
+            );
 
             setUsers(
                 Array.isArray(records)
@@ -369,6 +408,13 @@ function UserProfileEditor() {
     const handleSubmit = async (event) => {
         event.preventDefault();
 
+        if (!canManageProfiles) {
+            setError(
+                'Anda hanya memiliki izin melihat profil.'
+            );
+            return;
+        }
+
         if (
             !selectedUser ||
             !hasChanges ||
@@ -382,7 +428,7 @@ function UserProfileEditor() {
 
         if (!form.current_password) {
             setError(
-                'Masukkan password Superadmin untuk mengonfirmasi perubahan.'
+                'Masukkan password akun Anda untuk mengonfirmasi perubahan.'
             );
             return;
         }
@@ -763,6 +809,8 @@ function UserProfileEditor() {
                         {selectedUser && (
                             <form onSubmit={handleSubmit}>
 
+                                <fieldset disabled={!canManageProfiles || saving}>
+
                                 {/* ACCOUNT INFO */}
 
                                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
@@ -779,13 +827,15 @@ function UserProfileEditor() {
                                         </div>
                                     </div>
 
-                                    <Link
-                                        to={`/admin/users/${selectedUser.id}/edit`}
-                                        className="btn btn-outline-secondary btn-sm"
-                                    >
-                                        <i className="bi bi-gear me-2" />
-                                        Username, Password & Hak Akses
-                                    </Link>
+                                    {isSuperadminActor && (
+    <Link
+        to={`/admin/users/${selectedUser.id}/edit`}
+        className="btn btn-outline-secondary btn-sm"
+    >
+        <i className="bi bi-gear me-2" />
+        Username, Password &amp; Hak Akses
+    </Link>
+)}
                                 </div>
 
                                 <div className="row g-3">
@@ -815,7 +865,14 @@ function UserProfileEditor() {
                                                     className="form-select"
                                                     value={form.unit_id}
                                                     onChange={handleChange}
-                                                    disabled={saving}
+                                                    disabled={
+                                                        saving ||
+                                                        (
+                                                            !isSuperadminActor &&
+                                                            Number(selectedUser?.id) ===
+                                                            Number(currentUser?.id)
+                                                        )
+                                                    }
                                                     required
                                                 >
                                                     <option value="">
@@ -880,7 +937,7 @@ function UserProfileEditor() {
                                         Untuk melindungi data pengguna,
                                         setiap perubahan profil harus
                                         dikonfirmasi menggunakan password
-                                        Superadmin yang sedang login.
+                                        akun yang sedang login.
                                     </p>
 
                                     {emailChanged && (
@@ -895,7 +952,7 @@ function UserProfileEditor() {
                                         htmlFor="admin-profile-password"
                                         className="form-label fw-semibold"
                                     >
-                                        Password Superadmin
+                                        Password Akun Anda
                                     </label>
 
                                     <input
@@ -909,7 +966,7 @@ function UserProfileEditor() {
                                             form.current_password
                                         }
                                         onChange={handleChange}
-                                        placeholder="Masukkan password akun Superadmin"
+                                        placeholder="Masukkan password akun Anda"
                                     />
                                 </div>
 
@@ -941,6 +998,8 @@ function UserProfileEditor() {
                                             : 'Simpan Perubahan'}
                                     </button>
                                 </div>
+                                </fieldset>
+
                             </form>
                         )}
                     </>
@@ -957,101 +1016,95 @@ function UserProfileEditor() {
 */
 
 export default function UserManagementHubPage() {
-    const [searchParams] =
-        useSearchParams();
+
+    const [searchParams] = useSearchParams();
 
     const currentUser = getStoredUser();
 
-    const isSuperadmin =
-        currentUser?.role === 'superadmin';
+    const canViewUsers = hasPermission(
+        currentUser,
+        'users.view'
+    );
 
-    /*
-    |--------------------------------------------------------------------------
-    | TAB YANG TERSEDIA
-    |--------------------------------------------------------------------------
-    */
+    const canViewProfiles = hasPermission(
+        currentUser,
+        'users.profiles.view'
+    );
 
-    const tabs = [
-        {
-            key: 'users',
-            label: 'Daftar User & Hak Akses',
-            icon: 'bi-people',
-        },
+    const canViewUnits = hasPermission(
+        currentUser,
+        'units.view'
+    );
 
-        ...(isSuperadmin
-            ? [
-                {
-                    key: 'profiles',
-                    label: 'Edit Profil User',
-                    icon: 'bi-pencil-square',
-                },
-                {
-                    key: 'units',
-                    label: 'Manajemen Unit',
-                    icon: 'bi-building',
-                },
-                {
+    const canViewRecovery = hasPermission(
+        currentUser,
+        'users.recovery.view'
+    );
 
-                    key: 'recovery',
-                    label: 'Persetujuan Pemulihan',
-                    icon: 'bi-shield-check',
-                },
-            ]
-            : []),
-    ];
+    const availableTabs = [];
+
+    if (canViewUsers) {
+        availableTabs.push('users');
+    }
+
+    if (canViewProfiles) {
+        availableTabs.push('profiles');
+    }
+
+    if (canViewUnits) {
+        availableTabs.push('units');
+    }
+
+    if (canViewRecovery) {
+        availableTabs.push('recovery');
+    }
 
     const requestedTab =
-        searchParams.get('tab') || 'users';
+        searchParams.get('tab');
 
-    const activeTab = tabs.some(
-        (tab) => tab.key === requestedTab
-    )
-        ? requestedTab
-        : 'users';
+    if (
+        requestedTab &&
+        !availableTabs.includes(requestedTab)
+    ) {
+        return (
+            <div className="alert alert-warning">
+                Anda tidak memiliki izin mengakses fitur ini.
+            </div>
+        );
+    }
 
-    /*
-    |--------------------------------------------------------------------------
-    | HANDLE TAB
-    |--------------------------------------------------------------------------
-    */
-
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | RENDER
-    |--------------------------------------------------------------------------
-    */
+    const activeTab =
+        requestedTab ||
+        availableTabs[0];
 
     return (
         <div className="container-fluid px-0">
 
-            {/* DAFTAR USER */}
-
-            {activeTab === 'users' && (
-                <UserManagementPage />
-            )}
-
-            {/* EDIT PROFIL */}
+            {activeTab === 'users' &&
+                canViewUsers && (
+                    <UserManagementPage />
+                )}
 
             {activeTab === 'profiles' &&
-                isSuperadmin && (
+                canViewProfiles && (
                     <UserProfileEditor />
                 )}
 
-                        {/* MANAJEMEN UNIT */}
-
             {activeTab === 'units' &&
-                isSuperadmin && (
+                canViewUnits && (
                     <UnitManagementPage />
                 )}
 
-            {/* PERSETUJUAN PEMULIHAN */}
-
             {activeTab === 'recovery' &&
-                isSuperadmin && (
+                canViewRecovery && (
                     <AdminRecoveryRequestsPage />
                 )}
+
+            {!activeTab && (
+                <div className="alert alert-warning">
+                    Anda tidak memiliki izin mengakses fitur ini.
+                </div>
+            )}
 
         </div>
     );

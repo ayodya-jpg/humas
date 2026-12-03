@@ -12,6 +12,9 @@ import {
 } from 'react-router-dom';
 
 import api from '../../api/axios';
+import {
+    hasPermission as sharedHasPermission,
+} from '../../components/ProtectedRoute';
 
 import {
     closeAlert,
@@ -69,6 +72,164 @@ const ROLE_CONFIG = {
 };
 
 const PERMISSION_GROUPS = [
+    {
+        key: 'delegated-user-management',
+        label: 'Delegasi Manajemen User',
+        description:
+            'Hak akses pengelolaan akun dan permission sesuai kewenangan.',
+        icon: 'bi-person-gear',
+
+        permissions: [
+            {
+                value: 'users.create',
+                label: 'Tambah User',
+                description:
+                    'Dapat membuat akun pengguna baru.',
+            },
+            {
+                value: 'users.update',
+                label: 'Edit User',
+                description:
+                    'Dapat mengubah informasi akun pengguna sesuai kewenangan.',
+            },
+            {
+                value: 'users.delete',
+                label: 'Hapus User',
+                description:
+                    'Dapat menghapus akun pengguna sesuai kewenangan.',
+            },
+            {
+                value: 'users.permissions.manage',
+                label: 'Kelola Hak Akses',
+                description:
+                    'Dapat memberikan atau mencabut permission operasional sesuai kewenangan.',
+            },
+        ],
+    },
+
+
+    {
+        key: 'user-profiles',
+        label: 'Edit Profil User',
+        description:
+            'Hak akses pengelolaan identitas pengguna.',
+        icon: 'bi-person-vcard',
+
+        permissions: [
+            {
+                value: 'users.profiles.view',
+                label: 'Lihat Profil User',
+                description:
+                    'Dapat melihat informasi profil pengguna sesuai kewenangan.',
+            },
+            {
+                value: 'users.profiles.manage',
+                label: 'Kelola Profil User',
+                description:
+                    'Dapat mengubah nama, email, nomor HP, jabatan dan unit pengguna sesuai kewenangan.',
+            },
+        ],
+    },
+
+    {
+        key: 'account-recovery',
+        label: 'Persetujuan Pemulihan',
+        description:
+            'Hak akses pengajuan pemulihan akun.',
+        icon: 'bi-shield-check',
+
+        permissions: [
+            {
+                value: 'users.recovery.view',
+                label: 'Lihat Pengajuan Pemulihan',
+                description:
+                    'Dapat melihat pengajuan pemulihan akun.',
+            },
+            {
+                value: 'users.recovery.process',
+                label: 'Proses Pemulihan Akun',
+                description:
+                    'Dapat menyetujui atau menolak pemulihan akun sesuai kewenangan.',
+            },
+        ],
+    },
+
+
+    {
+        key: 'service-settings',
+        label: 'Pengaturan Layanan',
+        description:
+            'Hak akses konfigurasi layanan dan aturan pengajuan.',
+        icon: 'bi-gear-fill',
+
+        permissions: [
+            {
+                value: 'settings.services.view',
+                label: 'Lihat Pengaturan Layanan',
+                description:
+                    'Dapat melihat konfigurasi layanan.',
+            },
+            {
+                value: 'settings.services.manage',
+                label: 'Kelola Ketersediaan Layanan',
+                description:
+                    'Dapat membuka dan menutup layanan Humas.',
+            },
+            {
+                value: 'settings.rules.manage',
+                label: 'Kelola Ketentuan Pengajuan',
+                description:
+                    'Dapat mengubah batas minimal hari pengajuan.',
+            },
+        ],
+    },
+
+    {
+        key: 'service-contacts',
+        label: 'Kontak & PIC Layanan',
+        description:
+            'Hak akses informasi penanggung jawab layanan.',
+        icon: 'bi-person-lines-fill',
+
+        permissions: [
+            {
+                value: 'settings.contacts.view',
+                label: 'Lihat Kontak & PIC',
+                description:
+                    'Dapat melihat seluruh kontak layanan.',
+            },
+            {
+                value: 'settings.contacts.manage',
+                label: 'Kelola Kontak & PIC',
+                description:
+                    'Dapat memperbarui kontak dan PIC layanan.',
+            },
+        ],
+    },
+
+    {
+        key: 'organizational-units',
+        label: 'Manajemen Unit',
+        description:
+            'Hak akses master unit kerja dan program studi.',
+        icon: 'bi-building',
+
+        permissions: [
+            {
+                value: 'units.view',
+                label: 'Lihat Data Unit',
+                description:
+                    'Dapat melihat seluruh master unit.',
+            },
+            {
+                value: 'units.manage',
+                label: 'Kelola Data Unit',
+                description:
+                    'Dapat menambah, mengedit dan mengubah status unit.',
+            },
+        ],
+    },
+
     {
         key: 'directorate-approval',
         label: 'Approval Jadwal Direktorat',
@@ -361,12 +522,10 @@ const PERMISSION_GROUPS = [
             },
 
             {
-                value:
-                    'users.manage',
-                label:
-                    'Kelola User',
+                value: 'users.manage',
+                label: 'Akses Manajemen User (Lama)',
                 description:
-                    'Permission pengelolaan user pada sistem.',
+                    'Permission kompatibilitas lama. Gunakan izin delegasi terpisah untuk tambah, edit, hapus dan kelola hak akses.',
             },
         ],
     },
@@ -475,6 +634,48 @@ const LOCAL_DEFAULT_PERMISSIONS = {
 };
 
 const LOCAL_IMPLIED_PERMISSIONS = {
+    'users.create': [
+        'users.view',
+    ],
+
+    'users.update': [
+        'users.view',
+    ],
+
+    'users.delete': [
+        'users.view',
+    ],
+
+    'users.permissions.manage': [
+        'users.view',
+    ],
+
+
+    'users.profiles.manage': [
+        'users.profiles.view',
+    ],
+
+    'users.recovery.process': [
+        'users.recovery.view',
+    ],
+
+
+    'settings.services.manage': [
+        'settings.services.view',
+    ],
+
+    'settings.rules.manage': [
+        'settings.services.view',
+    ],
+
+    'settings.contacts.manage': [
+        'settings.contacts.view',
+    ],
+
+    'units.manage': [
+        'units.view',
+    ],
+
     'approval.directorate.process': [
         'approval.directorate.view',
     ],
@@ -692,9 +893,31 @@ export default function UserFormPage() {
             []
         );
 
-    const canManage =
-        currentUser?.role ===
-        'superadmin';
+    const isSuperadminActor =
+        currentUser?.role === 'superadmin';
+
+    const canCreate = sharedHasPermission(
+        currentUser,
+        'users.create'
+    );
+
+    const canUpdate = sharedHasPermission(
+        currentUser,
+        'users.update'
+    );
+
+    const canChangePermissions = sharedHasPermission(
+        currentUser,
+        'users.permissions.manage'
+    );
+
+    const canEditAccount = isEdit
+        ? canUpdate
+        : canCreate;
+
+    const canManage = isEdit
+        ? canUpdate || canChangePermissions
+        : canCreate;
 
     const [
         form,
@@ -772,7 +995,7 @@ export default function UserFormPage() {
                     setLoading(false);
 
                     setLoadError(
-                        'Hanya superadmin yang dapat mengakses form manajemen user.'
+                        'Anda tidak memiliki izin mengakses form manajemen user.'
                     );
 
                     return;
@@ -851,7 +1074,12 @@ export default function UserFormPage() {
                     );
 
                     const unitResponse = await api.get(
-                        '/admin/organizational-units'
+                        sharedHasPermission(
+                            currentUser,
+                            'units.view'
+                        )
+                            ? '/admin/organizational-units'
+                            : '/organizational-units'
                     );
 
                     const unitRecords =
@@ -863,7 +1091,28 @@ export default function UserFormPage() {
                         );
                     }
 
-                    setOrganizationalUnits(unitRecords);
+                    const targetUser =
+                        responses[1]?.data?.data;
+
+                    const availableUnits =
+                        [...unitRecords];
+
+                    if (
+                        targetUser?.unit_id &&
+                        !availableUnits.some(
+                            unit =>
+                                String(unit.id) ===
+                                String(targetUser.unit_id)
+                        )
+                    ) {
+                        availableUnits.push({
+                            id: targetUser.unit_id,
+                            name: targetUser.unit_name || '-',
+                            is_active: false,
+                        });
+                    }
+
+                    setOrganizationalUnits(availableUnits);
 
                     if (!isEdit) {
 
@@ -893,6 +1142,12 @@ export default function UserFormPage() {
                     if (!user) {
                         throw new Error(
                             'Data user tidak ditemukan.'
+                        );
+                    }
+
+                    if (user.can_edit !== true) {
+                        throw new Error(
+                            'Akun ini berada di luar kewenangan Anda.'
                         );
                     }
 
@@ -1036,9 +1291,22 @@ export default function UserFormPage() {
         Number(currentUser?.id) ===
             Number(id);
 
-    const handleChange = (
-        event
-    ) => {
+    const handleChange = (event) => {
+
+        if (!canEditAccount) {
+            return;
+        }
+
+        if (
+            isEdit &&
+            !isSuperadminActor &&
+            ['password', 'password_confirmation'].includes(
+                event.target.name
+            )
+        ) {
+            return;
+        }
+
         const {
             name,
             value,
@@ -1067,9 +1335,12 @@ export default function UserFormPage() {
         );
     };
 
-    const handleRoleChange = async (
-        roleValue
-    ) => {
+    const handleRoleChange = async (roleValue) => {
+
+        if (!isSuperadminActor) {
+            return;
+        }
+
         if (
             isCurrentAccount &&
             originalUser?.role ===
@@ -1141,6 +1412,7 @@ export default function UserFormPage() {
             permissionValue
         ) => {
             if (
+                !canChangePermissions ||
                 isSuperadminRole
             ) {
                 return;
@@ -1225,6 +1497,7 @@ export default function UserFormPage() {
     const handleGroupToggle =
         async (group) => {
             if (
+                !canChangePermissions ||
                 isSuperadminRole
             ) {
                 return;
@@ -1303,6 +1576,7 @@ export default function UserFormPage() {
         };
 
     const applyDefaultPermissions = () => {
+        if (!canChangePermissions) return;
         const permissions =
             form.role ===
             'superadmin'
@@ -1324,6 +1598,7 @@ export default function UserFormPage() {
 
     const selectAllPermissions = () => {
         if (
+            !canChangePermissions ||
             isSuperadminRole
         ) {
             return;
@@ -1342,6 +1617,7 @@ export default function UserFormPage() {
 
     const clearAllPermissions = () => {
         if (
+            !canChangePermissions ||
             isSuperadminRole
         ) {
             return;
@@ -1356,6 +1632,14 @@ export default function UserFormPage() {
     };
 
     const validateForm = () => {
+        if (!canManage) {
+            return false;
+        }
+
+        if (isEdit && !canEditAccount) {
+            return originalUser?.can_edit === true;
+        }
+
 
         const selectedUnit =
             organizationalUnits.find(
@@ -1383,7 +1667,7 @@ export default function UserFormPage() {
         if (!canManage) {
             showErrorAlert(
                 'Akses Ditolak',
-                'Hanya superadmin yang dapat menyimpan data user.'
+                'Anda tidak memiliki izin menyimpan data user.'
             );
 
             return false;
@@ -1600,6 +1884,23 @@ export default function UserFormPage() {
 
             payload.unit_id = Number(form.unit_id);
 
+            if (isEdit && !canEditAccount) {
+
+                for (const key of Object.keys(payload)) {
+                    if (key !== 'permissions') {
+                        delete payload[key];
+                    }
+                }
+
+            } else if (!canChangePermissions) {
+
+                if (isEdit) {
+                    delete payload.permissions;
+                } else {
+                    payload.permissions = [];
+                }
+            }
+
             let response;
 
             if (isEdit) {
@@ -1715,7 +2016,7 @@ export default function UserFormPage() {
                     </h3>
 
                     <p className="text-muted mx-auto mb-4">
-                        Hanya superadmin yang dapat menambah atau mengubah akun dan hak akses.
+                        Akses pengelolaan akun mengikuti permission yang diberikan.
                     </p>
 
                     <Link
@@ -1892,7 +2193,7 @@ export default function UserFormPage() {
                                                 handleChange
                                             }
                                             disabled={
-                                                submitting
+                                                submitting || !canEditAccount
                                             }
                                             maxLength="255"
                                             required
@@ -1920,7 +2221,7 @@ export default function UserFormPage() {
                                                 handleChange
                                             }
                                             disabled={
-                                                submitting
+                                                submitting || !canEditAccount
                                             }
                                             maxLength="100"
                                             required
@@ -1952,7 +2253,7 @@ export default function UserFormPage() {
                                                 handleChange
                                             }
                                             disabled={
-                                                submitting
+                                                submitting || !canEditAccount
                                             }
                                             maxLength="255"
                                             required
@@ -1977,7 +2278,7 @@ export default function UserFormPage() {
                                             className="form-select rounded-pill"
                                             value={form.unit_id}
                                             onChange={handleChange}
-                                            disabled={submitting}
+                                            disabled={submitting || !canEditAccount}
                                             required
                                         >
                                             <option value="">
@@ -2050,7 +2351,7 @@ export default function UserFormPage() {
                                                     handleChange
                                                 }
                                                 disabled={
-                                                    submitting
+                                                    submitting || !canEditAccount || (isEdit && !isSuperadminActor)
                                                 }
                                                 maxLength="255"
                                                 required={
@@ -2117,7 +2418,7 @@ export default function UserFormPage() {
                                                     handleChange
                                                 }
                                                 disabled={
-                                                    submitting
+                                                    submitting || !canEditAccount || (isEdit && !isSuperadminActor)
                                                 }
                                                 maxLength="255"
                                                 required={
@@ -2210,11 +2511,10 @@ export default function UserFormPage() {
                                     <button
                                         type="button"
                                         className="btn btn-sm btn-outline-danger rounded-pill"
-                                        onClick={
-                                            applyDefaultPermissions
-                                        }
+                                        onClick={applyDefaultPermissions}
                                         disabled={
-                                            submitting
+                                            submitting ||
+                                            !canChangePermissions
                                         }
                                     >
                                         <i className="bi bi-arrow-counterclockwise me-2" />
@@ -2230,6 +2530,7 @@ export default function UserFormPage() {
                                         }
                                         disabled={
                                             submitting ||
+                                            !canChangePermissions ||
                                             isSuperadminRole
                                         }
                                     >
@@ -2246,6 +2547,7 @@ export default function UserFormPage() {
                                         }
                                         disabled={
                                             submitting ||
+                                            !canChangePermissions ||
                                             isSuperadminRole
                                         }
                                     >
@@ -2348,7 +2650,8 @@ export default function UserFormPage() {
                                                                     }
                                                                     disabled={
                                                                         submitting ||
-                                                                        isSuperadminRole
+                                            !canChangePermissions ||
+                                            isSuperadminRole
                                                                     }
                                                                 >
                                                                     {
@@ -2435,7 +2738,8 @@ export default function UserFormPage() {
                                                                                         }
                                                                                         disabled={
                                                                                             submitting ||
-                                                                                            isSuperadminRole
+                                            !canChangePermissions ||
+                                            isSuperadminRole
                                                                                         }
                                                                                     />
 
@@ -2500,7 +2804,7 @@ export default function UserFormPage() {
                                 </h4>
 
                                 <p className="text-muted mb-4">
-                                    Mengganti role akan menerapkan permission default role tersebut.
+                                    Perubahan role tetap menjadi kewenangan Superadmin.
                                 </p>
 
                                 <div className="d-flex flex-column gap-3">
@@ -2514,6 +2818,7 @@ export default function UserFormPage() {
 
                                             const disabled =
                                                 submitting ||
+                                                !isSuperadminActor ||
                                                 (
                                                     isCurrentAccount &&
                                                     originalUser?.role ===

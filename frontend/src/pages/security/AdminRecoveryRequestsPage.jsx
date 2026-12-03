@@ -46,6 +46,17 @@ export default function AdminRecoveryRequestsPage() {
     }, [load]);
 
     const decide = async (id, action) => {
+
+        const record = records.find(
+            item => item.id === id
+        );
+
+        if (record?.can_process !== true) {
+            setError(
+                'Anda tidak memiliki izin memproses akun ini.'
+            );
+            return;
+        }
         if (
             (
                 action === 'approve' &&
@@ -109,8 +120,8 @@ export default function AdminRecoveryRequestsPage() {
                             </h2>
 
                             <p className="text-muted mb-0">
-                                Khusus Superadmin. Tidak ada jawaban
-                                rahasia atau kode pemulihan yang
+                                Kelola pengajuan pemulihan sesuai hak akses.
+                                Jawaban rahasia dan kode pemulihan tidak
                                 ditampilkan.
                             </p>
                         </div>
@@ -224,7 +235,9 @@ export default function AdminRecoveryRequestsPage() {
                                         </p>
                                     )}
 
-                                    {pending && !own && (
+                                    {pending &&
+                                        !own &&
+                                        item.can_process === true && (
                                         <>
                                             <label className="form-label fw-semibold small">
                                                 Catatan verifikasi
@@ -307,6 +320,15 @@ export default function AdminRecoveryRequestsPage() {
                                             </div>
                                         </>
                                     )}
+
+                                    {pending &&
+                                        !own &&
+                                        item.can_process !== true && (
+                                            <p className="text-muted small mb-0">
+                                                Anda tidak memiliki izin
+                                                memproses pemulihan akun ini.
+                                            </p>
+                                        )}
 
                                     {own && pending && (
                                         <p className="text-danger small mb-0">

@@ -196,6 +196,9 @@ function RootRoutes() {
                         requiredPermission={[
                             'users.view',
                             'users.manage',
+                            'units.view',
+                            'users.profiles.view',
+                            'users.recovery.view',
                         ]}
                     />
                 }
