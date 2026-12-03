@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
+import { ServiceContactPanel } from '../settings/ServiceContactsPage';
 
 import {
     showConfirmAlert,
@@ -588,6 +589,25 @@ export default function DirectorateScheduleRequestPage() {
                                 </h5>
 
                                 <div className="row g-3">
+
+                                    <div className="col-md-6">
+                                        <FormField label="Nama PIC" required>
+                                            <input
+                                                className="form-control"
+                                                value={form.pic_name}
+                                                onChange={(e) =>
+                                                    changeField(
+                                                        'pic_name',
+                                                        e.target.value
+                                                    )
+                                                }
+                                                maxLength={255}
+                                                placeholder="Penanggung jawab kegiatan"
+                                                required
+                                            />
+                                        </FormField>
+                                    </div>
+
                                     <div className="col-md-6">
                                         <FormField label="Unit Pengaju" required>
 
@@ -630,24 +650,6 @@ export default function DirectorateScheduleRequestPage() {
                                                 </div>
                                             )}
 
-                                        </FormField>
-                                    </div>
-
-                                    <div className="col-md-6">
-                                        <FormField label="Nama PIC" required>
-                                            <input
-                                                className="form-control"
-                                                value={form.pic_name}
-                                                onChange={(e) =>
-                                                    changeField(
-                                                        'pic_name',
-                                                        e.target.value
-                                                    )
-                                                }
-                                                maxLength={255}
-                                                placeholder="Penanggung jawab kegiatan"
-                                                required
-                                            />
                                         </FormField>
                                     </div>
                                 </div>
@@ -960,6 +962,11 @@ export default function DirectorateScheduleRequestPage() {
                             </button>
                         </div>
                     </form>
+
+                    <ServiceContactPanel
+                        serviceKey="directorate_schedule"
+                        description="Hubungi PIC SEKPiM untuk informasi dan tindak lanjut agenda Direktorat."
+                    />
                 </div>
 
                 <div className="col-xl-4">

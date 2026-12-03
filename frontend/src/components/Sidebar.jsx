@@ -392,7 +392,10 @@ export default function Sidebar({
     const isSettingsLocation =
         basePath === '/user'
             ? pathname === '/user/account-security'
-            : pathname === '/admin/humas-settings';
+            : (
+                pathname === '/admin/humas-settings' ||
+                pathname === '/admin/service-contacts'
+            );
 
     const [settingsOpen, setSettingsOpen] =
         useState(isSettingsLocation);
@@ -1055,11 +1058,19 @@ export default function Sidebar({
                                                                             pathname === '/user/account-security'
                                                                         )
                                                                     ) : (
-                                                                        renderSettingsLink(
-                                                                            '/admin/humas-settings',
-                                                                            'Pengaturan Layanan',
-                                                                            pathname === '/admin/humas-settings'
-                                                                        )
+                                                                        <>
+    {renderSettingsLink(
+        '/admin/humas-settings',
+        'Pengaturan Layanan',
+        pathname === '/admin/humas-settings'
+    )}
+
+    {role === 'superadmin' && renderSettingsLink(
+        '/admin/service-contacts',
+        'Kontak & PIC Layanan',
+        pathname === '/admin/service-contacts'
+    )}
+</>
                                                                     )}
                                                                 </>
                                                             )}

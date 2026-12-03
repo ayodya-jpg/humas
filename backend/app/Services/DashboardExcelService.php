@@ -188,35 +188,110 @@ class DashboardExcelService
                 $endDate
             );
 
-        return response()
-            ->streamDownload(
-                function () use (
-                    $spreadsheet
-                ): void {
-                    $writer =
-                        new Xlsx(
-                            $spreadsheet
-                        );
+        /*
+        |--------------------------------------------------------------------------
+        | SAFE EXCEL DOWNLOAD
+        |--------------------------------------------------------------------------
+        |
+        | Workbook diselesaikan terlebih dahulu sebelum
+        | respons download dikirim kepada browser.
+        |
+        */
 
-                    $writer->save(
-                        'php://output'
-                    );
+        $temporaryFile = tempnam(
+            sys_get_temp_dir(),
+            'humas_dashboard_'
+        );
 
-                    $spreadsheet
-                        ->disconnectWorksheets();
-                },
+        if ($temporaryFile === false) {
+
+            $spreadsheet->disconnectWorksheets();
+
+            throw new \RuntimeException(
+                'Gagal membuat file sementara untuk export Excel.'
+            );
+
+        }
+
+        try {
+
+            $writer = new Xlsx(
+                $spreadsheet
+            );
+
+            /*
+             * Tulis workbook ke file sementara.
+             * Jangan langsung menulis ke php://output.
+             */
+
+            $writer->save(
+                $temporaryFile
+            );
+
+            clearstatcache(
+                true,
+                $temporaryFile
+            );
+
+            $fileSize = filesize(
+                $temporaryFile
+            );
+
+            if (
+                $fileSize === false ||
+                $fileSize <= 0
+            ) {
+
+                throw new \RuntimeException(
+                    'File Excel yang dihasilkan kosong.'
+                );
+
+            }
+
+            /*
+             * File selesai dibuat.
+             * Kirim menggunakan BinaryFileResponse.
+             */
+
+            $response = response()->download(
+                $temporaryFile,
                 $filename,
                 [
                     'Content-Type' =>
                         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 
                     'Cache-Control' =>
-                        'max-age=0, no-cache, no-store, must-revalidate',
+                        'private, no-cache, no-store, must-revalidate',
 
                     'Pragma' =>
-                        'public',
+                        'no-cache',
+
+                    'X-Content-Type-Options' =>
+                        'nosniff',
                 ]
             );
+
+            $response->deleteFileAfterSend(true);
+
+            return $response;
+
+        } catch (\Throwable $error) {
+
+            if (is_file($temporaryFile)) {
+
+                @unlink(
+                    $temporaryFile
+                );
+
+            }
+
+            throw $error;
+
+        } finally {
+
+            $spreadsheet->disconnectWorksheets();
+
+        }
     }
 
     /*
@@ -2725,6 +2800,132 @@ class DashboardExcelService
                 $item->decisions ?? '-', $item->follow_up ?? '-',
                 $item->follow_up_pic ?? '-', $item->follow_up_due_date ?? '-',
             ])->all());
+        }
+
+        $unitRows = collect(
+            $report['unit_analysis']['rows'] ?? []
+        );
+
+        $this->addIntegratedTable(
+            $book,
+            'Rekap per Unit',
+            [
+                'ID Unit',
+                'Unit / Program Studi',
+                'Merchandise',
+                'HUMAS',
+                'Peminjaman SEKPiM',
+                'Kop Map dan Amplop',
+                'Jadwal Direktorat',
+                'Total Pengajuan',
+                'Menunggu',
+                'Revisi',
+                'Disetujui',
+                'Ditolak',
+                'Dipinjam',
+                'Dikembalikan',
+                'Selesai',
+            ],
+            $unitRows->map(fn ($item) => [
+                $item['unit_id'] ?? '-',
+                $item['name'],
+                $item['merchandise'] ?? 0,
+                $item['humas'] ?? 0,
+                $item['borrowing'] ?? 0,
+                $item['asset_request'] ?? 0,
+                $item['schedule_request'] ?? 0,
+                $item['total'] ?? 0,
+                $item['pending'] ?? 0,
+                $item['revision'] ?? 0,
+                $item['approved'] ?? 0,
+                $item['rejected'] ?? 0,
+                $item['borrowed'] ?? 0,
+                $item['returned'] ?? 0,
+                $item['completed'] ?? 0,
+            ])->all()
+        );
+
+        $book
+            ->getSheetByName('Rekap per Unit')
+            ->getColumnDimension('B')
+            ->setWidth(45);
+
+        /*
+        |--------------------------------------------------------------------------
+        | EXPORT TREN PENGAJUAN PER UNIT
+        |--------------------------------------------------------------------------
+        */
+
+        $unitTrend = $report['unit_trend'] ?? [];
+
+        $trendUnits = collect(
+            $unitTrend['units'] ?? []
+        )->values();
+
+        $trendHeaders = [
+            'Periode',
+            'Total Pengajuan',
+        ];
+
+        foreach ($trendUnits as $unit) {
+
+            $trendHeaders[] =
+                $unit['name'] .
+                (
+                    $unit['unit_id']
+                        ? ' (ID ' . $unit['unit_id'] . ')'
+                        : ''
+                );
+
+        }
+
+        $trendSheets = [
+
+            'daily' => 'Tren Unit Harian',
+
+            'monthly' => 'Tren Unit Bulanan',
+
+        ];
+
+        foreach ($trendSheets as $key => $sheetName) {
+
+            $points = $unitTrend[$key] ?? null;
+
+            if (!is_array($points)) {
+                continue;
+            }
+
+            $rows = collect($points)
+                ->map(function ($point) use ($trendUnits) {
+
+                    $row = [
+
+                        $point['period'],
+
+                        $point['total'] ?? 0,
+
+                    ];
+
+                    foreach ($trendUnits as $unit) {
+
+                        $row[] = (int) (
+                            $point[$unit['data_key']] ?? 0
+                        );
+
+                    }
+
+                    return $row;
+
+                })
+                ->all();
+
+            $this->addIntegratedTable(
+                $book,
+                $sheetName,
+                $trendHeaders,
+                $rows
+            );
+
         }
 
         $yoy = collect($report['year_on_year']['items'] ?? []);

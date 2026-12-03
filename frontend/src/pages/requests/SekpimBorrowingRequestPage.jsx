@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../../api/axios';
+import { ServiceContactPanel } from '../settings/ServiceContactsPage';
 import ProductDetailModal from '../../components/ProductDetailModal';
 import {
     closeAlert,
@@ -1687,6 +1688,14 @@ export default function SekpimBorrowingRequestPage() {
                                         </button>
                                     </div>
                                 </form>
+
+                                <ServiceContactPanel
+                                    serviceKey={
+                                        isBorrow
+                                            ? 'sekpim_borrow'
+                                            : 'sekpim_asset_request'
+                                    }
+                                />
                             </div>
                         </div>
                     </div>

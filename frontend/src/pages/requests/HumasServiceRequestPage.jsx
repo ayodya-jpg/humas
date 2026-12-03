@@ -11,6 +11,7 @@ import {
 } from 'react-router-dom';
 
 import api from '../../api/axios';
+import { ServiceContactPanel } from '../settings/ServiceContactsPage';
 
 import {
     closeAlert,
@@ -68,26 +69,6 @@ const COVERAGE_OPTIONS = [
     },
 ];
 
-const PIC_CONTACTS = [
-    {
-        service: 'Artikel Website',
-        name: 'Cahya',
-        phone: '0813-3432-3355',
-        icon: 'bi-file-earmark-text-fill',
-    },
-    {
-        service: 'YouTube',
-        name: 'Rizky',
-        phone: '0817-0300-0403',
-        icon: 'bi-youtube',
-    },
-    {
-        service: 'Request Design Instagram',
-        name: 'Naya',
-        phone: '0852-3025-1932',
-        icon: 'bi-instagram',
-    },
-];
 
 const INITIAL_FORM = {
     applicant_name: '',
@@ -1389,86 +1370,11 @@ export default function HumasServiceRequestPage() {
                 </div>
             )}
 
-            <section className="mb-4">
-                <div className="mb-3">
-                    <span className="text-danger small fw-bold text-uppercase">
-                        Informasi tindak lanjut
-                    </span>
-
-                    <h4 className="fw-bold mt-1 mb-1">
-                        PIC Layanan Humas
-                    </h4>
-
-                    <p className="text-muted mb-0">
-                        Hubungi PIC terkait setelah request berhasil dikirim.
-                    </p>
-                </div>
-
-                <div className="row g-3">
-                    {PIC_CONTACTS.map(
-                        (
-                            contact
-                        ) => (
-                            <div
-                                className="col-12 col-md-4"
-                                key={
-                                    contact.service
-                                }
-                            >
-                                <div className="card border-0 shadow-sm rounded-5 h-100">
-                                    <div className="card-body p-4">
-                                        <div className="d-flex align-items-center gap-3">
-                                            <div
-                                                className="rounded-4 bg-danger-subtle text-danger d-flex align-items-center justify-content-center flex-shrink-0"
-                                                style={{
-                                                    width:
-                                                        52,
-
-                                                    height:
-                                                        52,
-                                                }}
-                                            >
-                                                <i
-                                                    className={`bi ${contact.icon} fs-4`}
-                                                />
-                                            </div>
-
-                                            <div className="min-w-0">
-                                                <div className="small text-muted">
-                                                    {contact.service}
-                                                </div>
-
-                                                <h6 className="fw-bold mb-1">
-                                                    {contact.name}
-                                                </h6>
-
-                                                <a
-                                                    href={`https://wa.me/62${contact.phone
-                                                        .replace(
-                                                            /\D/g,
-                                                            ''
-                                                        )
-                                                        .replace(
-                                                            /^0/,
-                                                            ''
-                                                        )}`}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="text-decoration-none text-success fw-semibold"
-                                                >
-                                                    <i className="bi bi-whatsapp me-1" />
-
-                                                    {contact.phone}
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )
-                    )}
-                </div>
-            </section>
+            <ServiceContactPanel
+    group="humas"
+    title="PIC Layanan Humas"
+    description="Hubungi PIC terkait setelah pengajuan berhasil dikirim."
+/>
 
             <form
                 onSubmit={

@@ -17,6 +17,7 @@ class Order extends Model
 
         'pic_name',
         'pic_phone',
+        'unit_id',
         'unit_name',
 
         'institution_name',
@@ -49,6 +50,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'unit_id' => 'integer',
         'id' => 'integer',
         'user_id' => 'integer',
 

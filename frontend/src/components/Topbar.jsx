@@ -54,6 +54,17 @@ const ROLE_LABELS = {
 const createPageMap = (basePath) => [
     {
         match: (path) =>
+            path === '/admin/service-contacts',
+
+        title: 'Kontak & PIC Layanan',
+
+        subtitle:
+            'Kelola informasi kontak resmi setiap layanan.',
+
+        icon: 'bi-person-lines-fill',
+    },
+    {
+        match: (path) =>
             path === `${basePath}/dashboard`,
 
         title: 'Dashboard',

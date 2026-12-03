@@ -402,10 +402,9 @@ class HumasServiceRequestController extends Controller
                                         ]
                                     ),
 
-                                'unit_name' =>
-                                    $validated[
-                                        'unit_name'
-                                    ],
+                                ...$this->resolveHumasUnit(
+                                    $validated['unit_name']
+                                ),
 
                                 'other_unit_name' =>
                                     $validated[
@@ -1168,6 +1167,47 @@ class HumasServiceRequestController extends Controller
             'data' =>
                 null,
         ], 403);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RESOLVE MASTER UNIT HUMAS
+    |--------------------------------------------------------------------------
+    */
+
+    private function resolveHumasUnit(
+        string $name
+    ): array {
+
+        if ($name === 'Lainnya') {
+
+            return [
+                'unit_id' => null,
+                'unit_name' => 'Lainnya',
+            ];
+
+        }
+
+        $unit = DB::table('organizational_units')
+            ->where('name', $name)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$unit) {
+
+            $this->abortJson(
+                'Unit tidak terdaftar atau sudah dinonaktifkan.',
+                422
+            );
+
+        }
+
+        return [
+            'unit_id' => $unit->id,
+            'unit_name' => $unit->name,
+        ];
+
     }
 
     private function abortJson(

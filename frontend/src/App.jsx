@@ -34,6 +34,7 @@ import BorrowingApprovalDetailPage from './pages/borrowing/BorrowingApprovalDeta
 import HumasServiceApprovalPage from './pages/humas/HumasServiceApprovalPage';
 import HumasServiceApprovalDetailPage from './pages/humas/HumasServiceApprovalDetailPage';
 import HumasSettingsPage from './pages/humas/HumasSettingsPage';
+import ServiceContactsPage from './pages/settings/ServiceContactsPage';
 
 import MerchandiseRequestPage from './pages/requests/MerchandiseRequestPage';
 import HumasServiceRequestPage from './pages/requests/HumasServiceRequestPage';
@@ -459,6 +460,15 @@ function App() {
                         element={
                             <ProtectedRoute allowedRoles={ADMIN_ROLES}>
                                 <HumasSettingsPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="service-contacts"
+                        element={
+                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                                <ServiceContactsPage />
                             </ProtectedRoute>
                         }
                     />

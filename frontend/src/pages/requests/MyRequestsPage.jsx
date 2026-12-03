@@ -268,7 +268,6 @@ function normalizeHumas(item) {
             'Request layanan Humas',
 
         requestMeta: [
-            getResolvedUnitName(item),
             item.event_location,
         ]
             .filter(Boolean)
@@ -635,6 +634,7 @@ export default function MyRequestsPage() {
                 item.rejection_reason,
                 item.applicant_name,
                 item.unit_name,
+                item.requester_unit,
                 item.other_unit_name,
                 item.pic_name,
                 item.pic_phone,
@@ -1055,21 +1055,27 @@ export default function MyRequestsPage() {
                                                                 {item.requestDescription}
                                                             </div>
 
-                                                            {/* SEKPIM UNIT HISTORY */}
+                                                                                                                        {/* ALL SERVICE UNIT HISTORY */}
 
-                                                            {item.requestType === 'borrowing' && (
+                                                            <div className="small text-muted mt-1">
 
-                                                                <div className="small text-muted mt-1">
+                                                                <i className="bi bi-building me-1" />
 
-                                                                    <i className="bi bi-building me-1" />
+                                                                Unit: <span className="fw-semibold">
+                                                                    {
+                                                                        item.resolved_unit_name ||
+                                                                        (
+                                                                            item.unit_name === 'Lainnya'
+                                                                                ? item.other_unit_name || 'Lainnya'
+                                                                                : item.unit_name
+                                                                        ) ||
+                                                                        item.requester_unit ||
+                                                                        'Belum tercatat'
+                                                                    }
+                                                                </span>
 
-                                                                    Unit: <span className="fw-semibold">
-                                                                        {item.unit_name || 'Belum tercatat'}
-                                                                    </span>
+                                                            </div>
 
-                                                                </div>
-
-                                                            )}
 
                                                             {item.requestMeta && (
                                                                 <div className="small text-muted mt-1">

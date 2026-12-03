@@ -141,6 +141,26 @@ class DashboardController extends Controller
                 'year_on_year' =>
                     $this->buildYearOnYear($request, $result),
 
+                'directorate_comparison' =>
+                    $this->buildDirectorateComparison(
+                        $result
+                    ),
+
+                'unit_filter' =>
+                    $result['unit_filter'],
+
+                'unit_options' =>
+                    $result['unit_options'],
+
+                'unit_analysis' =>
+                    $this->buildUnitAnalysis(
+                        $result['requests'],
+                        $result['unit_options']
+                    ),
+
+                'unit_trend' =>
+                    $this->buildUnitTrend($result),
+
                 'recent_requests' =>
                     $result['requests']
                         ->take(8)
@@ -170,6 +190,18 @@ class DashboardController extends Controller
             );
 
         $report = [
+
+            'unit_trend' =>
+                $this->buildUnitTrend($result),
+
+            'unit_analysis' =>
+                $this->buildUnitAnalysis(
+                    $result['requests'],
+                    $result['unit_options']
+                ),
+
+            'unit_filter' =>
+                $result['unit_filter'],
             'agendas' => $result['agendas'],
             'meeting_records' => $this->loadMeetingRecords(
                 $request->user(), $result['start_date'], $result['end_date']
@@ -207,6 +239,12 @@ class DashboardController extends Controller
         Request $request
     ): array {
         return $request->validate([
+
+            'unit_filter' => [
+                'nullable',
+                'string',
+                'regex:/^(all|unknown|id:[1-9][0-9]*)$/',
+            ],
             'service' => [
                 'nullable',
                 Rule::in(
@@ -239,6 +277,349 @@ class DashboardController extends Controller
                 ]),
             ],
         ]);
+    }
+
+    private function getDashboardUnitOptions(): array
+    {
+        return \Illuminate\Support\Facades\DB::table(
+            'organizational_units'
+        )
+            ->orderBy('name')
+            ->get(['id', 'name', 'is_active'])
+            ->map(fn ($unit) => [
+                'key' => 'id:' . $unit->id,
+                'unit_id' => (int) $unit->id,
+                'name' => $unit->name,
+                'is_active' => (bool) $unit->is_active,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function dashboardUnitKey(array $item): string
+    {
+        $id = (int) ($item['unit_id'] ?? 0);
+
+        return $id > 0
+            ? 'id:' . $id
+            : 'unknown';
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | TREN PENGAJUAN BERDASARKAN UNIT
+    |--------------------------------------------------------------------------
+    */
+
+    private function buildUnitTrend(array $result): array
+    {
+        $requests = $result['requests'];
+
+        $start = $result['start_date']->copy()->startOfDay();
+        $end = $result['end_date']->copy()->endOfDay();
+
+        $analysis = $this->buildUnitAnalysis(
+            $requests,
+            $result['unit_options']
+        );
+
+        $units = collect($analysis['rows'])
+            ->map(fn ($unit) => [
+
+                'key' => $unit['key'],
+
+                'unit_id' => $unit['unit_id'],
+
+                'data_key' => 'unit_' .
+                    ($unit['unit_id'] ?? 'unknown'),
+
+                'name' => $unit['name'],
+
+                'total' => $unit['total'],
+
+            ])
+            ->values();
+
+        $unitMap = $units->keyBy('key');
+
+        $dailyCounts = [];
+        $monthlyCounts = [];
+
+        $excluded = 0;
+
+        foreach ($requests as $item) {
+
+            if (empty($item['submitted_at'])) {
+                $excluded++;
+                continue;
+            }
+
+            try {
+
+                $date = Carbon::parse(
+                    $item['submitted_at']
+                )->setTimezone(
+                    $start->getTimezone()
+                );
+
+            } catch (\Throwable $error) {
+
+                $excluded++;
+                continue;
+
+            }
+
+            if (
+                $date->lt($start) ||
+                $date->gt($end)
+            ) {
+                $excluded++;
+                continue;
+            }
+
+            $key = $this->dashboardUnitKey($item);
+
+            $unit = $unitMap->get($key);
+
+            if (!$unit) {
+                $excluded++;
+                continue;
+            }
+
+            $dataKey = $unit['data_key'];
+
+            $day = $date->format('Y-m-d');
+            $month = $date->format('Y-m');
+
+            $dailyCounts[$day][$dataKey] =
+                ($dailyCounts[$day][$dataKey] ?? 0) + 1;
+
+            $monthlyCounts[$month][$dataKey] =
+                ($monthlyCounts[$month][$dataKey] ?? 0) + 1;
+
+        }
+
+        /*
+         * Membentuk periode lengkap.
+         * Periode tanpa pengajuan tetap bernilai nol.
+         */
+
+        $buildRows = function (
+            bool $monthly,
+            array $counts
+        ) use (
+            $start,
+            $end,
+            $units
+        ): array {
+
+            $cursor = $start->copy();
+
+            $last = $end->copy();
+
+            if ($monthly) {
+
+                $cursor->startOfMonth();
+
+                $last->startOfMonth();
+
+            } else {
+
+                $cursor->startOfDay();
+
+                $last->startOfDay();
+
+            }
+
+            $rows = [];
+
+            while ($cursor->lte($last)) {
+
+                $period = $cursor->format(
+                    $monthly ? 'Y-m' : 'Y-m-d'
+                );
+
+                $row = [
+
+                    'period' => $period,
+
+                    'label' => $cursor
+                        ->copy()
+                        ->locale('id')
+                        ->translatedFormat(
+                            $monthly ? 'M Y' : 'd M Y'
+                        ),
+
+                    'total' => 0,
+
+                ];
+
+                foreach ($units as $unit) {
+
+                    $field = $unit['data_key'];
+
+                    $value =
+                        $counts[$period][$field] ?? 0;
+
+                    $row[$field] = $value;
+
+                    $row['total'] += $value;
+
+                }
+
+                $rows[] = $row;
+
+                if ($monthly) {
+                    $cursor->addMonthNoOverflow();
+                } else {
+                    $cursor->addDay();
+                }
+            }
+
+            return $rows;
+
+        };
+
+        $days = (int) $start
+            ->copy()
+            ->startOfDay()
+            ->diffInDays(
+                $end->copy()->startOfDay()
+            ) + 1;
+
+        return [
+
+            'units' => $units->all(),
+
+            'daily' => $days <= 366
+                ? $buildRows(false, $dailyCounts)
+                : null,
+
+            'monthly' =>
+                $buildRows(true, $monthlyCounts),
+
+            'daily_available' => $days <= 366,
+
+            'excluded_requests' => $excluded,
+
+            'start_date' => $start->toDateString(),
+
+            'end_date' => $end->toDateString(),
+
+        ];
+    }
+
+    private function buildUnitAnalysis(
+        Collection $requests,
+        array $unitOptions
+    ): array {
+
+        $master = collect($unitOptions)->keyBy('key');
+
+        $services = [
+            'merchandise',
+            'humas',
+            'borrowing',
+            'asset_request',
+            'schedule_request',
+        ];
+
+        $statuses = [
+            'pending',
+            'revision',
+            'approved',
+            'rejected',
+            'completed',
+            'borrowed',
+            'returned',
+        ];
+
+        $rows = $requests
+            ->groupBy(
+                fn ($item) =>
+                    $this->dashboardUnitKey($item)
+            )
+            ->map(function ($items, $key) use (
+                $master,
+                $services,
+                $statuses
+            ) {
+
+                $unit = $master->get($key);
+
+                $row = [
+                    'key' => $key,
+
+                    'unit_id' =>
+                        $unit['unit_id'] ?? null,
+
+                    'name' =>
+                        $unit['name'] ??
+                        'Belum terhubung',
+
+                    'is_active' =>
+                        $unit['is_active'] ?? null,
+
+                    'total' =>
+                        $items->count(),
+                ];
+
+                foreach ($services as $service) {
+
+                    $row[$service] = $items
+                        ->where('service', $service)
+                        ->count();
+
+                }
+
+                foreach ($statuses as $status) {
+
+                    $row[$status] = $items
+                        ->where('status', $status)
+                        ->count();
+
+                }
+
+                return $row;
+
+            })
+            ->sort(function ($a, $b) {
+
+                return ($b['total'] <=> $a['total'])
+                    ?: strcasecmp(
+                        $a['name'],
+                        $b['name']
+                    );
+
+            })
+            ->values();
+
+        $registered = $rows
+            ->filter(fn ($item) =>
+                $item['unit_id'] !== null
+            )
+            ->values();
+
+        return [
+
+            'total_requests' =>
+                $requests->count(),
+
+            'total_units' =>
+                $registered->count(),
+
+            'unmapped_requests' =>
+                $rows
+                    ->where('key', 'unknown')
+                    ->sum('total'),
+
+            'top_unit' =>
+                $registered->first(),
+
+            'rows' =>
+                $rows->all(),
+
+        ];
     }
 
     private function buildDashboardData(
@@ -405,6 +786,22 @@ class DashboardController extends Controller
             $availableServices
         ) ? $this->loadAgendas($user, $startDate, $endDate) : collect();
 
+        $unitOptions =
+            $this->getDashboardUnitOptions();
+
+        $unitFilter =
+            $filters['unit_filter'] ?? 'all';
+
+        if ($unitFilter !== 'all') {
+
+            $requests = $requests->filter(
+                fn ($item) =>
+                    $this->dashboardUnitKey($item) ===
+                    $unitFilter
+            );
+
+        }
+
         $requests =
             $requests
                 ->sortByDesc(
@@ -447,6 +844,9 @@ class DashboardController extends Controller
 
             'requests' =>
                 $requests,
+
+            'unit_filter' => $unitFilter,
+            'unit_options' => $unitOptions,
 
             'agendas' => $agendas,
         ];
@@ -860,9 +1260,9 @@ class DashboardController extends Controller
              * TAMU / INSTANSI
              */
 
-            'unit' =>
-                $order->institution_name
-                ?: '-',
+            'unit_id' => $order->unit_id,
+
+            'unit' => $order->unit_name ?: '-',
 
             'institution_name' =>
                 $order->institution_name
@@ -1064,10 +1464,9 @@ class DashboardController extends Controller
                 $item->user?->email
                 ?: '-',
 
-            'unit' =>
-                $item
-                    ->resolved_unit_name
-                ?: '-',
+            'unit_id' => $item->unit_id,
+
+            'unit' => $item->resolved_unit_name ?: '-',
 
             'pic_whatsapp' =>
                 $item->pic_whatsapp
@@ -1309,8 +1708,9 @@ class DashboardController extends Controller
                 $item->user?->email
                 ?: '-',
 
-            'unit' =>
-                '-',
+            'unit_id' => $item->unit_id,
+
+            'unit' => $item->unit_name ?: '-',
 
             'borrow_date' =>
                 $this->dateValue(
@@ -1560,6 +1960,206 @@ class DashboardController extends Controller
     | SERVICE DISTRIBUTION
     |--------------------------------------------------------------------------
     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | PERBANDINGAN LAYANAN DAN PENGAJUAN DIREKTORAT
+    |--------------------------------------------------------------------------
+    */
+
+    private function buildDirectorateComparison(
+        array $result
+    ): array {
+
+        $requests = $result['requests'];
+
+        $agendas = $result['agendas'];
+
+        $availableServices =
+            $result['available_services'];
+
+        $selectedService =
+            $result['service'] ?? 'all';
+
+        $directorates = [
+            'direktorat' => 'Direktorat Bersama',
+            'direktur' => 'Direktur',
+            'wakil_direktur_1' => 'Wakil Direktur I',
+            'wakil_direktur_2' => 'Wakil Direktur II',
+        ];
+
+        /*
+         * Layanan selain Direktorat
+         * tetap menggunakan perhitungan lama.
+         */
+
+        $rows = collect(
+            $this->buildServiceDistribution(
+                $requests,
+                $availableServices,
+                $agendas
+            )
+        )
+            ->filter(fn ($item) =>
+                !in_array(
+                    $item['service'],
+                    [
+                        self::SERVICE_SCHEDULE_REQUEST,
+                        self::SERVICE_AGENDA,
+                    ],
+                    true
+                )
+            )
+            ->filter(fn ($item) =>
+                $selectedService === self::SERVICE_ALL ||
+                $selectedService === $item['service']
+            )
+            ->map(function ($item) {
+
+                if (
+                    $item['service'] ===
+                    self::SERVICE_ASSET_REQUEST
+                ) {
+                    $item['label'] =
+                        'Kop, Map & Amplop Tel-U';
+                }
+
+                return $item;
+
+            })
+            ->values();
+
+        /*
+         * Pengajuan jadwal dipisahkan
+         * berdasarkan masing-masing pimpinan.
+         */
+
+        $showScheduleRequests =
+            in_array(
+                self::SERVICE_SCHEDULE_REQUEST,
+                $availableServices,
+                true
+            ) &&
+            in_array(
+                $selectedService,
+                [
+                    self::SERVICE_ALL,
+                    self::SERVICE_SCHEDULE_REQUEST,
+                ],
+                true
+            );
+
+        if ($showScheduleRequests) {
+
+            $scheduleRequests = $requests->where(
+                'service',
+                self::SERVICE_SCHEDULE_REQUEST
+            );
+
+            foreach ($directorates as $key => $label) {
+
+                $items = $scheduleRequests->where(
+                    'directorate',
+                    $key
+                );
+
+                $rows->push([
+
+                    'service' =>
+                        'schedule_request:' . $key,
+
+                    'label' => $label,
+
+                    'total' =>
+                        $items->count(),
+
+                    'pending' =>
+                        $items->where(
+                            'status',
+                            'pending'
+                        )->count(),
+
+                    'approved' =>
+                        $items->where(
+                            'status',
+                            'approved'
+                        )->count(),
+
+                    'rejected' =>
+                        $items->where(
+                            'status',
+                            'rejected'
+                        )->count(),
+
+                    'revision' => 0,
+
+                    'borrowed' => 0,
+
+                    'returned' => 0,
+
+                    'completed' => 0,
+
+                    'finished' => 0,
+
+                    'scheduled' => 0,
+
+                ]);
+
+            }
+
+        }
+
+        /*
+         * Jika filter khusus Agenda Direktorat
+         * dipilih, tampilkan jumlah agenda resmi.
+         */
+
+        if (
+            $selectedService === self::SERVICE_AGENDA &&
+            in_array(
+                self::SERVICE_AGENDA,
+                $availableServices,
+                true
+            )
+        ) {
+
+            foreach ($directorates as $key => $label) {
+
+                $total = $agendas
+                    ->where('directorate', $key)
+                    ->count();
+
+                $rows->push([
+
+                    'service' => 'agenda:' . $key,
+
+                    'label' => $label,
+
+                    'total' => $total,
+
+                    'pending' => 0,
+
+                    'approved' => 0,
+
+                    'rejected' => 0,
+
+                    'revision' => 0,
+
+                    'finished' => 0,
+
+                    'scheduled' => $total,
+
+                ]);
+
+            }
+
+        }
+
+        return $rows
+            ->values()
+            ->all();
+
+    }
 
     private function buildServiceDistribution(
         Collection $requests,
@@ -2385,6 +2985,8 @@ class DashboardController extends Controller
             'title' => $item->title,
             'requester' => $item->requester?->name ?? '-',
             'requester_email' => $item->requester?->email ?? '-',
+            'unit_id' => $item->unit_id,
+
             'unit' => $item->requester_unit ?? '-',
             'pic_name' => $item->pic_name ?? '-',
             'directorate' => $item->directorate,
@@ -2407,43 +3009,127 @@ class DashboardController extends Controller
     }
 
     /** Agenda berbeda dari pengajuan jadwal, sehingga tidak masuk total pengajuan. */
-    private function loadAgendas(mixed $user, Carbon $start, Carbon $end): Collection
-    {
+    private function loadAgendas(
+        mixed $user,
+        Carbon $start,
+        Carbon $end
+    ): Collection {
+
+        /*
+         * APPROVED AGENDA ONLY
+         *
+         * Sumber agenda adalah kalender resmi
+         * yang terhubung dengan pengajuan approved.
+         *
+         * Pengajuan pending dan rejected tidak dihitung.
+         */
+
+        $approvedScheduleIds =
+            EventScheduleRequest::query()
+                ->where(
+                    'status',
+                    EventScheduleRequest::STATUS_APPROVED
+                )
+                ->whereNotNull('approved_schedule_id')
+                ->select('approved_schedule_id');
+
         $query = EventSchedule::query()
+            ->whereIn(
+                'id',
+                $approvedScheduleIds
+            )
             ->whereBetween('event_date', [
-                $start->toDateString(), $end->toDateString()
+                $start->toDateString(),
+                $end->toDateString(),
             ]);
 
-        if (!in_array($user->role, ['admin', 'superadmin'], true)) {
+        if (
+            !in_array(
+                $user->role,
+                ['admin', 'superadmin'],
+                true
+            )
+        ) {
             $query->where('is_public', true);
         }
 
-        return $query->orderBy('event_date')->get();
+        return $query
+            ->orderBy('event_date')
+            ->get();
+
     }
 
-    private function buildAgendaSummary(Collection $agendas): array
-    {
+    private function buildAgendaSummary(
+        Collection $agendas
+    ): array {
+
         $today = today()->toDateString();
+
         $directorates = [
             'direktorat' => 'Direktorat Bersama',
             'direktur' => 'Direktur',
             'wakil_direktur_1' => 'Wakil Direktur I',
             'wakil_direktur_2' => 'Wakil Direktur II',
         ];
-        return [
-            'total' => $agendas->count(),
-            'meetings_planned' => $agendas->where('agenda_type', 'Rapat')->count(),
-            'upcoming' => $agendas->filter(
-                fn ($a) => $a->event_date?->toDateString() >= $today
-            )->count(),
-            'by_directorate' => collect($directorates)->map(
+
+        $rows = collect($directorates)
+            ->map(
                 fn ($label, $key) => [
                     'key' => $key,
                     'label' => $label,
-                    'total' => $agendas->where('directorate', $key)->count(),
+                    'total' => $agendas
+                        ->where('directorate', $key)
+                        ->count(),
                 ]
-            )->values()->all(),
+            )
+            ->values();
+
+        /*
+         * Apabila terdapat kategori tambahan,
+         * tetap masukkan ke total agenda.
+         */
+
+        $otherCount = $agendas
+            ->whereNotIn(
+                'directorate',
+                array_keys($directorates)
+            )
+            ->count();
+
+        if ($otherCount > 0) {
+
+            $rows->push([
+                'key' => 'lainnya',
+                'label' => 'Lainnya',
+                'total' => $otherCount,
+            ]);
+
+        }
+
+        return [
+
+            'total' => $agendas->count(),
+
+            'meetings_planned' =>
+                $agendas
+                    ->where('agenda_type', 'Rapat')
+                    ->count(),
+
+            'upcoming' =>
+                $agendas
+                    ->filter(
+                        fn ($agenda) =>
+                            $agenda->event_date &&
+                            $agenda->event_date
+                                ->toDateString() >= $today
+                    )
+                    ->count(),
+
+            'by_directorate' =>
+                $rows->all(),
+
         ];
+
     }
 
     /** Catatan realisasi rapat hanya tersedia untuk admin dan jika tabel ada. */
@@ -2506,6 +3192,9 @@ class DashboardController extends Controller
         $previousFilters = [
             'service' => $current['service'],
             'status' => $current['status'],
+
+            'unit_filter' =>
+                $current['unit_filter'] ?? 'all',
             'start_date' => $current['start_date']->copy()->subYearNoOverflow()->toDateString(),
             'end_date' => $current['end_date']->copy()->subYearNoOverflow()->toDateString(),
             'group_by' => $current['group_by'],

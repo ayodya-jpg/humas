@@ -94,6 +94,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
             'adminIndex',
         ]);
 
+        Route::get('/organizational-units/sync-users', [
+            OrganizationalUnitController::class,
+            'previewUserSync',
+        ]);
+
+        Route::post('/organizational-units/sync-users', [
+            OrganizationalUnitController::class,
+            'applyUserSync',
+        ]);
+
         Route::post('/organizational-units', [
             OrganizationalUnitController::class,
             'store',
@@ -261,6 +271,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     | PENGATURAN LAYANAN
     |--------------------------------------------------------------------------
     */
+
+    Route::get('/service-contacts', [
+        \App\Http\Controllers\Api\ServiceContactController::class,
+        'index',
+    ]);
+
+    Route::get('/admin/service-contacts', [
+        \App\Http\Controllers\Api\ServiceContactController::class,
+        'adminIndex',
+    ]);
+
+    Route::put('/admin/service-contacts/{contact}', [
+        \App\Http\Controllers\Api\ServiceContactController::class,
+        'update',
+    ])->whereNumber('contact');
 
     Route::get('/humas-settings', [
         HumasSettingController::class,

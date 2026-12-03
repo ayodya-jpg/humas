@@ -13,6 +13,7 @@ class HumasServiceRequest extends Model
         'service_code',
 
         'applicant_name',
+        'unit_id',
         'unit_name',
         'other_unit_name',
         'pic_whatsapp',
@@ -50,6 +51,7 @@ class HumasServiceRequest extends Model
     ];
 
     protected $casts = [
+        'unit_id' => 'integer',
         'id' =>
             'integer',
 
