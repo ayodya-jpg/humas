@@ -51,6 +51,38 @@ const ROLE_OPTIONS = [
 ];
 
 const PERMISSION_LABELS = {
+
+    'approval.directorate.view': {
+        label: 'Lihat Approval Jadwal',
+        icon: 'bi-calendar2-check-fill',
+    },
+
+    'approval.directorate.process': {
+        label: 'Proses Approval Jadwal',
+        icon: 'bi-calendar-check-fill',
+    },
+
+    'schedule.activity.view': {
+        label: 'Lihat Riwayat Jadwal',
+        icon: 'bi-clock-history',
+    },
+
+
+    'monitoring.actions.view': {
+        label: 'Lihat Riwayat Tindakan',
+        icon: 'bi-clock-history',
+    },
+
+    'monitoring.devices.view': {
+        label: 'Lihat Seluruh Perangkat',
+        icon: 'bi-pc-display',
+    },
+
+    'monitoring.devices.revoke': {
+        label: 'Logout Paksa Perangkat',
+        icon: 'bi-box-arrow-right',
+    },
+
     'dashboard.view': {
         label: 'Dashboard',
         icon: 'bi-speedometer2',
@@ -138,6 +170,44 @@ const PERMISSION_LABELS = {
 };
 
 const PERMISSION_GROUPS = [
+
+    {
+        label: 'Approval Jadwal Direktorat',
+        icon: 'bi-calendar2-check-fill',
+        permissions: [
+            'approval.directorate.view',
+            'approval.directorate.process',
+        ],
+    },
+
+    {
+        label: 'Riwayat Jadwal',
+        icon: 'bi-clock-history',
+        permissions: [
+            'schedule.activity.view',
+        ],
+    },
+
+
+    {
+        label: 'Riwayat Tindakan',
+
+        icon: 'bi-clock-history',
+
+        permissions: [
+            'monitoring.actions.view',
+        ],
+    },
+
+    {
+        label: 'Monitoring Perangkat',
+        icon: 'bi-pc-display',
+        permissions: [
+            'monitoring.devices.view',
+            'monitoring.devices.revoke',
+        ],
+    },
+
     {
         label: 'Umum',
         icon: 'bi-grid-fill',

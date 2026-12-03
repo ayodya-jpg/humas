@@ -47,13 +47,18 @@ class EventScheduleRequestController extends Controller
         'Lainnya' => '#475569',
     ];
 
+    private function canViewApproval(Request $request): bool
+    {
+        return $request->user()?->hasPermission(
+            'approval.directorate.view'
+        ) ?? false;
+    }
+
     private function canApprove(Request $request): bool
     {
-        return in_array(
-            $request->user()?->role,
-            self::APPROVAL_ROLES,
-            true
-        );
+        return $request->user()?->hasPermission(
+            'approval.directorate.process'
+        ) ?? false;
     }
 
     private function ensureCanApprove(Request $request): void
@@ -69,7 +74,7 @@ class EventScheduleRequestController extends Controller
         Request $request,
         EventScheduleRequest $scheduleRequest
     ): void {
-        if ($this->canApprove($request)) {
+        if ($this->canViewApproval($request)) {
             return;
         }
 
@@ -380,7 +385,11 @@ class EventScheduleRequestController extends Controller
 
     public function index(Request $request)
     {
-        $this->ensureCanApprove($request);
+        abort_unless(
+            $this->canViewApproval($request),
+            403,
+            'Anda tidak memiliki izin melihat pengajuan jadwal.'
+        );
 
         $validated = $request->validate([
             'status' => [

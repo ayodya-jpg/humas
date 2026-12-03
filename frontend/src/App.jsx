@@ -36,7 +36,6 @@ import HumasServiceApprovalDetailPage from './pages/humas/HumasServiceApprovalDe
 import HumasSettingsPage from './pages/humas/HumasSettingsPage';
 
 import {
-    OnlineDevicesPage,
     ActionHistoryPage,
 } from './pages/settings/MonitoringPages';
 
@@ -146,6 +145,17 @@ function App() {
                                 requiredPermission="dashboard.view"
                             >
                                 <Dashboard />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    {/* Perangkat Online - USER */}
+
+                    <Route
+                        path="online-devices"
+                        element={
+                            <ProtectedRoute allowedRoles={USER_ROLES}>
+                                <DeviceSessionsPage />
                             </ProtectedRoute>
                         }
                     />
@@ -307,7 +317,10 @@ function App() {
                     <Route
                         path="director-schedule/activity"
                         element={
-                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="schedule.activity.view"
+                            >
                                 <EventScheduleActivityPage />
                             </ProtectedRoute>
                         }
@@ -330,7 +343,8 @@ function App() {
                         path="director-schedule/requests"
                         element={
                             <ProtectedRoute
-                                allowedRoles={SCHEDULE_APPROVAL_ROLES}
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="approval.directorate.view"
                             >
                                 <DirectorateScheduleApprovalPage />
                             </ProtectedRoute>
@@ -487,8 +501,8 @@ function App() {
                     <Route
                         path="online-devices"
                         element={
-                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
-                                <OnlineDevicesPage />
+                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                                <DeviceSessionsPage />
                             </ProtectedRoute>
                         }
                     />
@@ -496,7 +510,10 @@ function App() {
                     <Route
                         path="action-history"
                         element={
-                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="monitoring.actions.view"
+                            >
                                 <ActionHistoryPage />
                             </ProtectedRoute>
                         }

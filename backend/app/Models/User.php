@@ -14,6 +14,14 @@ class User extends Authenticatable
      * Daftar seluruh permission yang tersedia pada sistem.
      */
     public const AVAILABLE_PERMISSIONS = [
+
+        'approval.directorate.view',
+        'approval.directorate.process',
+        'schedule.activity.view',
+
+
+        'monitoring.actions.view',
+
         /*
         |--------------------------------------------------------------------------
         | Dashboard
@@ -86,6 +94,15 @@ class User extends Authenticatable
 
         'users.view',
         'users.manage',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Monitoring Perangkat
+        |--------------------------------------------------------------------------
+        */
+
+        'monitoring.devices.view',
+        'monitoring.devices.revoke',
     ];
 
     /**
@@ -98,6 +115,15 @@ class User extends Authenticatable
      * products.manage otomatis mempunyai products.view.
      */
     public const IMPLIED_PERMISSIONS = [
+
+        'approval.directorate.process' => [
+            'approval.directorate.view',
+        ],
+
+        'monitoring.devices.revoke' => [
+            'monitoring.devices.view',
+        ],
+
         'approval.merchandise.process' => [
             'approval.merchandise.view',
         ],

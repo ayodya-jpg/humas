@@ -32,6 +32,27 @@ const trail = (...items) => [
 ];
 
 const createBreadcrumbMap = (basePath) => [
+
+    // PERANGKAT ONLINE
+    {
+        match: (path) =>
+            path === `${basePath}/online-devices`,
+
+        items: trail(
+            page('Perangkat Online')
+        ),
+    },
+
+    // RIWAYAT TINDAKAN
+    {
+        match: (path) =>
+            path === '/admin/action-history',
+
+        items: trail(
+            page('Riwayat Tindakan')
+        ),
+    },
+
     // DASHBOARD
     {
         match: (path) =>

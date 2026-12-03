@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\SystemActionLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,10 +16,11 @@ class DeviceSessionController extends Controller
 {
     private const ONLINE_TIMEOUT_SECONDS = 120;
 
-    private const ADMIN_ROLES = [
+    private const MONITORING_ROLES = [
         'admin',
         'admin_humas',
         'admin_sekpim',
+        'user',
     ];
 
     private const PERMISSION_VIEW =
@@ -177,7 +179,13 @@ class DeviceSessionController extends Controller
                     !$isCurrent &&
                     (
                         $isOwnSession ||
-                        $canRevokeAll
+                        (
+                            $canRevokeAll &&
+                            (
+                                $user->role === 'superadmin' ||
+                                $device->role !== 'superadmin'
+                            )
+                        )
                     );
 
                 return [
@@ -346,7 +354,15 @@ class DeviceSessionController extends Controller
 
                 if (
                     !$isOwnSession &&
-                    !$this->canRevokeAll($user)
+                    (
+                        !$this->canRevokeAll($user) ||
+                        (
+                            $user->role !== 'superadmin' &&
+                            User::query()
+                                ->whereKey($targetUserId)
+                                ->value('role') === 'superadmin'
+                        )
+                    )
                 ) {
                     return response()->json([
                         'success' => false,
@@ -399,6 +415,31 @@ class DeviceSessionController extends Controller
                  */
 
                 $targetToken->delete();
+
+                /*
+                 * Catat force logout ke Riwayat Tindakan.
+                 *
+                 * ID sesi digunakan sebagai referensi.
+                 * Token autentikasi tidak disimpan ke audit log.
+                 */
+
+                $targetUser = User::query()
+                    ->find($targetUserId);
+
+                $targetUsername =
+                    $targetUser?->username
+                    ?: "User #{$targetUserId}";
+
+                $targetReference =
+                    "@{$targetUsername} | Sesi #{$id}";
+
+                SystemActionLog::record(
+                    actor: $user,
+                    service: 'devices',
+                    action: 'device_force_logout',
+                    targetId: (string) $id,
+                    targetCode: $targetReference,
+                );
 
                 /*
                  * Catat tindakan setelah transaksi
@@ -471,7 +512,7 @@ class DeviceSessionController extends Controller
         if (
             !in_array(
                 $user->role,
-                self::ADMIN_ROLES,
+                self::MONITORING_ROLES,
                 true
             )
         ) {
@@ -495,7 +536,7 @@ class DeviceSessionController extends Controller
         if (
             !in_array(
                 $user->role,
-                self::ADMIN_ROLES,
+                self::MONITORING_ROLES,
                 true
             )
         ) {

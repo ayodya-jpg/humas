@@ -773,7 +773,13 @@ class EventScheduleController extends Controller
 
     public function activity(Request $request)
     {
-        $this->ensureCanManage($request);
+        abort_unless(
+            $request->user()?->hasPermission(
+                'schedule.activity.view'
+            ),
+            403,
+            'Anda tidak memiliki izin melihat Riwayat Jadwal.'
+        );
 
         $validated = $request->validate([
             'action' => [

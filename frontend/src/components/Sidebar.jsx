@@ -89,7 +89,10 @@ const getRoleLabel = (role) =>
 |
 */
 
-const createMenuGroups = (basePath) => [
+const createMenuGroups = (
+    basePath,
+    canViewUsers = false
+) => [
     {
         title: 'Utama',
         items: [
@@ -112,8 +115,7 @@ const createMenuGroups = (basePath) => [
                 label: 'Riwayat Jadwal',
                 icon: 'bi-clock-history',
                 path: '/admin/director-schedule/activity',
-                permission: null,
-                adminRoleOnly: true,
+                permission: 'schedule.activity.view',
                 badgeKey: null,
             },
         ],
@@ -204,8 +206,7 @@ const createMenuGroups = (basePath) => [
                 label: 'Approval Jadwal Direktorat',
                 icon: 'bi-calendar2-check-fill',
                 path: '/admin/director-schedule/requests',
-                permission: null,
-                scheduleApprovalOnly: true,
+                permission: 'approval.directorate.view',
                 badgeKey: 'schedulePending',
             },
         ],
@@ -254,7 +255,7 @@ const createMenuGroups = (basePath) => [
             : 'Manajemen Sistem',
 
         items: [
-            ...(basePath === '/admin'
+            ...(basePath === '/admin' || canViewUsers
                 ? [
                     {
                         label: 'Manajemen User',
@@ -397,6 +398,7 @@ export default function Sidebar({
                 pathname === '/admin/service-contacts'
             )) ||
         pathname === '/admin/login-history') ||
+        pathname === '/user/online-devices' ||
         pathname === '/admin/online-devices' ||
         pathname === '/admin/action-history';
 
@@ -426,7 +428,6 @@ export default function Sidebar({
         'users';
 
     const canViewUsers =
-        !isUserRole &&
         hasPermission(currentUser, [
             'users.view',
             'users.manage',
@@ -462,8 +463,14 @@ export default function Sidebar({
         Boolean(isSidebarOpen);
 
     const menuGroups = useMemo(
-        () => createMenuGroups(basePath),
-        [basePath]
+        () => createMenuGroups(
+            basePath,
+            canViewUsers
+        ),
+        [
+            basePath,
+            canViewUsers,
+        ]
     );
 
     /*
@@ -492,8 +499,10 @@ export default function Sidebar({
         'products.view'
     );
 
-    const canViewScheduleApproval =
-        SCHEDULE_APPROVAL_ROLES.includes(role);
+    const canViewScheduleApproval = hasPermission(
+        currentUser,
+        'approval.directorate.view'
+    );
 
     /*
     |--------------------------------------------------------------------------
@@ -698,11 +707,7 @@ export default function Sidebar({
     const allowedGroups = useMemo(
         () =>
             menuGroups
-                .filter(
-                    (group) =>
-                        !group.adminOnly ||
-                        !isUserRole
-                )
+
                 .map((group) => ({
                     ...group,
 
@@ -1047,13 +1052,30 @@ export default function Sidebar({
                                                                     )}
 
                                                                     {renderSettingsLink(
-                                                                        '/admin/account-security',
+                                                                        `${basePath}/account-security`,
                                                                         'Profil & Keamanan Saya',
-                                                                        pathname === '/admin/account-security'
+                                                                        pathname === `${basePath}/account-security`
                                                                     )}
                                                                 </>
                                                             ) : (
                                                                 <>
+                                                                    {renderSettingsLink(
+                                                                        `${basePath}/online-devices`,
+                                                                        'Perangkat Online',
+                                                                        pathname === `${basePath}/online-devices`
+                                                                    )}
+
+                                                                    {(
+                                                                            role === 'superadmin' ||
+                                                                            hasPermission(currentUser, 'monitoring.actions.view')
+                                                                        ) &&
+                                                                        renderSettingsLink(
+                                                                            '/admin/action-history',
+                                                                            'Riwayat Tindakan',
+                                                                            pathname === '/admin/action-history'
+                                                                        )
+                                                                    }
+
                                                                     {isUserRole ? (
                                                                         renderSettingsLink(
                                                                             '/user/account-security',
@@ -1069,25 +1091,11 @@ export default function Sidebar({
         pathname === '/admin/humas-settings'
     )}
 
-    {currentUser?.role === 'superadmin' &&
-        <>
     {currentUser?.role === 'superadmin' && (
         <>
-            {renderSettingsLink(
-                '/admin/online-devices',
-                'Perangkat Online',
-                pathname === '/admin/online-devices'
-            )}
 
-            {renderSettingsLink(
-                '/admin/action-history',
-                'Riwayat Tindakan',
-                pathname === '/admin/action-history'
-            )}
         </>
     )}
-</>
-    }
 </>}
 
     {role === 'superadmin' && renderSettingsLink(

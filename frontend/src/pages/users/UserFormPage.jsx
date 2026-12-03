@@ -70,6 +70,77 @@ const ROLE_CONFIG = {
 
 const PERMISSION_GROUPS = [
     {
+        key: 'directorate-approval',
+        label: 'Approval Jadwal Direktorat',
+        description:
+            'Hak akses pemeriksaan dan pemrosesan pengajuan jadwal.',
+        icon: 'bi-calendar2-check-fill',
+
+        permissions: [
+            {
+                value:
+                    'approval.directorate.view',
+                label:
+                    'Lihat Approval Jadwal',
+                description:
+                    'Dapat membuka daftar dan detail pengajuan jadwal.',
+            },
+            {
+                value:
+                    'approval.directorate.process',
+                label:
+                    'Proses Approval Jadwal',
+                description:
+                    'Dapat mengedit, menyetujui, dan menolak pengajuan.',
+            },
+        ],
+    },
+
+    {
+        key: 'schedule-activity',
+        label: 'Riwayat Jadwal',
+        description:
+            'Hak akses riwayat aktivitas jadwal Direktorat.',
+        icon: 'bi-clock-history',
+
+        permissions: [
+            {
+                value:
+                    'schedule.activity.view',
+                label:
+                    'Lihat Riwayat Jadwal',
+                description:
+                    'Dapat melihat riwayat perubahan jadwal.',
+            },
+        ],
+    },
+
+
+    {
+        key: 'action-monitoring',
+
+        label: 'Riwayat Tindakan',
+
+        description:
+            'Hak akses monitoring aktivitas pengguna dalam sistem.',
+
+        icon: 'bi-clock-history',
+
+        permissions: [
+            {
+                value:
+                    'monitoring.actions.view',
+
+                label:
+                    'Lihat Riwayat Tindakan',
+
+                description:
+                    'Dapat melihat riwayat perubahan dan tindakan seluruh pengguna. Berlaku untuk role Admin.',
+            },
+        ],
+    },
+
+    {
         key: 'general',
         label: 'Akses Umum',
         description:
@@ -299,6 +370,33 @@ const PERMISSION_GROUPS = [
             },
         ],
     },
+    {
+        key: 'device-monitoring',
+        label: 'Monitoring Perangkat',
+        description:
+            'Hak akses pengelolaan perangkat pengguna lain.',
+        icon: 'bi-pc-display',
+
+        permissions: [
+            {
+                value:
+                    'monitoring.devices.view',
+                label:
+                    'Lihat Seluruh Perangkat',
+                description:
+                    'Dapat melihat perangkat online seluruh pengguna.',
+            },
+
+            {
+                value:
+                    'monitoring.devices.revoke',
+                label:
+                    'Logout Paksa Perangkat',
+                description:
+                    'Dapat mengeluarkan perangkat pengguna lain dari sistem.',
+            },
+        ],
+    },
 ];
 
 const LOCAL_AVAILABLE_PERMISSIONS =
@@ -377,6 +475,14 @@ const LOCAL_DEFAULT_PERMISSIONS = {
 };
 
 const LOCAL_IMPLIED_PERMISSIONS = {
+    'approval.directorate.process': [
+        'approval.directorate.view',
+    ],
+
+    'monitoring.devices.revoke': [
+        'monitoring.devices.view',
+    ],
+
     'approval.merchandise.process': [
         'approval.merchandise.view',
     ],
