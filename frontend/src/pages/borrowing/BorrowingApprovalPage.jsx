@@ -78,6 +78,7 @@ export default function BorrowingApprovalPage() {
                 request.borrow_code,
                 request.purpose,
                 request.pic_name,
+                request.unit_name,
                 request.user?.name,
                 ...(request.items || []).map((item) => item.product?.name),
             ].filter(Boolean).join(' ').toLowerCase().includes(term);
@@ -111,7 +112,7 @@ export default function BorrowingApprovalPage() {
                             <label className="form-label fw-semibold small">Cari pengajuan</label>
                             <input
                                 type="search" className="form-control"
-                                placeholder="Kode, nama pemohon, barang..."
+                                placeholder="Kode, nama pemohon, unit, barang..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
@@ -173,6 +174,16 @@ export default function BorrowingApprovalPage() {
                                             </h5>
                                             <div className="small text-muted">
                                                 Pemohon: {request.user?.name || request.pic_name || '-'}
+                                            </div>
+
+                                            <div className="small text-muted mt-1">
+
+                                                <i className="bi bi-building me-1" />
+
+                                                Unit: <span className="fw-semibold text-dark">
+                                                    {request.unit_name || 'Belum tercatat'}
+                                                </span>
+
                                             </div>
                                             <div className="small text-muted mt-1">
                                                 Pengambilan: {dateLabel(request.borrow_date)}

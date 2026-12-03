@@ -1055,6 +1055,22 @@ export default function MyRequestsPage() {
                                                                 {item.requestDescription}
                                                             </div>
 
+                                                            {/* SEKPIM UNIT HISTORY */}
+
+                                                            {item.requestType === 'borrowing' && (
+
+                                                                <div className="small text-muted mt-1">
+
+                                                                    <i className="bi bi-building me-1" />
+
+                                                                    Unit: <span className="fw-semibold">
+                                                                        {item.unit_name || 'Belum tercatat'}
+                                                                    </span>
+
+                                                                </div>
+
+                                                            )}
+
                                                             {item.requestMeta && (
                                                                 <div className="small text-muted mt-1">
                                                                     <i className="bi bi-info-circle me-1" />

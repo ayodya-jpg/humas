@@ -2390,7 +2390,6 @@ export default function MerchandiseRequestPage() {
 }
 
 export {
-    UNIT_OPTIONS,
     GUEST_POSITION_OPTIONS,
     MERCHANDISE_PACKAGES,
     GuestPositionDropdown,

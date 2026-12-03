@@ -246,6 +246,16 @@ class BorrowRequestController extends Controller
                     ),
                 ],
 
+                'unit_id' => [
+                    'required',
+                    'integer',
+
+                    Rule::exists(
+                        'organizational_units',
+                        'id'
+                    )->where('is_active', true),
+                ],
+
                 'pic_name' => [
                     'required',
                     'string',
@@ -468,9 +478,36 @@ class BorrowRequestController extends Controller
                             ]
                         );
 
+                        $unit = DB::table('organizational_units')
+                            ->where(
+                                'id',
+                                $validated['unit_id']
+                            )
+                            ->where('is_active', true)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$unit) {
+                            throw new HttpResponseException(
+                                response()->json([
+                                    'success' => false,
+                                    'message' => 'Unit tidak ditemukan atau sudah dinonaktifkan.',
+                                    'errors' => [
+                                        'unit_id' => [
+                                            'Pilih unit yang masih aktif.',
+                                        ],
+                                    ],
+                                ], 422)
+                            );
+                        }
+
                         $borrowRequest =
                             BorrowRequest::query()
                                 ->create([
+                                    'unit_id' => $unit->id,
+
+                                    'unit_name' => $unit->name,
+
                                     'user_id' =>
                                         $lockedUser->id,
 

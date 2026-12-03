@@ -1042,6 +1042,18 @@ export default function MyRequestDetailPage() {
                                 {/* SEKPiM */}
                                 {isBorrowing && (
                                     <>
+
+                                        {/* SEKPIM UNIT DETAIL */}
+
+                                        <InfoItem
+                                            label="Unit / Program Studi"
+                                            value={
+                                                data.unit_name ||
+                                                'Belum tercatat'
+                                            }
+                                            icon="bi-building"
+                                        />
+
                                         <InfoItem
                                             label="Jenis Pengajuan"
                                             value={isAsset
