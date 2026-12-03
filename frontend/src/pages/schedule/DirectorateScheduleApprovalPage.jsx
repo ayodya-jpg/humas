@@ -13,6 +13,11 @@ import {
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 
+import {
+    getStoredUser,
+    hasPermission,
+} from '../../components/ProtectedRoute';
+
 import DirectorateDocuments from '../../components/DirectorateDocuments';
 
 import {
@@ -301,6 +306,12 @@ function EditDocument({
 }
 
 export default function DirectorateScheduleApprovalPage() {
+
+    const canProcess = hasPermission(
+        getStoredUser(),
+        'approval.directorate.process'
+    );
+
     const [requests, setRequests] = useState([]);
 
     const [summary, setSummary] = useState({
@@ -522,7 +533,11 @@ export default function DirectorateScheduleApprovalPage() {
     };
 
     const startEdit = () => {
-        if (!selected || selected.status !== 'pending') {
+        if (
+            !canProcess ||
+            !selected ||
+            selected.status !== 'pending'
+        ) {
             return;
         }
 
@@ -663,6 +678,7 @@ export default function DirectorateScheduleApprovalPage() {
 
     const saveEdit = async () => {
         if (
+            !canProcess ||
             !selected ||
             processing ||
             !(await validateEdit())
@@ -816,7 +832,7 @@ export default function DirectorateScheduleApprovalPage() {
     };
 
     const approve = async () => {
-        if (!selected || processing) {
+        if (!canProcess || !selected || processing) {
             return;
         }
 
@@ -899,7 +915,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
     };
 
     const reject = async () => {
-        if (!selected || processing) {
+        if (!canProcess || !selected || processing) {
             return;
         }
 
@@ -1692,7 +1708,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                     </>
                                 )}
 
-                                {rejectOpen && !editing && (
+                                {canProcess && rejectOpen && !editing && (
                                     <div className="border rounded-4 p-3 mt-3">
                                         <label className="form-label fw-bold">
                                             Alasan Penolakan
@@ -1724,7 +1740,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                     Tutup
                                 </button>
 
-                                {selected.status === 'pending' && (
+                                {canProcess && selected.status === 'pending' && (
                                     editing ? (
                                         <>
                                             <button

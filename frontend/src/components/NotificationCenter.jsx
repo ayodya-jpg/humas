@@ -421,8 +421,10 @@ export default function NotificationCenter({ currentUser }) {
     const role = currentUser?.role || 'user';
     const basePath = role === 'user' ? '/user' : '/admin';
 
-    const canViewSchedules =
-        ['admin', 'superadmin'].includes(role);
+    const canViewSchedules = hasPermission(
+        currentUser,
+        'approval.directorate.view'
+    );
 
     const canViewHistory = hasPermission(
         currentUser, 'request.history.view'

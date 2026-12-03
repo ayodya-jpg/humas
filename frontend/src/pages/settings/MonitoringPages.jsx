@@ -9,6 +9,7 @@ import { useLocation } from 'react-router-dom';
 import api from '../../api/axios';
 
 const SERVICES = {
+    devices: 'Perangkat Online',
     merchandise: 'Merchandise',
     humas: 'Layanan HUMAS',
     borrowing: 'Peminjaman Barang',
@@ -26,6 +27,7 @@ const SERVICES = {
 };
 
 const ACTIONS = {
+    device_force_logout: 'Logout Paksa Perangkat',
     submitted: 'Mengajukan',
     approved: 'Menyetujui',
     rejected: 'Menolak',

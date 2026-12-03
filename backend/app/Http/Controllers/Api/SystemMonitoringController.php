@@ -211,7 +211,22 @@ class SystemMonitoringController extends Controller
 
     public function actionHistory(Request $request): JsonResponse
     {
-        $this->requireSuperadmin($request);
+        $user = $request->user();
+
+        abort_unless(
+            $user instanceof User,
+            401,
+            'Silakan login terlebih dahulu.'
+        );
+
+        abort_unless(
+            $user->role === 'superadmin' ||
+            $user->hasPermission(
+                'monitoring.actions.view'
+            ),
+            403,
+            'Anda tidak memiliki izin melihat Riwayat Tindakan.'
+        );
 
         $validated = $request->validate([
 
@@ -313,10 +328,8 @@ class SystemMonitoringController extends Controller
 
             $allowed =
 
-                in_array(
-                    $user->role,
-                    ['admin', 'superadmin'],
-                    true
+                $user->hasPermission(
+                    'approval.directorate.view'
                 ) ||
 
                 (int) $record->requested_by === (int) $user->id;

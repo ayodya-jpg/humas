@@ -54,7 +54,7 @@ const ROLE_LABELS = {
 const createPageMap = (basePath) => [
     {
         match: (path) =>
-            path === '/admin/online-devices',
+            path === `${basePath}/online-devices`,
 
         title: 'Perangkat Online',
 

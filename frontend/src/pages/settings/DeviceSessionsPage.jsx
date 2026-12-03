@@ -172,15 +172,10 @@ export default function DeviceSessionsPage() {
     const isSuperadmin =
         currentUser.role === 'superadmin';
 
-    const isRegularUser =
-        currentUser.role === 'user';
 
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const [search, setSearch] = useState('');
-    const [selectedRole, setSelectedRole] =
-        useState('all');
 
     const [revokingId, setRevokingId] =
         useState(null);
@@ -243,17 +238,11 @@ export default function DeviceSessionsPage() {
 
                 const allowedViewAll =
                     isSuperadmin ||
-                    (
-                        !isRegularUser &&
-                        isAllowed(meta.can_view_all)
-                    );
+                    isAllowed(meta.can_view_all);
 
                 const allowedRevokeAll =
                     isSuperadmin ||
-                    (
-                        !isRegularUser &&
-                        isAllowed(meta.can_revoke_all)
-                    );
+                    isAllowed(meta.can_revoke_all);
 
                 setCanViewAll(allowedViewAll);
                 setCanRevokeAll(allowedRevokeAll);
@@ -314,7 +303,6 @@ export default function DeviceSessionsPage() {
         [
             currentUser.id,
             isSuperadmin,
-            isRegularUser,
         ]
     );
 
@@ -363,9 +351,6 @@ export default function DeviceSessionsPage() {
                 return true;
             }
 
-            if (isRegularUser) {
-                return false;
-            }
 
             if (isSuperadmin) {
                 return true;
@@ -378,99 +363,18 @@ export default function DeviceSessionsPage() {
         },
         [
             currentUser.id,
-            isRegularUser,
             isSuperadmin,
             canRevokeAll,
         ]
     );
 
-    const filteredSessions = useMemo(() => {
-        const keyword = search.trim().toLowerCase();
-
-        return sessions
-            .filter((session) => {
-                const user = session.user || {};
-
-                const deviceInfo = getDeviceInfo(
-                    session.user_agent
-                );
-
-                const role =
-                    user.role ||
-                    session.role ||
-                    'user';
-
-                const searchableValues = [
-                    user.name,
-                    user.username,
-                    user.email,
-                    session.user_name,
-                    session.username,
-                    session.ip_address,
-                    session.device_name,
-                    session.browser,
-                    session.platform,
-                    deviceInfo.browser,
-                    deviceInfo.os,
-                    deviceInfo.device,
-                    ROLE_LABELS[role],
-                ];
-
-                const matchSearch =
-                    searchableValues.some((value) =>
-                        String(value || '')
-                            .toLowerCase()
-                            .includes(keyword)
-                    );
-
-                const matchRole =
-                    selectedRole === 'all' ||
-                    role === selectedRole;
-
-                return matchSearch && matchRole;
-            })
-            .sort(
-                (a, b) =>
-                    Number(isCurrentSession(b)) -
-                    Number(isCurrentSession(a))
-            );
-    }, [sessions, search, selectedRole]);
-
-    const summary = useMemo(() => {
-        const ownSessions = sessions.filter(
-            (session) =>
-                currentUser.id != null &&
-                String(getSessionUserId(session)) ===
-                    String(currentUser.id)
+    const sortedSessions = useMemo(() => {
+        return [...sessions].sort(
+            (a, b) =>
+                Number(isCurrentSession(b)) -
+                Number(isCurrentSession(a))
         );
-
-        const uniqueUsers = new Set(
-            sessions
-                .map(getSessionUserId)
-                .filter((id) => id != null)
-                .map(String)
-        );
-
-        const mobileDevices = sessions.filter(
-            (session) => {
-                const info = getDeviceInfo(
-                    session.user_agent
-                );
-
-                return (
-                    info.device === 'Smartphone' ||
-                    info.device === 'Tablet'
-                );
-            }
-        );
-
-        return {
-            total: sessions.length,
-            own: ownSessions.length,
-            users: uniqueUsers.size,
-            mobile: mobileDevices.length,
-        };
-    }, [sessions, currentUser.id]);
+    }, [sessions]);
 
     const handleRevokeSession = async (session) => {
         if (
@@ -567,29 +471,35 @@ export default function DeviceSessionsPage() {
 
     return (
         <div className="container-fluid px-0">
-            {/* PAGE HEADER */}
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                <div>
-                    <h4 className="fw-bold mb-1">
-                        Perangkat Online
-                    </h4>
 
-                    <p className="text-muted mb-0">
+            {/* PAGE HEADER */}
+
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+
+                <div>
+
+                    <h2 className="h5 fw-semibold mb-1">
+                        Perangkat Online
+                    </h2>
+
+                    <p className="small text-muted mb-0">
                         {canViewAll
-                            ? 'Pantau dan kelola perangkat pengguna yang terhubung ke sistem.'
-                            : 'Pantau dan kelola perangkat yang terhubung dengan akun Anda.'}
+                            ? 'Daftar perangkat yang sedang terhubung dengan sistem.'
+                            : 'Daftar perangkat yang sedang terhubung dengan akun Anda.'}
                     </p>
+
                 </div>
 
                 <button
                     type="button"
-                    className="btn btn-outline-secondary rounded-3"
+                    className="btn btn-sm btn-outline-secondary"
                     disabled={
                         refreshing ||
                         revokingId !== null
                     }
                     onClick={() => fetchSessions(true)}
                 >
+
                     {refreshing ? (
                         <span
                             className="spinner-border spinner-border-sm me-2"
@@ -599,545 +509,349 @@ export default function DeviceSessionsPage() {
                         <i className="bi bi-arrow-clockwise me-2" />
                     )}
 
-                    Refresh
+                    Perbarui
+
                 </button>
+
             </div>
 
-            {/* SUMMARY */}
-            <div className="row g-3 mb-4">
-                <div
-                    className={
-                        canViewAll
-                            ? 'col-12 col-md-4'
-                            : 'col-12 col-md-6'
-                    }
-                >
-                    <div className="card border-0 shadow-sm rounded-4 h-100">
-                        <div className="card-body p-4">
-                            <div className="d-flex align-items-center gap-3">
-                                <div
-                                    className="bg-success-subtle text-success rounded-3 d-flex align-items-center justify-content-center"
-                                    style={{
-                                        width: 52,
-                                        height: 52,
-                                        fontSize: 23,
-                                    }}
-                                >
-                                    <i className="bi bi-wifi" />
-                                </div>
+            {/* ERROR MESSAGE */}
 
-                                <div>
-                                    <div className="text-muted small">
-                                        Perangkat Online
-                                    </div>
-
-                                    <h3 className="fw-bold mb-0">
-                                        {summary.total}
-                                    </h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {canViewAll && (
-                    <div className="col-12 col-md-4">
-                        <div className="card border-0 shadow-sm rounded-4 h-100">
-                            <div className="card-body p-4">
-                                <div className="d-flex align-items-center gap-3">
-                                    <div
-                                        className="bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center"
-                                        style={{
-                                            width: 52,
-                                            height: 52,
-                                            fontSize: 23,
-                                        }}
-                                    >
-                                        <i className="bi bi-people-fill" />
-                                    </div>
-
-                                    <div>
-                                        <div className="text-muted small">
-                                            Pengguna Online
-                                        </div>
-
-                                        <h3 className="fw-bold mb-0">
-                                            {summary.users}
-                                        </h3>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                <div
-                    className={
-                        canViewAll
-                            ? 'col-12 col-md-4'
-                            : 'col-12 col-md-6'
-                    }
-                >
-                    <div className="card border-0 shadow-sm rounded-4 h-100">
-                        <div className="card-body p-4">
-                            <div className="d-flex align-items-center gap-3">
-                                <div
-                                    className="bg-warning-subtle text-warning-emphasis rounded-3 d-flex align-items-center justify-content-center"
-                                    style={{
-                                        width: 52,
-                                        height: 52,
-                                        fontSize: 23,
-                                    }}
-                                >
-                                    <i
-                                        className={
-                                            canViewAll
-                                                ? 'bi bi-person-workspace'
-                                                : 'bi bi-phone'
-                                        }
-                                    />
-                                </div>
-
-                                <div>
-                                    <div className="text-muted small">
-                                        {canViewAll
-                                            ? 'Perangkat Saya'
-                                            : 'Perangkat Mobile'}
-                                    </div>
-
-                                    <h3 className="fw-bold mb-0">
-                                        {canViewAll
-                                            ? summary.own
-                                            : summary.mobile}
-                                    </h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* SECURITY INFORMATION */}
-            <div className="alert alert-light border rounded-3 d-flex align-items-start gap-3 mb-4">
-                <i
-                    className="bi bi-shield-check text-success fs-4"
-                />
-
-                <div>
-                    <div className="fw-semibold mb-1">
-                        Keamanan Perangkat
-                    </div>
-
-                    <div className="small text-muted">
-                        Apabila terdapat perangkat yang
-                        tidak dikenali, segera keluarkan
-                        perangkat tersebut untuk menjaga
-                        keamanan akun. Perangkat yang
-                        dikeluarkan harus melakukan login
-                        kembali untuk mengakses sistem.
-                    </div>
-                </div>
-            </div>
-
-            {/* ERROR */}
             {errorMessage && (
                 <div
-                    className="alert alert-danger rounded-3"
+                    className="alert alert-danger small"
                     role="alert"
                 >
-                    <i className="bi bi-exclamation-circle me-2" />
-
                     {errorMessage}
 
                     {sessions.length > 0 && (
-                        <div className="small mt-1">
-                            Data yang ditampilkan merupakan
-                            hasil pemuatan terakhir dan
-                            mungkin sudah tidak aktual.
+                        <div className="mt-1">
+                            Data perangkat mungkin sudah tidak aktual.
                         </div>
                     )}
                 </div>
             )}
 
-            {/* MAIN CARD */}
-            <div className="card border-0 shadow-sm rounded-4">
-                <div className="card-header bg-transparent border-0 p-4 pb-2">
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                        <div>
-                            <h5 className="fw-bold mb-1">
-                                Daftar Perangkat
-                            </h5>
+            {/* DEVICE TABLE */}
 
-                            <div className="text-muted small">
-                                {refreshing
-                                    ? 'Memperbarui data perangkat...'
-                                    : lastRefresh
-                                      ? `Diperbarui ${formatDate(lastRefresh)} WIB`
-                                      : 'Memuat perangkat...'}
-                            </div>
-                        </div>
+            <div className="card border rounded-3">
 
-                        <div className="d-flex flex-wrap gap-2">
-                            {/* SEARCH */}
-                            <div className="input-group">
-                                <span className="input-group-text bg-white border-end-0">
-                                    <i className="bi bi-search text-muted" />
-                                </span>
+                <div className="card-body p-3">
 
-                                <input
-                                    type="search"
-                                    className="form-control border-start-0"
-                                    placeholder="Cari perangkat..."
-                                    aria-label="Cari perangkat"
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(
-                                            event.target.value
-                                        )
-                                    }
-                                />
-                            </div>
+                    <div className="table-responsive">
 
-                            {/* ROLE FILTER */}
-                            {canViewAll && (
-                                <select
-                                    className="form-select"
-                                    aria-label="Filter role"
-                                    value={selectedRole}
-                                    onChange={(event) =>
-                                        setSelectedRole(
-                                            event.target.value
-                                        )
-                                    }
-                                >
-                                    <option value="all">
-                                        Semua Role
-                                    </option>
+                        <table className="table table-hover align-middle mb-0">
 
-                                    {Object.entries(
-                                        ROLE_LABELS
-                                    ).map(
-                                        ([value, label]) => (
-                                            <option
-                                                key={value}
-                                                value={value}
-                                            >
-                                                {label}
-                                            </option>
-                                        )
-                                    )}
-                                </select>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                            <thead className="table-light">
 
-                <div className="card-body p-4">
-                    {loading ? (
-                        <div className="text-center py-5">
-                            <div
-                                className="spinner-border text-danger mb-3"
-                                role="status"
-                            >
-                                <span className="visually-hidden">
-                                    Loading...
-                                </span>
-                            </div>
+                                <tr>
+                                    <th>No.</th>
+                                    <th>Nama Pengguna</th>
+                                    <th>Role</th>
+                                    <th>Perangkat</th>
+                                    <th>Browser</th>
+                                    <th>IP Address</th>
+                                    <th>Status</th>
 
-                            <div className="text-muted">
-                                Memuat perangkat online...
-                            </div>
-                        </div>
-                    ) : errorMessage &&
-                      sessions.length === 0 ? (
-                        <div className="text-center py-5">
-                            <i
-                                className="bi bi-exclamation-circle text-danger"
-                                style={{ fontSize: 42 }}
-                            />
+                                    <th className="text-center">
+                                        Aksi
+                                    </th>
+                                </tr>
 
-                            <h6 className="fw-semibold mt-3">
-                                Data Perangkat Gagal Dimuat
-                            </h6>
+                            </thead>
 
-                            <button
-                                type="button"
-                                className="btn btn-outline-danger btn-sm mt-2"
-                                onClick={() =>
-                                    fetchSessions(false)
-                                }
-                            >
-                                Coba Lagi
-                            </button>
-                        </div>
-                    ) : filteredSessions.length === 0 ? (
-                        <div className="text-center py-5">
-                            <i
-                                className="bi bi-laptop text-muted"
-                                style={{ fontSize: 48 }}
-                            />
+                            <tbody>
 
-                            <h6 className="fw-semibold mt-3">
-                                {search ||
-                                selectedRole !== 'all'
-                                    ? 'Perangkat Tidak Ditemukan'
-                                    : 'Tidak Ada Perangkat Online'}
-                            </h6>
+                                {loading ? (
 
-                            <p className="text-muted small mb-0">
-                                {search ||
-                                selectedRole !== 'all'
-                                    ? 'Coba gunakan kata kunci atau filter lainnya.'
-                                    : 'Perangkat yang terhubung akan ditampilkan di sini.'}
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="d-flex flex-column gap-3">
-                            {filteredSessions.map(
-                                (session) => {
-                                    const user =
-                                        session.user || {};
+                                    <tr>
 
-                                    const info =
-                                        getDeviceInfo(
-                                            session.user_agent
-                                        );
-
-                                    const current =
-                                        isCurrentSession(
-                                            session
-                                        );
-
-                                    const role =
-                                        user.role ||
-                                        session.role ||
-                                        'user';
-
-                                    const isRevoking =
-                                        revokingId ===
-                                        session.id;
-
-                                    const deviceName =
-                                        session.device_name ||
-                                        `${
-                                            session.browser ||
-                                            info.browser
-                                        } - ${
-                                            session.platform ||
-                                            info.os
-                                        }`;
-
-                                    return (
-                                        <div
-                                            key={session.id}
-                                            className={
-                                                `border rounded-4 p-3 p-md-4 ${
-                                                    current
-                                                        ? 'border-success bg-success-subtle'
-                                                        : 'bg-white'
-                                                }`
-                                            }
+                                        <td
+                                            colSpan={8}
+                                            className="text-center py-5"
                                         >
-                                            <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
-                                                <div
-                                                    className="d-flex align-items-start gap-3 flex-grow-1"
-                                                    style={{
-                                                        minWidth: 0,
-                                                    }}
-                                                >
-                                                    {/* DEVICE ICON */}
-                                                    <div
-                                                        className={
-                                                            `rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${
-                                                                current
-                                                                    ? 'bg-success text-white'
-                                                                    : 'bg-light text-secondary'
-                                                            }`
-                                                        }
-                                                        style={{
-                                                            width: 56,
-                                                            height: 56,
-                                                            fontSize: 27,
-                                                        }}
-                                                    >
-                                                        <i
-                                                            className={
-                                                                `bi ${info.icon}`
-                                                            }
-                                                        />
-                                                    </div>
 
-                                                    {/* DEVICE INFORMATION */}
-                                                    <div
-                                                        className="flex-grow-1"
-                                                        style={{
-                                                            minWidth: 0,
-                                                        }}
-                                                    >
-                                                        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                                            <h6 className="fw-bold mb-0 text-break">
-                                                                {
-                                                                    deviceName
-                                                                }
-                                                            </h6>
+                                            <span
+                                                className="spinner-border spinner-border-sm me-2"
+                                                aria-hidden="true"
+                                            />
 
-                                                            {current && (
-                                                                <span className="badge rounded-pill bg-success">
-                                                                    Perangkat Ini
-                                                                </span>
-                                                            )}
+                                            Memuat data...
 
-                                                            <span className="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
-                                                                <i className="bi bi-circle-fill me-1" />
+                                        </td>
 
-                                                                {errorMessage
-                                                                    ? 'Terakhir Online'
-                                                                    : 'Online'}
-                                                            </span>
+                                    </tr>
+
+                                ) : sortedSessions.length === 0 ? (
+
+                                    <tr>
+
+                                        <td
+                                            colSpan={8}
+                                            className="text-center text-muted py-5"
+                                        >
+
+                                            {errorMessage
+                                                ? 'Data perangkat gagal dimuat.'
+                                                : 'Tidak ada perangkat online yang terdeteksi.'}
+
+                                        </td>
+
+                                    </tr>
+
+                                ) : (
+
+                                    sortedSessions.map(
+                                        (session, index) => {
+
+                                            const user =
+                                                session.user || {};
+
+                                            const info =
+                                                getDeviceInfo(
+                                                    session.user_agent
+                                                );
+
+                                            const current =
+                                                isCurrentSession(
+                                                    session
+                                                );
+
+                                            const role =
+                                                user.role ||
+                                                session.role ||
+                                                '-';
+
+                                            const name =
+                                                user.name ||
+                                                session.user_name ||
+                                                session.name ||
+                                                '-';
+
+                                            const username =
+                                                user.username ||
+                                                session.username ||
+                                                '-';
+
+                                            const device =
+                                                session.platform ||
+                                                (
+                                                    info.os ===
+                                                    'OS tidak diketahui'
+                                                        ? 'Tidak diketahui'
+                                                        : info.os
+                                                );
+
+                                            const browserLabels = {
+                                                'Google Chrome': 'Chrome',
+                                                'Mozilla Firefox': 'Firefox',
+                                                'Microsoft Edge': 'Edge',
+                                                'Browser tidak diketahui': 'Tidak diketahui',
+                                            };
+
+                                            const browser =
+                                                session.browser ||
+                                                browserLabels[info.browser] ||
+                                                info.browser;
+
+                                            const isRevoking =
+                                                String(revokingId) ===
+                                                String(session.id);
+
+                                            return (
+
+                                                <tr key={session.id}>
+
+                                                    {/* NUMBER */}
+
+                                                    <td>
+                                                        {index + 1}
+                                                    </td>
+
+                                                    {/* USER */}
+
+                                                    <td>
+
+                                                        <div className="fw-semibold">
+                                                            {name}
                                                         </div>
 
-                                                        <div className="text-muted small mb-2">
-                                                            {
-                                                                info.device
-                                                            }
+                                                        <div className="small text-muted">
+                                                            {username}
                                                         </div>
 
-                                                        {canViewAll && (
-                                                            <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                                                <span className="fw-semibold small">
-                                                                    <i className="bi bi-person me-1" />
+                                                        {current && (
 
-                                                                    {user.name ||
-                                                                        session.user_name ||
-                                                                        user.username ||
-                                                                        session.username ||
-                                                                        '-'}
-                                                                </span>
-
-                                                                <span className="badge bg-secondary-subtle text-secondary-emphasis">
-                                                                    {ROLE_LABELS[
-                                                                        role
-                                                                    ] ||
-                                                                        role}
-                                                                </span>
-
-                                                                {(user.username ||
-                                                                    session.username) && (
-                                                                    <span className="text-muted small">
-                                                                        @
-                                                                        {user.username ||
-                                                                            session.username}
-                                                                    </span>
-                                                                )}
+                                                            <div className="small text-primary">
+                                                                Perangkat ini
                                                             </div>
+
                                                         )}
 
-                                                        <div className="row g-2">
-                                                            <div className="col-12 col-md-6">
-                                                                <div className="text-muted small">
-                                                                    <i className="bi bi-globe2 me-2" />
+                                                    </td>
 
-                                                                    IP Address
-                                                                </div>
+                                                    {/* ROLE */}
 
-                                                                <div className="small fw-semibold text-break">
-                                                                    {session.ip_address ||
-                                                                        '-'}
-                                                                </div>
-                                                            </div>
+                                                    <td>
 
-                                                            <div className="col-12 col-md-6">
-                                                                <div className="text-muted small">
-                                                                    <i className="bi bi-clock-history me-2" />
+                                                        {ROLE_LABELS[role] || role}
 
-                                                                    Aktivitas Terakhir
-                                                                </div>
+                                                    </td>
 
-                                                                <div className="small fw-semibold">
-                                                                    {formatDate(
-                                                                        session.last_seen_at ||
-                                                                            session.last_activity_at ||
-                                                                            session.last_active_at
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                    {/* DEVICE */}
 
-                                                {/* SESSION ACTION */}
-                                                <div className="flex-shrink-0">
-                                                    {current ? (
-                                                        <span className="text-success small fw-semibold">
-                                                            <i className="bi bi-shield-check me-1" />
+                                                    <td>
+                                                        {device}
+                                                    </td>
 
-                                                            Sedang Digunakan
-                                                        </span>
-                                                    ) : canRevokeSession(
-                                                          session
-                                                      ) ? (
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-outline-danger btn-sm rounded-3"
-                                                            disabled={
-                                                                revokingId !==
-                                                                    null ||
-                                                                refreshing
-                                                            }
-                                                            onClick={() =>
-                                                                handleRevokeSession(
-                                                                    session
-                                                                )
+                                                    {/* BROWSER */}
+
+                                                    <td>
+                                                        {browser}
+                                                    </td>
+
+                                                    {/* IP ADDRESS */}
+
+                                                    <td className="small text-nowrap">
+
+                                                        {session.ip_address || '-'}
+
+                                                    </td>
+
+                                                    {/* ONLINE STATUS */}
+
+                                                    <td className="text-nowrap">
+
+                                                        <span
+                                                            className={
+                                                                errorMessage
+                                                                    ? 'text-muted fw-semibold small'
+                                                                    : 'text-success fw-semibold small'
                                                             }
                                                         >
-                                                            {isRevoking ? (
-                                                                <>
-                                                                    <span className="spinner-border spinner-border-sm me-2" />
 
-                                                                    Mengeluarkan...
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <i className="bi bi-box-arrow-right me-2" />
+                                                            <i
+                                                                className="bi bi-circle-fill me-2"
+                                                                style={{
+                                                                    fontSize: 7,
+                                                                }}
+                                                            />
 
-                                                                    Keluarkan
-                                                                </>
-                                                            )}
-                                                        </button>
-                                                    ) : (
-                                                        <span className="text-muted small">
-                                                            <i className="bi bi-lock me-1" />
+                                                            {errorMessage
+                                                                ? 'Terakhir Online'
+                                                                : 'Online'}
 
-                                                            Hanya Lihat
                                                         </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                }
-                            )}
-                        </div>
-                    )}
-                </div>
 
-                {/* FOOTER */}
-                <div className="card-footer bg-transparent border-0 px-4 pb-4">
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 text-muted small">
-                        <span>
-                            Menampilkan{' '}
-                            {filteredSessions.length} dari{' '}
-                            {sessions.length} perangkat
-                        </span>
+                                                    </td>
 
-                        <span>
-                            <i className="bi bi-arrow-repeat me-1" />
+                                                    {/* ACTION */}
 
-                            Data diperbarui otomatis
-                        </span>
+                                                    <td className="text-center text-nowrap">
+
+                                                        {current ? (
+
+                                                            <span className="text-muted small">
+                                                                -
+                                                            </span>
+
+                                                        ) : canRevokeSession(session) ? (
+
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-sm btn-outline-danger"
+                                                                disabled={
+                                                                    revokingId !== null ||
+                                                                    refreshing ||
+                                                                    Boolean(errorMessage)
+                                                                }
+                                                                onClick={() =>
+                                                                    handleRevokeSession(
+                                                                        session
+                                                                    )
+                                                                }
+                                                                title="Keluarkan perangkat"
+                                                            >
+
+                                                                {isRevoking ? (
+
+                                                                    <>
+
+                                                                        <span
+                                                                            className="spinner-border spinner-border-sm me-1"
+                                                                            aria-hidden="true"
+                                                                        />
+
+                                                                        Logout...
+
+                                                                    </>
+
+                                                                ) : (
+
+                                                                    <>
+
+                                                                        <i className="bi bi-box-arrow-right me-1" />
+
+                                                                        Logout
+
+                                                                    </>
+
+                                                                )}
+
+                                                            </button>
+
+                                                        ) : (
+
+                                                            <span
+                                                                className="text-muted small"
+                                                                title="Tidak memiliki izin logout perangkat ini"
+                                                            >
+                                                                -
+                                                            </span>
+
+                                                        )}
+
+                                                    </td>
+
+                                                </tr>
+
+                                            );
+
+                                        }
+                                    )
+
+                                )}
+
+                            </tbody>
+
+                        </table>
+
                     </div>
+
                 </div>
+
             </div>
+
+            {/* LAST UPDATED */}
+
+            <div className="small text-muted mt-3">
+
+                Diperbarui otomatis setiap 30 detik.
+
+                {lastRefresh && (
+
+                    <>
+
+                        {' '}Terakhir diperbarui:{' '}
+
+                        {formatDate(lastRefresh)} WIB.
+
+                    </>
+
+                )}
+
+            </div>
+
         </div>
     );
 }

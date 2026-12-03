@@ -18,6 +18,14 @@ const SUPERADMIN_ROLE =
     'superadmin';
 
 const IMPLIED_PERMISSIONS = {
+    'approval.directorate.process': [
+        'approval.directorate.view',
+    ],
+
+    'monitoring.devices.revoke': [
+        'monitoring.devices.view',
+    ],
+
     'approval.merchandise.process': [
         'approval.merchandise.view',
     ],
@@ -309,6 +317,96 @@ const hasAllPermissions = (
 /**
  * Memeriksa apakah path merupakan area user.
  */
+/*
+|--------------------------------------------------------------------------
+| DELEGATED ADMIN FEATURES
+|--------------------------------------------------------------------------
+|
+| Prefix /admin digunakan untuk lokasi halaman.
+| Prefix tersebut bukan penentu kewenangan pengguna.
+|
+*/
+
+const DELEGATED_ADMIN_ROUTES = [
+    {
+        pattern: /^\/admin\/director-schedule\/requests\/?$/,
+        permission: 'approval.directorate.view',
+        path: '/admin/director-schedule/requests',
+    },
+    {
+        pattern: /^\/admin\/director-schedule\/activity\/?$/,
+        permission: 'schedule.activity.view',
+        path: '/admin/director-schedule/activity',
+    },
+
+    {
+        pattern: /^\/admin\/orders(?:\/\d+)?\/?$/,
+        permission: 'approval.merchandise.view',
+        path: '/admin/orders',
+    },
+    {
+        pattern: /^\/admin\/humas-services(?:\/\d+)?\/?$/,
+        permission: 'approval.humas.view',
+        path: '/admin/humas-services',
+    },
+    {
+        pattern: /^\/admin\/borrow-requests(?:\/\d+)?\/?$/,
+        permission: 'approval.borrowing.view',
+        path: '/admin/borrow-requests',
+    },
+    {
+        pattern: /^\/admin\/categories\/?$/,
+        permission: 'categories.view',
+        path: '/admin/categories',
+    },
+    {
+        pattern: /^\/admin\/categories\/(?:create|\d+\/edit)\/?$/,
+        permission: 'categories.manage',
+    },
+    {
+        pattern: /^\/admin\/products\/?$/,
+        permission: 'products.view',
+        path: '/admin/products',
+    },
+    {
+        pattern: /^\/admin\/products\/(?:create|\d+\/edit)\/?$/,
+        permission: 'products.manage',
+    },
+    {
+        pattern: /^\/admin\/users\/?$/,
+        permission: [
+            'users.view',
+            'users.manage',
+        ],
+        path: '/admin/users',
+    },
+    {
+        pattern: /^\/admin\/action-history\/?$/,
+        permission: 'monitoring.actions.view',
+        path: '/admin/action-history',
+    },
+];
+
+const canAccessDelegatedAdminPath = (
+    currentUser,
+    pathname
+) => {
+    const matchedRoute =
+        DELEGATED_ADMIN_ROUTES.find(
+            (route) =>
+                route.pattern.test(pathname)
+        );
+
+    if (!matchedRoute) {
+        return false;
+    }
+
+    return hasPermission(
+        currentUser,
+        matchedRoute.permission
+    );
+};
+
 const isUserArea = (
     pathname
 ) => {
@@ -424,6 +522,20 @@ const getDefaultPath = (
             )
         ) {
             return '/user/my-requests';
+        }
+
+        const delegatedHome =
+            DELEGATED_ADMIN_ROUTES.find(
+                (route) =>
+                    route.path &&
+                    hasPermission(
+                        currentUser,
+                        route.permission
+                    )
+            );
+
+        if (delegatedHome) {
+            return delegatedHome.path;
         }
 
         return '/user/unauthorized';
@@ -624,18 +736,21 @@ export default function ProtectedRoute({
     |--------------------------------------------------------------------------
     */
 
-    if (
-        role ===
-            USER_ROLE &&
-        isAdminArea(
+    const delegatedAdminAccess =
+        role === USER_ROLE &&
+        canAccessDelegatedAdminPath(
+            currentUser,
             location.pathname
-        )
+        );
+
+    if (
+        role === USER_ROLE &&
+        isAdminArea(location.pathname) &&
+        !delegatedAdminAccess
     ) {
         return (
             <Navigate
-                to={getDefaultPath(
-                    currentUser
-                )}
+                to="/user/unauthorized"
                 replace
             />
         );
@@ -682,6 +797,12 @@ export default function ProtectedRoute({
             0 &&
         !normalizedAllowedRoles.includes(
             role
+        ) &&
+        !(
+            delegatedAdminAccess &&
+            normalizedAllowedRoles.includes('admin') &&
+            normalizedAllowedRoles.includes('admin_humas') &&
+            normalizedAllowedRoles.includes('admin_sekpim')
         )
     ) {
         return (

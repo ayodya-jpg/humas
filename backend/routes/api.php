@@ -88,7 +88,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/admin/action-history', [
         \App\Http\Controllers\Api\SystemMonitoringController::class,
         'actionHistory',
-    ]);
+    ])->middleware('permission:monitoring.actions.view');
 
     Route::get('/monitoring/request-history/{service}/{id}', [
         \App\Http\Controllers\Api\SystemMonitoringController::class,
@@ -783,3 +783,12 @@ Route::get('/admin/me', [
             ->middleware('permission:users.manage');
     });
 });
+
+
+/*
+|--------------------------------------------------------------------------
+| Device Sessions
+|--------------------------------------------------------------------------
+*/
+
+require __DIR__ . '/device-sessions.php';
