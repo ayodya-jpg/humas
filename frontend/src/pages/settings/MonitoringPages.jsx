@@ -6,7 +6,16 @@ import {
 
 import { useLocation } from 'react-router-dom';
 
-import api from '../../api/axios';
+import api, {
+    getApiBaseUrl,
+} from '../../api/axios';
+
+import {
+    startIdleSession,
+} from '../../utils/idleSession';
+import {
+    syncAccessSnapshot,
+} from '../../utils/accessSession';
 
 const SERVICES = {
     devices: 'Perangkat Online',
@@ -173,6 +182,8 @@ export function MonitoringHeartbeat() {
 
         let busy = false;
 
+        let idleSession = null;
+
         let disposed = false;
 
         const controller = new AbortController();
@@ -193,17 +204,46 @@ export function MonitoringHeartbeat() {
                 return;
             }
 
+            const activity = idleSession?.prepare();
+
+            if (!activity) {
+                return;
+            }
+
             busy = true;
 
             try {
 
-                await api.post(
+                const requestToken =
+                    localStorage.getItem('admin_token');
+
+                const response = await api.post(
                     '/monitoring/heartbeat',
-                    {},
+                    activity.payload,
                     {
                         signal: controller.signal,
                     }
                 );
+
+                idleSession.acknowledge(activity);
+
+                if (disposed) {
+                    return;
+                }
+
+                const changed = syncAccessSnapshot(
+                    localStorage,
+                    requestToken,
+                    response?.data?.access
+                );
+
+                if (changed) {
+
+                    window.dispatchEvent(
+                        new Event('humas:profile:updated')
+                    );
+
+                }
 
             } catch (error) {
 
@@ -229,6 +269,11 @@ export function MonitoringHeartbeat() {
             }
         };
 
+        idleSession = startIdleSession({
+            apiBaseUrl: getApiBaseUrl(),
+            onActivity: heartbeat,
+        });
+
         heartbeat();
 
         const timer = window.setInterval(
@@ -249,6 +294,8 @@ export function MonitoringHeartbeat() {
         return () => {
 
             disposed = true;
+
+            idleSession?.stop();
 
             controller.abort();
 

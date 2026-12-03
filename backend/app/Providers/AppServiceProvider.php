@@ -38,6 +38,24 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        /*
+         * HUMAS idle session protection.
+         *
+         * Seluruh token Sanctum harus memiliki
+         * batas kedaluwarsa yang valid.
+         */
+
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            static function ($token, bool $isValid): bool {
+
+                return
+                    $isValid &&
+                    $token->expires_at !== null &&
+                    $token->expires_at->isFuture();
+
+            }
+        );
+
         \App\Models\Order::observe(
             \App\Observers\ServiceActionObserver::class
         );

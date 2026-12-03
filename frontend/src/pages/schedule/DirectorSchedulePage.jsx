@@ -1,3 +1,5 @@
+import { hasPermission as areaHasPermission, getStoredUser as getAreaUser } from '../../components/ProtectedRoute';
+import { useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
@@ -9,6 +11,10 @@ import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/monarch/theme.css';
 import '@fullcalendar/react/themes/monarch/palettes/red.css';
 import api from '../../api/axios';
+import {
+    getStoredUser,
+    hasPermission,
+} from '../../components/ProtectedRoute';
 import {
     closeAlert, showConfirmAlert, showErrorAlert,
     showLoadingAlert, showSuccessAlert, showWarningAlert,
@@ -92,9 +98,7 @@ const STATUSES = {
     rejected: 'Ditolak',
 };
 
-const ADMIN_ROLES = [
-    'admin', 'admin_humas', 'admin_sekpim', 'superadmin',
-];
+
 
 const AUDIT_FIELDS = {
     directorate: 'Agenda Untuk',
@@ -390,17 +394,30 @@ export default function DirectorSchedulePage() {
 
     const [canManage, setCanManage] = useState(false);
 
-    const [isAdmin] = useState(() => {
-        try {
-            const user = JSON.parse(
-                localStorage.getItem('admin_user') || '{}'
-            );
+    const currentUser = getStoredUser();
 
-            return ADMIN_ROLES.includes(user.role);
-        } catch {
-            return false;
-        }
-    });
+    const location = useLocation();
+
+    const areaAdmin =
+        location.pathname.startsWith('/admin');
+
+    const areaUser = getAreaUser();
+
+    const canViewIntegrated =
+        areaAdmin &&
+        areaHasPermission(
+            areaUser,
+            'schedule.integrated.view'
+        );
+
+    const isAdmin = canViewIntegrated;
+
+    const canViewHistory =
+        hasPermission(currentUser, 'schedule.manage') ||
+        (
+            hasPermission(currentUser, 'schedule.details.view') &&
+            hasPermission(currentUser, 'schedule.activity.view')
+        );
 
     const [sourceFilter, setSourceFilter] = useState('all');
     const [ownerFilter, setOwnerFilter] = useState('semua');
@@ -476,7 +493,7 @@ export default function DirectorSchedulePage() {
 
                 setOfficialError('');
 
-                const endpoint = isAdmin
+                const endpoint = areaAdmin
                     ? '/event-schedules'
                     : '/event-schedules/public';
 
@@ -493,8 +510,9 @@ export default function DirectorSchedulePage() {
                 setOfficialEvents(rows);
 
                 setCanManage(
-                    isAdmin &&
-                    Boolean(data?.can_manage)
+                    areaAdmin &&
+                    data?.can_manage === true &&
+                    areaHasPermission(areaUser, 'schedule.manage')
                 );
             } catch (error) {
                 console.error(
@@ -504,13 +522,14 @@ export default function DirectorSchedulePage() {
 
                 setOfficialError(getError(error));
                 setOfficialEvents([]);
+                setCanManage(false);
             } finally {
                 if (showLoader) {
                     setLoading(false);
                 }
             }
         },
-        [isAdmin]
+        []
     );
 
 
@@ -533,7 +552,7 @@ export default function DirectorSchedulePage() {
             setSyncing(true);
             setIntegratedError('');
 
-            const endpoint = isAdmin
+            const endpoint = canViewIntegrated
                 ? '/integrated-calendar/events'
                 : '/integrated-calendar/user-events';
 
@@ -565,7 +584,7 @@ export default function DirectorSchedulePage() {
         } finally {
             setSyncing(false);
         }
-    }, [isAdmin, calendarRange]);
+    }, [canViewIntegrated, calendarRange]);
 
 
     useEffect(() => {
@@ -710,7 +729,7 @@ export default function DirectorSchedulePage() {
                     .includes(keyword);
         });
     }, [
-        isAdmin,
+        canViewIntegrated,
         integratedEvents,
         sourceFilter,
         ownerFilter,
@@ -1075,6 +1094,10 @@ export default function DirectorSchedulePage() {
     */
 
     const openCreate = (day = '') => {
+
+        if (!canManage) {
+            return;
+        }
         setSelectedDay(null);
         setSelectedIntegrated(null);
         setSelectedOfficial(null);
@@ -1135,6 +1158,10 @@ export default function DirectorSchedulePage() {
         setDetailMode(true);
         setHistories([]);
         setModalOpen(true);
+
+        if (!areaAdmin) {
+            return;
+        }
 
         try {
             setDetailLoading(true);
@@ -1423,24 +1450,97 @@ export default function DirectorSchedulePage() {
     const selectedConfig =
         sourceConfig(selectedSource);
 
-    const detailUrl =
-        selectedProps.source_id
-            ? (
-                selectedSource === 'humas'
-                    ? `/admin/humas-services/${selectedProps.source_id}`
+    const detailUrl = (() => {
 
-                    : selectedSource === 'merchandise'
-                        ? `/admin/orders/${selectedProps.source_id}`
+        if (!areaAdmin) {
+            const id = selectedProps.source_id;
 
-                        : [
-                            'borrowing',
-                            'asset_request',
-                        ].includes(selectedSource)
-                            ? `/admin/borrow-requests/${selectedProps.source_id}`
+            const types = {
+                humas: 'humas',
+                merchandise: 'merchandise',
+                borrowing: 'borrowing',
+                asset_request: 'borrowing',
+            };
 
-                            : null
+            const type = types[selectedSource];
+
+            if (
+                id &&
+                type &&
+                selectedProps.owned_by_me === true &&
+                !selectedProps.availability_only &&
+                areaHasPermission(areaUser, 'request.history.view')
+            ) {
+                return `/user/my-requests/${type}/${id}/detail`;
+            }
+
+            return null;
+        }
+
+        const id = selectedProps.source_id;
+
+        if (!id || selectedProps.availability_only) {
+            return null;
+        }
+
+        const routeMap = {
+            humas: {
+                permission: 'approval.humas.view',
+                adminPath: `/admin/humas-services/${id}`,
+                requestType: 'humas',
+            },
+
+            merchandise: {
+                permission: 'approval.merchandise.view',
+                adminPath: `/admin/orders/${id}`,
+                requestType: 'merchandise',
+            },
+
+            borrowing: {
+                permission: 'approval.borrowing.view',
+                adminPath: `/admin/borrow-requests/${id}`,
+                requestType: 'borrowing',
+            },
+
+            asset_request: {
+                permission: 'approval.borrowing.view',
+                adminPath: `/admin/borrow-requests/${id}`,
+                requestType: 'borrowing',
+            },
+        };
+
+        const route = routeMap[selectedSource];
+
+        if (!route) {
+            return null;
+        }
+
+        if (hasPermission(
+            currentUser,
+            route.permission
+        )) {
+            return route.adminPath;
+        }
+
+        if (
+            selectedProps.owned_by_me === true &&
+            hasPermission(
+                currentUser,
+                'request.history.view'
             )
-            : null;
+        ) {
+            const basePath =
+                currentUser?.role === 'user'
+                    ? '/user'
+                    : '/admin';
+
+            return `${basePath}/my-requests/${route.requestType}/${id}/detail`;
+        }
+
+        return null;
+
+    })();
+
 
     /*
     |--------------------------------------------------------------------------
@@ -2418,7 +2518,7 @@ export default function DirectorSchedulePage() {
                                                 </div>
                                             ))}
 
-                                            {canManage && (
+                                            {canViewHistory && (
                                                 <div className="col-12">
                                                     <h6 className="fw-bold mt-3">
                                                         Riwayat Perubahan

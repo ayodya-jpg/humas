@@ -1,3 +1,5 @@
+import { getAreaHome } from './components/ProtectedRoute';
+import { useLocation } from 'react-router-dom';
 import {
     Navigate,
     Route,
@@ -65,6 +67,10 @@ import DeviceSessionsPage from './pages/settings/DeviceSessionsPage';
 
 const USER_ROLES = [
     'user',
+    'admin',
+    'admin_humas',
+    'admin_sekpim',
+    'superadmin',
 ];
 
 const ADMIN_ROLES = [
@@ -84,6 +90,7 @@ const SUPERADMIN_ROLES = [
 ];
 
 function RoleRedirect() {
+    const location = useLocation();
     const token = localStorage.getItem('admin_token');
     const currentUser = getStoredUser();
 
@@ -91,14 +98,32 @@ function RoleRedirect() {
         return <Navigate to="/login" replace />;
     }
 
+    const path = location.pathname;
+
+    const target = path === '/user' || path === '/user/'
+        ? getAreaHome(currentUser, 'user')
+        : path === '/admin' || path === '/admin/'
+            ? getAreaHome(currentUser, 'admin')
+            : getDefaultPath(currentUser);
+
+    return <Navigate to={target} replace />;
+}
+
+function LegacyUserAreaRedirect() {
+    const location = useLocation();
+
+    const path = location.pathname.replace(
+        /^\/admin(?=\/|$)/,
+        '/user'
+    );
+
     return (
         <Navigate
-            to={getDefaultPath(currentUser)}
+            to={`${path}${location.search}${location.hash}`}
             replace
         />
     );
 }
-
 function App() {
     return (
         <>
@@ -298,7 +323,14 @@ function App() {
                     <Route
                         path="director-schedule"
                         element={
-                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission={[
+                                    'schedule.details.view',
+                                    'schedule.manage',
+                                    'schedule.integrated.view',
+                                ]}
+                            >
                                 <DirectorSchedulePage />
                             </ProtectedRoute>
                         }
@@ -309,7 +341,10 @@ function App() {
                     <Route
                         path="integrated-calendar"
                         element={
-                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="schedule.integrated.view"
+                            >
                                 <IntegratedCalendarPage />
                             </ProtectedRoute>
                         }
@@ -333,11 +368,7 @@ function App() {
 
                     <Route
                         path="request/directorate-schedule"
-                        element={
-                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
-                                <DirectorateScheduleRequestPage />
-                            </ProtectedRoute>
-                        }
+                        element={<LegacyUserAreaRedirect />}
                     />
 
                     {/* Approval Jadwal Direktorat */}
@@ -363,68 +394,33 @@ function App() {
 
                     <Route
                         path="request/merchandise"
-                        element={
-                            <ProtectedRoute
-                                allowedRoles={ADMIN_ROLES}
-                                requiredPermission="request.merchandise.create"
-                            >
-                                <MerchandiseRequestPage />
-                            </ProtectedRoute>
-                        }
+                        element={<LegacyUserAreaRedirect />}
                     />
 
                     {/* Pengajuan HUMAS */}
 
                     <Route
                         path="request/humas-service"
-                        element={
-                            <ProtectedRoute
-                                allowedRoles={ADMIN_ROLES}
-                                requiredPermission="request.humas.create"
-                            >
-                                <HumasServiceRequestPage />
-                            </ProtectedRoute>
-                        }
+                        element={<LegacyUserAreaRedirect />}
                     />
 
                     {/* Pengajuan SEKPiM */}
 
                     <Route
                         path="request/sekpim-borrowing"
-                        element={
-                            <ProtectedRoute
-                                allowedRoles={ADMIN_ROLES}
-                                requiredPermission="request.borrowing.create"
-                            >
-                                <SekpimBorrowingRequestPage />
-                            </ProtectedRoute>
-                        }
+                        element={<LegacyUserAreaRedirect />}
                     />
 
                     {/* Riwayat Pengajuan Pribadi */}
 
                     <Route
                         path="my-requests"
-                        element={
-                            <ProtectedRoute
-                                allowedRoles={ADMIN_ROLES}
-                                requiredPermission="request.history.view"
-                            >
-                                <MyRequestsPage />
-                            </ProtectedRoute>
-                        }
+                        element={<LegacyUserAreaRedirect />}
                     />
 
                     <Route
                         path="my-requests/:type/:id/detail"
-                        element={
-                            <ProtectedRoute
-                                allowedRoles={ADMIN_ROLES}
-                                requiredPermission="request.history.view"
-                            >
-                                <MyRequestDetailPage />
-                            </ProtectedRoute>
-                        }
+                        element={<LegacyUserAreaRedirect />}
                     />
 
                     {/* Approval Merchandise */}
@@ -510,7 +506,10 @@ function App() {
                     <Route
                         path="online-devices"
                         element={
-                            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="monitoring.devices.view"
+                            >
                                 <DeviceSessionsPage />
                             </ProtectedRoute>
                         }

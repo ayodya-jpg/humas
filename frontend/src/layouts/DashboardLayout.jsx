@@ -10,8 +10,13 @@ import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Topbar from '../components/Topbar';
 import Breadcrumbs from '../components/Breadcrumbs';
+import {
+    useAccessVersion,
+} from '../components/ProtectedRoute';
 
 export default function DashboardLayout() {
+
+    const accessVersion = useAccessVersion();
     const [sidebarOpen, setSidebarOpen] =
         useState(false);
 
@@ -19,6 +24,7 @@ export default function DashboardLayout() {
         <div className="dashboard-shell">
 
             <Sidebar
+                key={`sidebar:${accessVersion}`}
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
                 isSidebarOpen={sidebarOpen}
@@ -28,6 +34,7 @@ export default function DashboardLayout() {
             <div className="dashboard-main">
 
                 <Topbar
+                    key={`topbar:${accessVersion}`}
                     sidebarOpen={sidebarOpen}
                     setSidebarOpen={setSidebarOpen}
                     isSidebarOpen={sidebarOpen}
@@ -40,9 +47,9 @@ export default function DashboardLayout() {
 
                     <MonitoringHeartbeat />
 
-                    <Outlet />
+                    <Outlet key={`page:${accessVersion}`} />
 
-                    <RouteRequestActionHistory />
+                    <RouteRequestActionHistory key={`history:${accessVersion}`} />
 
                 </main>
 

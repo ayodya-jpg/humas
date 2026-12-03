@@ -29,127 +29,87 @@ class PermissionMiddleware
         Closure $next,
         string ...$permissions
     ): Response {
-        $user =
-            $request->user();
+
+        $user = $request->user();
 
         /*
-        |--------------------------------------------------------------------------
-        | User belum terautentikasi
-        |--------------------------------------------------------------------------
-        */
+         * Authentication.
+         */
 
-        if (!$user) {
-            return $this
-                ->unauthenticatedResponse();
+        if (!$user instanceof User) {
+
+            return $this->unauthenticatedResponse();
+
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | Superadmin mempunyai seluruh akses
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-            method_exists(
-                $user,
-                'isSuperadmin'
-            ) &&
-            $user->isSuperadmin()
-        ) {
-            return $next(
-                $request
-            );
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Normalisasi permission dari parameter middleware
-        |--------------------------------------------------------------------------
-        */
+         * Permission configuration.
+         *
+         * Konfigurasi diperiksa sebelum bypass
+         * Superadmin agar kesalahan route tidak
+         * tersembunyi.
+         */
 
         $requiredPermissions =
             $this->normalizePermissions(
                 $permissions
             );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Tidak ada permission yang dikonfigurasi
-        |--------------------------------------------------------------------------
-        */
+        if (empty($requiredPermissions)) {
 
-        if (
-            empty(
-                $requiredPermissions
-            )
-        ) {
-            return $this
-                ->configurationErrorResponse(
-                    'Permission route belum dikonfigurasi.'
-                );
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Validasi nama permission
-        |--------------------------------------------------------------------------
-        |
-        | Mencegah typo pada routes/api.php seperti:
-        |
-        | permission:product.view
-        |
-        | Padahal permission yang benar:
-        |
-        | permission:products.view
-        |
-        */
-
-        $invalidPermissions =
-            array_values(
-                array_diff(
-                    $requiredPermissions,
-                    User::AVAILABLE_PERMISSIONS
-                )
+            return $this->configurationErrorResponse(
+                'Permission route belum dikonfigurasi.'
             );
 
-        if (
-            !empty(
-                $invalidPermissions
+        }
+
+        $invalidPermissions = array_values(
+            array_diff(
+                $requiredPermissions,
+                User::AVAILABLE_PERMISSIONS
             )
-        ) {
-            return $this
-                ->configurationErrorResponse(
-                    'Terdapat permission route yang tidak terdaftar.',
-                    $invalidPermissions
-                );
+        );
+
+        if (!empty($invalidPermissions)) {
+
+            return $this->configurationErrorResponse(
+                'Terdapat permission route yang tidak terdaftar.',
+                $invalidPermissions
+            );
+
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | Periksa permission user
-        |--------------------------------------------------------------------------
-        |
-        | Logika OR:
-        | user cukup mempunyai salah satu permission.
-        |
-        */
+         * Superadmin memiliki seluruh
+         * permission yang terdaftar.
+         */
 
-        if (
-            !$this->userHasAnyPermission(
-                $user,
-                $requiredPermissions
-            )
-        ) {
-            return $this
-                ->forbiddenResponse(
-                    $user,
-                    $requiredPermissions
-                );
+        if ($user->isSuperadmin()) {
+
+            return $next($request);
+
         }
 
-        return $next(
-            $request
-        );
+        /*
+         * Gunakan permission efektif
+         * dari model User.
+         *
+         * Beberapa permission menggunakan OR.
+         */
+
+        if (!$user->hasAnyPermission(
+            $requiredPermissions
+        )) {
+
+            return $this->forbiddenResponse(
+                $user,
+                $requiredPermissions
+            );
+
+        }
+
+        return $next($request);
+
     }
 
     /**

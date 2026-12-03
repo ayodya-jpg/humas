@@ -122,15 +122,13 @@ class IntegratedCalendarController extends Controller
     public function index(Request $request)
     {
         abort_unless(
-            $request->user() &&
-            in_array(
-                $request->user()->role,
-                self::ADMIN_ROLES,
-                true
+            $request->user()?->hasPermission(
+                'schedule.integrated.view'
             ),
             403,
-            'Kalender terintegrasi hanya dapat diakses admin.'
+            'Anda tidak memiliki izin melihat detail kalender terintegrasi.'
         );
+
 
         $validated = $request->validate([
             'start' => ['nullable', 'date'],

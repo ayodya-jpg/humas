@@ -95,7 +95,11 @@ class AuthController extends Controller
         );
 
         $token = $user
-            ->createToken($tokenName)
+            ->createToken(
+                $tokenName,
+                ['*'],
+                now()->addMinutes(5)
+            )
             ->plainTextToken;
 
         /*

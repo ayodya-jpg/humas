@@ -51,6 +51,21 @@ const ROLE_OPTIONS = [
 ];
 
 const PERMISSION_LABELS = {
+    'schedule.details.view': {
+        label: 'Lihat Detail Jadwal Internal',
+        icon: 'bi-calendar-event',
+    },
+
+    'schedule.manage': {
+        label: 'Kelola Kalender Jadwal',
+        icon: 'bi-calendar-plus',
+    },
+
+    'schedule.integrated.view': {
+        label: 'Lihat Kalender Terintegrasi',
+        icon: 'bi-calendar-week',
+    },
+
     'users.create': {
         label: 'Tambah User',
         icon: 'bi-person-plus',
@@ -247,6 +262,18 @@ const PERMISSION_LABELS = {
 };
 
 const PERMISSION_GROUPS = [
+    {
+        label: 'Kalender Jadwal',
+
+        icon: 'bi-calendar3',
+
+        permissions: [
+            'schedule.details.view',
+            'schedule.manage',
+            'schedule.integrated.view',
+        ],
+    },
+
     {
         label: 'Delegasi Manajemen User',
         icon: 'bi-person-gear',

@@ -1,3 +1,4 @@
+import { getAreaHome } from './ProtectedRoute';
 import {
     useCallback,
     useEffect,
@@ -104,7 +105,9 @@ const createMenuGroups = (
                 badgeKey: null,
             },
             {
-                label: 'Kalender Jadwal',
+                label: basePath === '/admin'
+                    ? 'Kelola Kalender Jadwal'
+                    : 'Kalender Jadwal',
                 icon: 'bi-calendar3',
                 path: `${basePath}/director-schedule`,
                 permission: null,
@@ -371,14 +374,16 @@ export default function Sidebar({
 
     const role = currentUser?.role || 'user';
 
-    const isUserRole = role === 'user';
+    const isUserRole =
+        !location.pathname.startsWith('/admin');
 
     const basePath = isUserRole
         ? '/user'
         : '/admin';
 
-    const defaultPath = getDefaultPath(
-        currentUser
+    const defaultPath = getAreaHome(
+        currentUser,
+        isUserRole ? 'user' : 'admin'
     );
 
 
@@ -538,6 +543,11 @@ export default function Sidebar({
     */
 
     const fetchBadgeData = useCallback(async () => {
+
+        if (isUserRole) {
+            setBadges(EMPTY_BADGES);
+            return;
+        }
         const token = localStorage.getItem(
             'admin_token'
         );
@@ -682,6 +692,7 @@ export default function Sidebar({
             setBadges(EMPTY_BADGES);
         }
     }, [
+        isUserRole,
         canViewMerchandiseApproval,
         canViewHumasApproval,
         canViewBorrowingApproval,
@@ -731,15 +742,43 @@ export default function Sidebar({
         () =>
             menuGroups
 
+                .filter(group =>
+                    isUserRole
+                        ? !group.adminOnly
+                        : group.title !== 'Pengajuan Saya'
+                )
+
                 .map((group) => ({
                     ...group,
 
                     items: group.items.filter(
-                        (item) =>
-                            isItemAllowed(
+                        (item) => {
+                            if (
+                                isUserRole &&
+                                item.path.startsWith('/admin')
+                            ) {
+                                return false;
+                            }
+
+                            if (
+                                !isUserRole &&
+                                item.path === '/admin/director-schedule'
+                            ) {
+                                return hasPermission(
+                                    currentUser,
+                                    [
+                                        'schedule.details.view',
+                                        'schedule.manage',
+                                        'schedule.integrated.view',
+                                    ]
+                                );
+                            }
+
+                            return isItemAllowed(
                                 item,
                                 currentUser
-                            )
+                            );
+                        }
                     ),
                 }))
                 .filter(
@@ -1034,10 +1073,8 @@ export default function Sidebar({
         {canViewUsers && renderSettingsLink(
             '/admin/users',
             'Daftar User & Hak Akses',
-            (
-                pathname === '/admin/users' &&
-                currentUserTab === 'users'
-            ) ||
+            pathname === '/admin/users' &&
+            currentUserTab === 'users' ||
             pathname.startsWith('/admin/users/')
         )}
 
@@ -1058,63 +1095,52 @@ export default function Sidebar({
         {canViewRecovery && renderSettingsLink(
             '/admin/users?tab=recovery',
             'Persetujuan Pemulihan',
-            (
-                pathname === '/admin/users' &&
-                currentUserTab === 'recovery'
-            ) ||
-            pathname === '/admin/recovery-requests'
-        )}
-
-        {renderSettingsLink(
-            `${basePath}/account-security`,
-            'Profil & Keamanan Saya',
-            pathname === `${basePath}/account-security`
+            pathname === '/admin/users' &&
+            currentUserTab === 'recovery'
         )}
     </>
 ) : (
-                                                                <>
-                                                                    {renderSettingsLink(
-                                                                        `${basePath}/online-devices`,
-                                                                        'Perangkat Online',
-                                                                        pathname === `${basePath}/online-devices`
-                                                                    )}
+    <>
+        {(
+            isUserRole ||
+            hasPermission(currentUser, 'monitoring.devices.view')
+        ) && renderSettingsLink(
+            `${basePath}/online-devices`,
+            'Perangkat Online',
+            pathname === `${basePath}/online-devices`
+        )}
 
-                                                                    {(
-                                                                            role === 'superadmin' ||
-                                                                            hasPermission(currentUser, 'monitoring.actions.view')
-                                                                        ) &&
-                                                                        renderSettingsLink(
-                                                                            '/admin/action-history',
-                                                                            'Riwayat Tindakan',
-                                                                            pathname === '/admin/action-history'
-                                                                        )
-                                                                    }
+        {!isUserRole &&
+        hasPermission(currentUser, 'monitoring.actions.view') &&
+        renderSettingsLink(
+            '/admin/action-history',
+            'Riwayat Tindakan',
+            pathname === '/admin/action-history'
+        )}
 
-                                                                    {hasPermission(
-    currentUser,
-    'settings.services.view'
-) && renderSettingsLink(
-    '/admin/humas-settings',
-    'Pengaturan Layanan',
-    pathname === '/admin/humas-settings'
+        {!isUserRole &&
+        hasPermission(currentUser, 'settings.services.view') &&
+        renderSettingsLink(
+            '/admin/humas-settings',
+            'Pengaturan Layanan',
+            pathname === '/admin/humas-settings'
+        )}
+
+        {!isUserRole &&
+        hasPermission(currentUser, 'settings.contacts.view') &&
+        renderSettingsLink(
+            '/admin/service-contacts',
+            'Kontak & PIC Layanan',
+            pathname === '/admin/service-contacts'
+        )}
+
+        {isUserRole && renderSettingsLink(
+            '/user/account-security',
+            'Profil & Keamanan',
+            pathname === '/user/account-security'
+        )}
+    </>
 )}
-
-{hasPermission(
-    currentUser,
-    'settings.contacts.view'
-) && renderSettingsLink(
-    '/admin/service-contacts',
-    'Kontak & PIC Layanan',
-    pathname === '/admin/service-contacts'
-)}
-
-{isUserRole && renderSettingsLink(
-    '/user/account-security',
-    'Profil & Keamanan',
-    pathname === '/user/account-security'
-)}
-                                                                </>
-                                                            )}
 
                                                         </div>
                                                     )}

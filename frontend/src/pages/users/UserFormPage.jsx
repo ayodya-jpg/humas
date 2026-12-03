@@ -73,6 +73,48 @@ const ROLE_CONFIG = {
 
 const PERMISSION_GROUPS = [
     {
+        key: 'calendar-management',
+
+        label: 'Kalender Jadwal',
+
+        description:
+            'Hak akses agenda internal dan kalender seluruh layanan.',
+
+        icon: 'bi-calendar3',
+
+        permissions: [
+
+            {
+                value: 'schedule.details.view',
+
+                label: 'Lihat Detail Jadwal Internal',
+
+                description:
+                    'Dapat melihat agenda internal Direktorat, PIC dan unit terkait.',
+            },
+
+            {
+                value: 'schedule.manage',
+
+                label: 'Kelola Kalender Jadwal',
+
+                description:
+                    'Dapat menambah, mengedit dan menghapus agenda Direktorat.',
+            },
+
+            {
+                value: 'schedule.integrated.view',
+
+                label: 'Lihat Kalender Terintegrasi',
+
+                description:
+                    'Dapat melihat detail jadwal dan pengajuan seluruh layanan sesuai cakupan kalender.',
+            },
+
+        ],
+    },
+
+    {
         key: 'delegated-user-management',
         label: 'Delegasi Manajemen User',
         description:
@@ -634,6 +676,14 @@ const LOCAL_DEFAULT_PERMISSIONS = {
 };
 
 const LOCAL_IMPLIED_PERMISSIONS = {
+    'schedule.manage': [
+        'schedule.details.view',
+    ],
+
+    'schedule.integrated.view': [
+        'schedule.details.view',
+    ],
+
     'users.create': [
         'users.view',
     ],

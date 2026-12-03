@@ -156,11 +156,7 @@ class UserCalendarAvailabilityController extends Controller
             'Silakan login terlebih dahulu.'
         );
 
-        abort_unless(
-            $user->role === 'user',
-            403,
-            'Endpoint ini hanya untuk kalender pemohon.'
-        );
+
 
         $validated = $request->validate([
             'start' => [

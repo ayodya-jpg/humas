@@ -866,7 +866,6 @@ class UserController extends Controller
                     if (
                         (
                             $roleChanged ||
-                            $permissionsChanged ||
                             $passwordChanged ||
                             $identityChanged
                         ) &&
@@ -1187,7 +1186,8 @@ class UserController extends Controller
                         'permissions' => $permissions,
                     ]);
 
-                    $target->tokens()->delete();
+                    // Permission disinkronkan melalui heartbeat.
+                    // Token perangkat tetap aktif.
 
                     SystemActionLog::record(
                         actor: $actor,

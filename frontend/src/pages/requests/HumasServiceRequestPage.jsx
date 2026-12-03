@@ -441,10 +441,7 @@ export default function HumasServiceRequestPage() {
         storedUser?.role ===
         'user';
 
-    const basePath =
-        isUserRole
-            ? '/user'
-            : '/admin';
+    const basePath = '/user';
 
     const [
         form,
