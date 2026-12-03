@@ -195,6 +195,13 @@ return Application::configure(
                 ]
             );
 
+            $middleware->appendToGroup(
+                'api',
+                [
+                    \App\Http\Middleware\RecordAdministrativeAction::class,
+                ]
+            );
+
             $middleware->alias([
                 'role' => RoleMiddleware::class,
 

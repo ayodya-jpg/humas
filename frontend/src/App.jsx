@@ -34,6 +34,13 @@ import BorrowingApprovalDetailPage from './pages/borrowing/BorrowingApprovalDeta
 import HumasServiceApprovalPage from './pages/humas/HumasServiceApprovalPage';
 import HumasServiceApprovalDetailPage from './pages/humas/HumasServiceApprovalDetailPage';
 import HumasSettingsPage from './pages/humas/HumasSettingsPage';
+
+import {
+    OnlineDevicesPage,
+    ActionHistoryPage,
+} from './pages/settings/MonitoringPages';
+
+
 import ServiceContactsPage from './pages/settings/ServiceContactsPage';
 
 import MerchandiseRequestPage from './pages/requests/MerchandiseRequestPage';
@@ -54,6 +61,8 @@ import IntegratedCalendarPage from './pages/schedule/IntegratedCalendarPage';
 
 import UnauthorizedPage from './pages/errors/UnauthorizedPage';
 import NotFoundPage from './pages/errors/NotFoundPage';
+
+import DeviceSessionsPage from './pages/settings/DeviceSessionsPage';
 
 const USER_ROLES = [
     'user',
@@ -469,6 +478,26 @@ function App() {
                         element={
                             <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
                                 <ServiceContactsPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    
+
+                    <Route
+                        path="online-devices"
+                        element={
+                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                                <OnlineDevicesPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="action-history"
+                        element={
+                            <ProtectedRoute allowedRoles={SUPERADMIN_ROLES}>
+                                <ActionHistoryPage />
                             </ProtectedRoute>
                         }
                     />

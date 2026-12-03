@@ -13,6 +13,9 @@ import {
 
 import api from '../../api/axios';
 
+import BorrowRequestAddItems
+    from '../../components/BorrowRequestAddItems';
+
 import {
     closeAlert,
     showConfirmAlert,
@@ -2137,6 +2140,15 @@ export default function BorrowingApprovalDetailPage() {
                                     item
                                 </span>
                             </div>
+
+                            <BorrowRequestAddItems
+                                key={borrowRequest.id}
+                                record={borrowRequest}
+                                canProcess={canProcess}
+                                processing={processing}
+                                setProcessing={setProcessing}
+                                onChanged={fetchBorrowRequest}
+                            />
 
                             {requestItems.length ===
                             0 ? (

@@ -279,6 +279,133 @@ const buildStockNotifications = (products) =>
             };
         });
 
+/*
+|--------------------------------------------------------------------------
+| KETERANGAN NOTIFIKASI
+|--------------------------------------------------------------------------
+*/
+
+function getNotificationLabel(item) {
+
+    const id = String(item?.id || '');
+
+    const priority = Number(
+        item?.reminderPriority || 0
+    );
+
+    // Pengajuan menunggu approval.
+
+    if (
+        /^(order|humas|borrowing|schedule)-pending-/.test(id)
+    ) {
+
+        return {
+            text: 'Perlu persetujuan',
+            color: 'danger',
+        };
+
+    }
+
+    // Reminder seluruh layanan.
+
+    if (id.startsWith('service-reminder-')) {
+
+        // Pengembalian barang terlambat.
+
+        if (
+            id.startsWith(
+                'service-reminder-borrowing_return-'
+            ) &&
+            priority >= 600
+        ) {
+
+            return {
+                text: 'Perlu tindakan segera',
+                color: 'danger',
+            };
+
+        }
+
+        // Pengambilan melewati tanggal.
+
+        if (priority === 300) {
+
+            return {
+                text: 'Periksa status pengambilan',
+                color: 'danger',
+            };
+
+        }
+
+        // Agenda Direktorat.
+
+        if (
+            id.startsWith(
+                'service-reminder-directorate_event-'
+            )
+        ) {
+
+            return {
+                text: 'Agenda telah disetujui',
+                color: 'success',
+            };
+
+        }
+
+        // Layanan HUMAS.
+
+        if (
+            id.startsWith(
+                'service-reminder-humas_event-'
+            )
+        ) {
+
+            return priority === 200
+
+                ? {
+                    text: 'Menunggu hasil pekerjaan',
+                    color: 'info',
+                }
+
+                : {
+                    text: 'Pengingat kegiatan',
+                    color: 'primary',
+                };
+
+        }
+
+        // Pengembalian H-1 dan H-0.
+
+        if (
+            id.startsWith(
+                'service-reminder-borrowing_return-'
+            )
+        ) {
+
+            return {
+                text: 'Pengingat pengembalian',
+                color: 'warning-emphasis',
+            };
+
+        }
+
+        // Pengambilan Merchandise,
+        // Peminjaman, dan Request Barang.
+
+        return {
+            text: 'Menunggu pengambilan',
+            color: 'warning-emphasis',
+        };
+
+    }
+
+    return {
+        text: 'Perlu tindakan',
+        color: 'danger',
+    };
+
+}
+
 export default function NotificationCenter({ currentUser }) {
     const location = useLocation();
     const containerRef = useRef(null);
@@ -751,8 +878,10 @@ export default function NotificationCenter({ currentUser }) {
                                         </div>
 
                                         {notification.persistent && (
-                                            <div className="small text-danger fw-semibold mt-1">
-                                                Perlu tindakan
+                                            <div
+                                                className={`small fw-semibold mt-1 text-${getNotificationLabel(notification).color}`}
+                                            >
+                                                {getNotificationLabel(notification).text}
                                             </div>
                                         )}
                                     </div>

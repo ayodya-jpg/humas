@@ -71,6 +71,32 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     /*
     |--------------------------------------------------------------------------
+    | SYSTEM MONITORING
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post('/monitoring/heartbeat', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'heartbeat',
+    ]);
+
+    Route::get('/admin/online-devices', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'onlineDevices',
+    ]);
+
+    Route::get('/admin/action-history', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'actionHistory',
+    ]);
+
+    Route::get('/monitoring/request-history/{service}/{id}', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'requestHistory',
+    ])->whereNumber('id');
+
+    /*
+    |--------------------------------------------------------------------------
     | MASTER DATA UNIT / PROGRAM STUDI
     |--------------------------------------------------------------------------
     |
@@ -133,7 +159,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     |--------------------------------------------------------------------------
     */
 
-    Route::get('/admin/me', [
+
+Route::get('/admin/me', [
         AuthController::class,
         'me',
     ]);
@@ -594,6 +621,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware('permission:approval.borrowing.process')
         ->group(function (): void {
+
+            Route::get('/borrow-requests/{id}/item-additions', [
+                BorrowRequestController::class,
+                'requestItemAdditions',
+            ])->whereNumber('id');
+
+            Route::post('/borrow-requests/{id}/item-additions', [
+                BorrowRequestController::class,
+                'addRequestItem',
+            ])->whereNumber('id');
+
+            Route::get('/borrow-requests/{id}/item-additions/{addition}/evidence', [
+                BorrowRequestController::class,
+                'downloadItemAdditionEvidence',
+            ])->whereNumber(['id', 'addition']);
 
             Route::put('/borrow-requests/{id}/approve', [
                 BorrowRequestController::class,

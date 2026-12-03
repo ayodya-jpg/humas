@@ -141,6 +141,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'security_answer_hash',
+        'recovery_code_hash',
     ];
 
     /**

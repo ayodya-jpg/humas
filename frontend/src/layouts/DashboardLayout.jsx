@@ -1,3 +1,8 @@
+import {
+    MonitoringHeartbeat,
+    RouteRequestActionHistory,
+} from '../pages/settings/MonitoringPages';
+
 
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
@@ -33,7 +38,11 @@ export default function DashboardLayout() {
 
                     <Breadcrumbs />
 
+                    <MonitoringHeartbeat />
+
                     <Outlet />
+
+                    <RouteRequestActionHistory />
 
                 </main>
 

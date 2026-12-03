@@ -1,73 +1,55 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
 
-const WIB_FORMATTER = new Intl.DateTimeFormat(
-    'en-GB',
-    {
-        timeZone: 'Asia/Jakarta',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }
-);
+const DAY_MS = 86400000;
+
+const WIB_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+});
 
 /*
 |--------------------------------------------------------------------------
-| TANGGAL DAN FORMAT WIB
+| TANGGAL WIB
 |--------------------------------------------------------------------------
 */
 
 export function getTodayWib(now = new Date()) {
-    const parts = WIB_FORMATTER.formatToParts(now);
-
-    const values = Object.fromEntries(
-        parts.map(({ type, value }) => [type, value])
+    const parts = Object.fromEntries(
+        WIB_FORMATTER.formatToParts(now).map(
+            ({ type, value }) => [type, value]
+        )
     );
 
-    return `${values.year}-${values.month}-${values.day}`;
+    return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function parseCalendarDate(value) {
-    const date = String(value || '').slice(0, 10);
+    const date = String(value ?? '').slice(0, 10);
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return null;
     }
 
-    const timestamp = Date.parse(
-        `${date}T00:00:00Z`
-    );
+    const time = Date.parse(`${date}T00:00:00Z`);
 
-    if (!Number.isFinite(timestamp)) {
-        return null;
-    }
-
-    if (
-        new Date(timestamp)
-            .toISOString()
-            .slice(0, 10) !== date
-    ) {
-        return null;
-    }
-
-    return timestamp;
+    return Number.isFinite(time) &&
+        new Date(time).toISOString().slice(0, 10) === date
+        ? time
+        : null;
 }
 
 export function formatReturnDate(value) {
-    const timestamp = parseCalendarDate(value);
+    const time = parseCalendarDate(value);
 
-    if (timestamp === null) {
-        return '-';
-    }
-
-    return new Date(timestamp).toLocaleDateString(
-        'id-ID',
-        {
+    return time === null
+        ? '-'
+        : new Date(time).toLocaleDateString('id-ID', {
             timeZone: 'UTC',
             day: 'numeric',
             month: 'long',
             year: 'numeric',
-        }
-    );
+        });
 }
 
 export function getDaysRemaining(
@@ -80,71 +62,66 @@ export function getDaysRemaining(
         getTodayWib(now)
     );
 
-    if (target === null || today === null) {
-        return null;
-    }
-
-    return Math.round(
-        (target - today) / DAY_MS
-    );
+    return target === null || today === null
+        ? null
+        : (target - today) / DAY_MS;
 }
 
 /*
 |--------------------------------------------------------------------------
-| KONFIGURASI REMINDER
+| KONFIGURASI SELURUH LAYANAN
 |--------------------------------------------------------------------------
 */
 
-const REMINDER_CONFIG = {
+const CONFIG = {
 
-    merchandise_pickup: {
-        label: 'Pengambilan Merchandise',
-        dateFieldLabel: 'Tanggal Pengambilan',
-        icon: 'bi-gift-fill',
-        overdue: true,
-    },
+    merchandise_pickup: [
+        'Pengambilan Merchandise',
+        'Tanggal Pengambilan',
+        'bi-gift-fill',
+        'pickup',
+    ],
 
-    borrowing_pickup: {
-        label: 'Pengambilan Barang Peminjaman',
-        dateFieldLabel: 'Tanggal Pengambilan',
-        icon: 'bi-box-arrow-up-right',
-        overdue: true,
-    },
+    borrowing_pickup: [
+        'Pengambilan Barang Peminjaman',
+        'Tanggal Pengambilan',
+        'bi-box-arrow-up-right',
+        'pickup',
+    ],
 
-    borrowing_return: {
-        label: 'Pengembalian Barang',
-        dateFieldLabel: 'Batas Pengembalian',
-        icon: 'bi-box-arrow-in-down-left',
-        overdue: true,
-    },
+    borrowing_return: [
+        'Pengembalian Barang',
+        'Batas Pengembalian',
+        'bi-box-arrow-in-down-left',
+        'return',
+    ],
 
-    asset_pickup: {
-        label: 'Pengambilan Kop, Map & Amplop Tel-U',
-        dateFieldLabel: 'Tanggal Pengambilan',
-        icon: 'bi-folder-fill',
-        overdue: true,
-    },
+    asset_pickup: [
+        'Pengambilan Kop, Map & Amplop Tel-U',
+        'Tanggal Pengambilan',
+        'bi-folder-fill',
+        'pickup',
+    ],
 
-    humas_event: {
-        label: 'Kegiatan HUMAS',
-        dateFieldLabel: 'Tanggal Kegiatan',
-        icon: 'bi-camera-reels-fill',
-        overdue: false,
-        followUp: true,
-    },
+    humas_event: [
+        'Kegiatan HUMAS',
+        'Tanggal Kegiatan',
+        'bi-camera-reels-fill',
+        'followup',
+    ],
 
-    directorate_event: {
-        label: 'Agenda Direktorat',
-        dateFieldLabel: 'Tanggal Agenda',
-        icon: 'bi-calendar-event-fill',
-        overdue: false,
-    },
+    directorate_event: [
+        'Agenda Direktorat',
+        'Tanggal Agenda',
+        'bi-calendar-event-fill',
+        'event',
+    ],
 
 };
 
 /*
 |--------------------------------------------------------------------------
-| PERHITUNGAN REMINDER UMUM
+| PERHITUNGAN REMINDER
 |--------------------------------------------------------------------------
 */
 
@@ -154,75 +131,92 @@ export function getReminderInfo(
     now = new Date()
 ) {
 
-    const config = REMINDER_CONFIG[reminderType];
+    const config = CONFIG[reminderType];
 
     if (!config) {
         return null;
     }
+
+    const [
+        name,
+        dateFieldLabel,
+        icon,
+        mode,
+    ] = config;
 
     const daysRemaining = getDaysRemaining(
         date,
         now
     );
 
-    const dueDateLabel = formatReturnDate(date);
-
     const base = {
         reminderType,
         daysRemaining,
-        dueDateLabel,
-        dateFieldLabel: config.dateFieldLabel,
-        icon: config.icon,
+        dueDateLabel: formatReturnDate(date),
+        dateFieldLabel,
+        icon,
+        priority: 0,
+        shouldNotify: false,
+        color: 'secondary',
     };
 
-    if (daysRemaining === null) {
+    const notice = (
+        title,
+        label,
+        priority,
+        color,
+        customIcon = icon
+    ) => ({
+        ...base,
+        title,
+        label,
+        priority,
+        color,
+        icon: customIcon,
+        shouldNotify: true,
+    });
 
+    if (daysRemaining === null) {
         return {
             ...base,
             label: 'Tanggal belum tersedia.',
-            color: 'secondary',
-            priority: 0,
-            shouldNotify: false,
         };
+    }
+
+    /*
+     * H-0
+     * Prioritas 500
+     */
+
+    if (daysRemaining === 0) {
+
+        return notice(
+            `${name} Hari Ini`,
+            'Hari ini (H-0)',
+            500,
+            'warning'
+        );
 
     }
 
     /*
      * H-1
+     * Prioritas 400
      */
 
     if (daysRemaining === 1) {
 
-        return {
-            ...base,
-            title: `${config.label} Besok`,
-            label: 'Besok (H-1)',
-            color: 'warning',
-            priority: 1,
-            shouldNotify: true,
-        };
+        return notice(
+            `${name} Besok`,
+            'Besok (H-1)',
+            400,
+            'warning'
+        );
 
     }
 
     /*
-     * H-0
-     */
-
-    if (daysRemaining === 0) {
-
-        return {
-            ...base,
-            title: `${config.label} Hari Ini`,
-            label: 'Hari ini (H-0)',
-            color: 'warning',
-            priority: 2,
-            shouldNotify: true,
-        };
-
-    }
-
-    /*
-     * MELEWATI TANGGAL
+     * JADWAL SUDAH TERLEWATI
      */
 
     if (daysRemaining < 0) {
@@ -232,94 +226,83 @@ export function getReminderInfo(
         );
 
         /*
-         * Pengembalian barang terlambat.
+         * Pengembalian terlambat:
+         * Prioritas tertinggi, 600.
          */
 
-        if (reminderType === 'borrowing_return') {
+        if (mode === 'return') {
 
-            return {
-                ...base,
-                title: 'Pengembalian Barang Terlambat',
-                label: `Terlambat ${overdueDays} hari`,
-                color: 'danger',
-                icon: 'bi-exclamation-triangle-fill',
-                priority: 4,
-                shouldNotify: true,
-            };
+            return notice(
+                'Pengembalian Barang Terlambat',
+                `Terlambat ${overdueDays} hari`,
+                600,
+                'danger',
+                'bi-exclamation-triangle-fill'
+            );
 
         }
 
         /*
-         * Pengambilan belum diselesaikan.
+         * Pengambilan melewati jadwal:
+         * Prioritas 300.
          */
 
-        if (config.overdue) {
+        if (mode === 'pickup') {
 
-            return {
-                ...base,
-                title: `${config.label} Belum Diselesaikan`,
-                label:
-                    `Jadwal telah lewat ${overdueDays} hari`,
-                color: 'danger',
-                icon: 'bi-exclamation-circle-fill',
-                priority: 3,
-                shouldNotify: true,
-            };
+            return notice(
+                `${name} Belum Diselesaikan`,
+                `Jadwal telah lewat ${overdueDays} hari`,
+                300,
+                'danger',
+                'bi-exclamation-circle-fill'
+            );
 
         }
 
         /*
-         * Tindak lanjut HUMAS.
-         * Bukan penilaian keterlambatan SLA.
+         * Tindak lanjut HUMAS:
+         * Prioritas 200.
          */
 
-        if (config.followUp) {
+        if (mode === 'followup') {
 
-            return {
-                ...base,
-                title: 'Tindak Lanjut Hasil HUMAS',
-                label:
-                    `Jadwal kegiatan telah lewat ${overdueDays} hari. Layanan belum ditandai selesai.`,
-                color: 'info',
-                icon: 'bi-clipboard-check',
-                priority: 1,
-                shouldNotify: true,
-            };
+            return notice(
+                'Tindak Lanjut Hasil HUMAS',
+                `Jadwal kegiatan telah lewat ${overdueDays} hari. Layanan belum ditandai selesai.`,
+                200,
+                'info',
+                'bi-clipboard-check'
+            );
 
         }
 
         /*
-         * Agenda Direktorat yang sudah berlalu
-         * tidak dianggap terlambat.
+         * Agenda Direktorat yang telah berlalu
+         * tidak memerlukan reminder lagi.
          */
 
         return {
             ...base,
             label: 'Jadwal telah berlalu',
-            color: 'secondary',
-            priority: 0,
-            shouldNotify: false,
         };
 
     }
 
     /*
-     * MASIH LEBIH DARI H-1
+     * Lebih dari H-1
      */
 
     return {
         ...base,
         label: `${daysRemaining} hari lagi`,
         color: 'success',
-        priority: 0,
-        shouldNotify: false,
     };
 
 }
 
 /*
 |--------------------------------------------------------------------------
-| REMINDER MERCHANDISE
+| MERCHANDISE
 |--------------------------------------------------------------------------
 */
 
@@ -328,24 +311,21 @@ export function getMerchandiseReminder(
     now = new Date()
 ) {
 
-    if (
-        !item ||
-        item.status !== 'approved'
-    ) {
-        return null;
-    }
+    return item?.status === 'approved'
 
-    return getReminderInfo(
-        'merchandise_pickup',
-        item.pickup_date,
-        now
-    );
+        ? getReminderInfo(
+            'merchandise_pickup',
+            item.pickup_date,
+            now
+        )
+
+        : null;
 
 }
 
 /*
 |--------------------------------------------------------------------------
-| REMINDER PENGAMBILAN PEMINJAMAN DAN REQUEST BARANG
+| PENGAMBILAN PEMINJAMAN DAN REQUEST BARANG
 |--------------------------------------------------------------------------
 */
 
@@ -354,14 +334,12 @@ export function getBorrowPickupInfo(
     now = new Date()
 ) {
 
-    if (
-        !item ||
-        item.status !== 'approved'
-    ) {
+    if (item?.status !== 'approved') {
         return null;
     }
 
-    const type = item.request_type || 'borrow';
+    const type =
+        item.request_type || 'borrow';
 
     if (
         !['borrow', 'asset_request'].includes(type)
@@ -370,6 +348,7 @@ export function getBorrowPickupInfo(
     }
 
     return getReminderInfo(
+
         type === 'asset_request'
             ? 'asset_pickup'
             : 'borrowing_pickup',
@@ -377,13 +356,14 @@ export function getBorrowPickupInfo(
         item.borrow_date,
 
         now
+
     );
 
 }
 
 /*
 |--------------------------------------------------------------------------
-| REMINDER PENGEMBALIAN PEMINJAMAN
+| PENGEMBALIAN PEMINJAMAN
 |--------------------------------------------------------------------------
 */
 
@@ -393,9 +373,8 @@ export function getBorrowReturnInfo(
 ) {
 
     if (
-        !item ||
-        (item.request_type || 'borrow') !== 'borrow' ||
-        item.status !== 'borrowed'
+        item?.status !== 'borrowed' ||
+        (item.request_type || 'borrow') !== 'borrow'
     ) {
         return null;
     }
@@ -405,11 +384,6 @@ export function getBorrowReturnInfo(
         item.return_date,
         now
     );
-
-    /*
-     * Pertahankan kompatibilitas label
-     * pengembalian dari utility sebelumnya.
-     */
 
     if (info.daysRemaining === 0) {
 
@@ -458,7 +432,7 @@ export function getBorrowActionInfo(
 
 /*
 |--------------------------------------------------------------------------
-| REMINDER HUMAS
+| KEGIATAN HUMAS
 |--------------------------------------------------------------------------
 */
 
@@ -467,26 +441,23 @@ export function getHumasReminder(
     now = new Date()
 ) {
 
-    if (
-        !item ||
-        !['approved', 'processing'].includes(
-            item.status
-        )
-    ) {
-        return null;
-    }
+    return ['approved', 'processing'].includes(
+        item?.status
+    )
 
-    return getReminderInfo(
-        'humas_event',
-        item.event_date,
-        now
-    );
+        ? getReminderInfo(
+            'humas_event',
+            item.event_date,
+            now
+        )
+
+        : null;
 
 }
 
 /*
 |--------------------------------------------------------------------------
-| REMINDER JADWAL DIREKTORAT
+| JADWAL DIREKTORAT
 |--------------------------------------------------------------------------
 */
 
@@ -495,139 +466,28 @@ export function getDirectorateReminder(
     now = new Date()
 ) {
 
-    if (
-        !item ||
-        item.status !== 'approved'
-    ) {
-        return null;
-    }
+    return item?.status === 'approved'
 
-    return getReminderInfo(
-        'directorate_event',
-        item.event_date,
-        now
-    );
+        ? getReminderInfo(
+            'directorate_event',
+            item.event_date,
+            now
+        )
+
+        : null;
 
 }
 
 /*
 |--------------------------------------------------------------------------
-| PEMBENTUK NOTIFIKASI
-|--------------------------------------------------------------------------
-*/
-
-function createNotification(
-    item,
-    info,
-    kind,
-    basePath,
-    isAdmin,
-    now
-) {
-
-    if (
-        !item?.id ||
-        !info?.shouldNotify
-    ) {
-        return null;
-    }
-
-    const code =
-        item.order_code ||
-        item.service_code ||
-        item.borrow_code ||
-        item.request_code ||
-        (
-            kind === 'directorate_schedule'
-                ? `JAD-${item.id}`
-                : `#${item.id}`
-        );
-
-    const title =
-        item.event_name ||
-        item.coverage_type ||
-        item.purpose ||
-        item.title ||
-        '';
-
-    const requester =
-        item.applicant_name ||
-        item.user?.name ||
-        item.requester_name ||
-        item.requester?.name ||
-        '';
-
-    const description = [
-        code,
-        title,
-        isAdmin ? requester : '',
-    ].filter(Boolean).join(' • ');
-
-    const adminPaths = {
-
-        merchandise:
-            `/admin/orders/${item.id}`,
-
-        humas:
-            `/admin/humas-services/${item.id}`,
-
-        borrowing:
-            `/admin/borrow-requests/${item.id}`,
-
-        directorate_schedule:
-            '/admin/director-schedule/requests',
-
-    };
-
-    const path = isAdmin
-
-        ? adminPaths[kind]
-
-        : `${basePath}/my-requests/${kind}/${item.id}/detail`;
-
-    return {
-
-        id:
-            `service-reminder-${info.reminderType}-${item.id}`,
-
-        title: info.title,
-
-        description,
-
-        meta:
-            `${info.label} • ${info.dueDateLabel}`,
-
-        color: info.color,
-
-        icon: info.icon,
-
-        path,
-
-        sortDate:
-            `${getTodayWib(now)}T00:00:00+07:00`,
-
-        persistent: true,
-
-        reminderPriority:
-            info.priority,
-
-        returnReminderPriority:
-            info.priority,
-
-    };
-
-}
-
-/*
-|--------------------------------------------------------------------------
-| GENERATOR REMINDER PER LAYANAN
+| MEMBENTUK NOTIFIKASI
 |--------------------------------------------------------------------------
 */
 
 function buildReminderList(
     items,
     kind,
-    reminderFunction,
+    reminder,
     basePath,
     isAdmin,
     now
@@ -639,20 +499,109 @@ function buildReminderList(
 
     return items.flatMap((item) => {
 
-        const info = reminderFunction(item, now);
+        const info = reminder(item, now);
 
-        const notification = createNotification(
-            item,
-            info,
-            kind,
-            basePath,
-            isAdmin,
-            now
-        );
+        if (
+            !item?.id ||
+            !info?.shouldNotify
+        ) {
+            return [];
+        }
 
-        return notification
-            ? [notification]
-            : [];
+        const code =
+            item.order_code ||
+            item.service_code ||
+            item.borrow_code ||
+            item.request_code ||
+            (
+                kind === 'directorate_schedule'
+                    ? `JAD-${item.id}`
+                    : `#${item.id}`
+            );
+
+        const name =
+            item.event_name ||
+            item.coverage_type ||
+            item.purpose ||
+            item.title ||
+            '';
+
+        const requester =
+            item.applicant_name ||
+            item.user?.name ||
+            item.requester_name ||
+            item.requester?.name ||
+            '';
+
+        const adminPaths = {
+
+            merchandise:
+                `/admin/orders/${item.id}`,
+
+            humas:
+                `/admin/humas-services/${item.id}`,
+
+            borrowing:
+                `/admin/borrow-requests/${item.id}`,
+
+            directorate_schedule:
+                '/admin/director-schedule/requests',
+
+        };
+
+        const path = isAdmin
+
+            ? adminPaths[kind]
+
+            : `${basePath}/my-requests/${kind}/${item.id}/detail`;
+
+        return [
+
+            {
+                id:
+                    `service-reminder-${info.reminderType}-${item.id}`,
+
+                title: info.title,
+
+                description: [
+                    code,
+                    name,
+                    isAdmin ? requester : '',
+                ].filter(Boolean).join(' • '),
+
+                meta:
+                    `${info.label} • ${info.dueDateLabel}`,
+
+                color: info.color,
+
+                icon: info.icon,
+
+                path,
+
+                /*
+                 * Gunakan waktu pengajuan aktual
+                 * untuk membedakan reminder yang
+                 * mempunyai prioritas sama.
+                 */
+
+                sortDate:
+                    item.approved_at ||
+                    item.reviewed_at ||
+                    item.submitted_at ||
+                    item.created_at ||
+                    `${getTodayWib(now)}T00:00:00+07:00`,
+
+                persistent: true,
+
+                reminderPriority:
+                    info.priority,
+
+                returnReminderPriority:
+                    info.priority,
+
+            },
+
+        ];
 
     });
 
@@ -660,7 +609,7 @@ function buildReminderList(
 
 /*
 |--------------------------------------------------------------------------
-| KOMPATIBILITAS REMINDER PENGEMBALIAN LAMA
+| KOMPATIBILITAS REMINDER SEBELUMNYA
 |--------------------------------------------------------------------------
 */
 
@@ -696,91 +645,104 @@ export function buildServiceReminders(
 
     const configs = [
 
-        {
-            kind: 'merchandise',
-            userKey: 'myOrders',
-            adminKey: 'orders',
-            reminder: getMerchandiseReminder,
-        },
+        [
+            'merchandise',
+            'myOrders',
+            'orders',
+            getMerchandiseReminder,
+        ],
 
-        {
-            kind: 'humas',
-            userKey: 'myHumas',
-            adminKey: 'humas',
-            reminder: getHumasReminder,
-        },
+        [
+            'humas',
+            'myHumas',
+            'humas',
+            getHumasReminder,
+        ],
 
-        {
-            kind: 'borrowing',
-            userKey: 'myBorrowing',
-            adminKey: 'borrowing',
-            reminder: getBorrowActionInfo,
-        },
+        [
+            'borrowing',
+            'myBorrowing',
+            'borrowing',
+            getBorrowActionInfo,
+        ],
 
-        {
-            kind: 'directorate_schedule',
-            userKey: 'mySchedules',
-            adminKey: 'schedules',
-            reminder: getDirectorateReminder,
-        },
+        [
+            'directorate_schedule',
+            'mySchedules',
+            'schedules',
+            getDirectorateReminder,
+        ],
 
     ];
 
-    const result = [];
+    const unique = new Map();
 
-    configs.forEach((config) => {
+    for (
+        const [
+            kind,
+            userKey,
+            adminKey,
+            reminder,
+        ] of configs
+    ) {
 
-        /*
-         * Reminder admin menggunakan data
-         * yang diperbolehkan oleh API.
-         */
+        const items = [
 
-        result.push(
-
-            ...buildReminderList(
-                data[config.adminKey],
-                config.kind,
-                config.reminder,
-                basePath,
-                true,
-                now
-            )
-
-        );
-
-        /*
-         * Reminder pemohon menggunakan
-         * riwayat pengajuan miliknya sendiri.
-         */
-
-        result.push(
+            /*
+             * Data pemohon terlebih dahulu.
+             */
 
             ...buildReminderList(
-                data[config.userKey],
-                config.kind,
-                config.reminder,
+                data[userKey],
+                kind,
+                reminder,
                 basePath,
                 false,
                 now
-            )
+            ),
 
-        );
+            /*
+             * Data admin diproses terakhir.
+             * Jika terdapat pengajuan yang sama,
+             * utamakan tautan halaman approval.
+             */
 
-    });
+            ...buildReminderList(
+                data[adminKey],
+                kind,
+                reminder,
+                basePath,
+                true,
+                now
+            ),
+
+        ];
+
+        for (const item of items) {
+
+            unique.set(
+                item.id,
+                item
+            );
+
+        }
+
+    }
 
     /*
-     * Hindari notifikasi ganda apabila admin
-     * sekaligus merupakan pemohon pengajuan.
+     * Urutkan berdasarkan urgensi.
+     * Jika prioritas sama, tampilkan
+     * pengajuan terbaru terlebih dahulu.
      */
 
-    return Array.from(
+    return [...unique.values()].sort(
+        (a, b) =>
 
-        new Map(
-            result.map((item) => [
-                item.id,
-                item,
-            ])
-        ).values()
+            b.reminderPriority -
+            a.reminderPriority ||
+
+            Date.parse(b.sortDate) -
+            Date.parse(a.sortDate)
 
     );
 
