@@ -317,6 +317,69 @@ export default function DirectorateScheduleApprovalPage() {
     const [editing, setEditing] = useState(false);
     const [form, setForm] = useState(null);
 
+    const [masterUnits, setMasterUnits] = useState([]);
+    const [unitLoading, setUnitLoading] = useState(true);
+    const [unitError, setUnitError] = useState('');
+
+    useEffect(() => {
+
+        let active = true;
+
+        const loadUnits = async () => {
+
+            try {
+
+                const response = await api.get(
+                    '/organizational-units'
+                );
+
+                const records = response?.data?.data;
+
+                if (!Array.isArray(records)) {
+                    throw new Error(
+                        'Format master unit tidak valid.'
+                    );
+                }
+
+                if (active) {
+                    setMasterUnits(
+                        records
+                            .filter((unit) =>
+                                unit.is_active === true ||
+                                unit.is_active === 1
+                            )
+                            .map((unit) => unit.name)
+                    );
+                }
+
+            } catch (error) {
+
+                if (active) {
+                    setUnitError(
+                        error?.response?.data?.message ||
+                        'Daftar unit gagal dimuat.'
+                    );
+                }
+
+            } finally {
+
+                if (active) {
+                    setUnitLoading(false);
+                }
+
+            }
+
+        };
+
+        loadUnits();
+
+        return () => {
+            active = false;
+        };
+
+    }, []);
+
+
     const [newRundown, setNewRundown] = useState(null);
     const [newTor, setNewTor] = useState(null);
 
@@ -1156,9 +1219,8 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                             label="Unit Pengaju"
                                             required
                                         >
-                                            <input
-                                                className="form-control"
-                                                maxLength={255}
+                                            <select
+                                                className="form-select"
                                                 value={form.requester_unit}
                                                 onChange={(event) =>
                                                     updateField(
@@ -1166,7 +1228,46 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                                         event.target.value
                                                     )
                                                 }
-                                            />
+                                                disabled={
+                                                    processing ||
+                                                    unitLoading ||
+                                                    Boolean(unitError)
+                                                }
+                                                required
+                                            >
+                                                <option value="">
+                                                    Pilih Unit / Program Studi
+                                                </option>
+
+                                                {selected?.requester_unit &&
+                                                    !masterUnits.includes(
+                                                        selected.requester_unit
+                                                    ) && (
+                                                        <option
+                                                            value={selected.requester_unit}
+                                                        >
+                                                            {selected.requester_unit}
+                                                            {' '}(Unit lama)
+                                                        </option>
+                                                    )}
+
+                                                {masterUnits.map((unit) => (
+                                                    <option
+                                                        key={unit}
+                                                        value={unit}
+                                                    >
+                                                        {unit}
+                                                    </option>
+                                                ))}
+                                            </select>
+
+                                            {unitError && (
+                                                <div className="small text-danger mt-2">
+                                                    {unitError}.
+                                                    Muat ulang halaman.
+                                                </div>
+                                            )}
+
                                         </EditField>
 
                                         <EditField

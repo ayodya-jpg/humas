@@ -9,11 +9,9 @@ use Illuminate\Support\Facades\Storage;
 
 class BorrowRequest extends Model
 {
-    public const TYPE_BORROW =
-        'borrow';
+    public const TYPE_BORROW = 'borrow';
 
-    public const TYPE_ASSET_REQUEST =
-        'asset_request';
+    public const TYPE_ASSET_REQUEST = 'asset_request';
 
     public const TYPES = [
         self::TYPE_BORROW,
@@ -22,8 +20,11 @@ class BorrowRequest extends Model
 
     protected $fillable = [
         'user_id',
-        'borrow_code',
 
+        'unit_id',
+        'unit_name',
+
+        'borrow_code',
         'request_type',
 
         'pic_name',
@@ -32,34 +33,16 @@ class BorrowRequest extends Model
         'purpose',
         'activity_date',
 
-        /*
-         * Field borrow_date tetap digunakan sebagai
-         * tanggal pengambilan agar kompatibel dengan data lama.
-         */
         'borrow_date',
-
-        /*
-         * Hanya digunakan untuk request_type = borrow.
-         */
         'return_date',
 
         'status',
         'admin_note',
 
-        /*
-         * BORROW:
-         * bukti penyerahan saat masuk status borrowed.
-         *
-         * ASSET_REQUEST:
-         * bukti penyerahan saat masuk status completed.
-         */
         'handover_evidence_path',
         'handover_evidence_name',
         'handover_evidence_mime',
 
-        /*
-         * Hanya digunakan untuk BORROW.
-         */
         'return_evidence_path',
         'return_evidence_name',
         'return_evidence_mime',
@@ -73,38 +56,29 @@ class BorrowRequest extends Model
     ];
 
     protected $casts = [
-        'id' =>
-            'integer',
+        'id' => 'integer',
 
-        'user_id' =>
-            'integer',
+        'user_id' => 'integer',
 
-        'activity_date' =>
-            'date:Y-m-d',
+        'unit_id' => 'integer',
 
-        'borrow_date' =>
-            'date:Y-m-d',
+        'activity_date' => 'date:Y-m-d',
 
-        'return_date' =>
-            'date:Y-m-d',
+        'borrow_date' => 'date:Y-m-d',
 
-        'submitted_at' =>
-            'datetime',
+        'return_date' => 'date:Y-m-d',
 
-        'approved_at' =>
-            'datetime',
+        'submitted_at' => 'datetime',
 
-        'rejected_at' =>
-            'datetime',
+        'approved_at' => 'datetime',
 
-        'borrowed_at' =>
-            'datetime',
+        'rejected_at' => 'datetime',
 
-        'returned_at' =>
-            'datetime',
+        'borrowed_at' => 'datetime',
 
-        'completed_at' =>
-            'datetime',
+        'returned_at' => 'datetime',
+
+        'completed_at' => 'datetime',
     ];
 
     protected $appends = [
@@ -113,12 +87,38 @@ class BorrowRequest extends Model
         'request_type_label',
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | RELASI PENGGUNA
+    |--------------------------------------------------------------------------
+    */
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(
             User::class
         );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RELASI MASTER UNIT
+    |--------------------------------------------------------------------------
+    */
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(
+            OrganizationalUnit::class,
+            'unit_id'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RELASI BARANG
+    |--------------------------------------------------------------------------
+    */
 
     public function items(): HasMany
     {
@@ -129,9 +129,7 @@ class BorrowRequest extends Model
 
     public function getHandoverEvidenceUrlAttribute(): ?string
     {
-        if (
-            !$this->handover_evidence_path
-        ) {
+        if (!$this->handover_evidence_path) {
             return null;
         }
 
@@ -144,9 +142,7 @@ class BorrowRequest extends Model
 
     public function getReturnEvidenceUrlAttribute(): ?string
     {
-        if (
-            !$this->return_evidence_path
-        ) {
+        if (!$this->return_evidence_path) {
             return null;
         }
 
@@ -159,9 +155,8 @@ class BorrowRequest extends Model
 
     public function getRequestTypeLabelAttribute(): string
     {
-        return match (
-            $this->request_type
-        ) {
+        return match ($this->request_type) {
+
             self::TYPE_ASSET_REQUEST =>
                 'Request Barang',
 

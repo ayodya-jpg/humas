@@ -14,6 +14,7 @@ class EventScheduleRequest extends Model
 
     protected $fillable = [
         'requested_by',
+        'unit_id',
         'requester_unit',
         'pic_name',
         'directorate',
@@ -42,6 +43,7 @@ class EventScheduleRequest extends Model
     ];
 
     protected $casts = [
+        'unit_id' => 'integer',
         'event_date' => 'date:Y-m-d',
         'all_day' => 'boolean',
         'is_public' => 'boolean',
@@ -53,6 +55,14 @@ class EventScheduleRequest extends Model
         'rundown_url',
         'tor_url',
     ];
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(
+            OrganizationalUnit::class,
+            'unit_id'
+        );
+    }
 
     public function requester(): BelongsTo
     {

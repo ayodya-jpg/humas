@@ -81,7 +81,10 @@ class EventScheduleRequestController extends Controller
         );
     }
 
-    private function validateSchedule(Request $request): array
+    private function validateSchedule(
+        Request $request,
+        ?EventScheduleRequest $existingRequest = null
+    ): array
     {
         $validated = $request->validate([
             'requester_unit' => [
@@ -136,6 +139,52 @@ class EventScheduleRequestController extends Controller
                 throw ValidationException::withMessages([
                     $field => 'Kolom ini wajib diisi.',
                 ]);
+            }
+        }
+
+        /*
+         * Pertahankan identitas unit historis
+         * jika admin tidak mengubah unit pengaju.
+         */
+
+        $sameUnit =
+            $existingRequest &&
+            (string) $existingRequest->requester_unit ===
+                (string) $validated['requester_unit'];
+
+        if ($sameUnit && $existingRequest->unit_id) {
+
+            $validated['unit_id'] =
+                $existingRequest->unit_id;
+
+        } else {
+
+            $unit = DB::table('organizational_units')
+                ->where(
+                    'name',
+                    $validated['requester_unit']
+                )
+                ->where('is_active', true)
+                ->first();
+
+            if (!$unit && !$sameUnit) {
+
+                throw ValidationException::withMessages([
+                    'requester_unit' => [
+                        'Pilih unit yang terdaftar dan masih aktif.',
+                    ],
+                ]);
+
+            }
+
+            $validated['unit_id'] =
+                $unit?->id;
+
+            if ($unit) {
+
+                $validated['requester_unit'] =
+                    $unit->name;
+
             }
         }
 
@@ -233,6 +282,7 @@ class EventScheduleRequestController extends Controller
             'requested_by' => $scheduleRequest->requested_by,
             'requester_name' => $scheduleRequest->requester?->name,
 
+            'unit_id' => $scheduleRequest->unit_id,
             'requester_unit' => $scheduleRequest->requester_unit,
             'pic_name' => $scheduleRequest->pic_name,
             'directorate' => $scheduleRequest->directorate,
@@ -593,7 +643,11 @@ private function serveDocument(
     ) {
         $this->ensureCanApprove($request);
 
-        $validated = $this->validateSchedule($request);
+        $validated = $this->validateSchedule(
+            $request,
+            $scheduleRequest
+        );
+
         $this->validateDocuments($request, false);
 
         $newRundown = null;

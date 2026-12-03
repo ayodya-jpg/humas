@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 
@@ -223,6 +223,93 @@ export default function DirectorateScheduleRequestPage() {
     const [tor, setTor] = useState(null);
     const [saving, setSaving] = useState(false);
 
+    const [masterUnits, setMasterUnits] = useState([]);
+    const [unitLoading, setUnitLoading] = useState(true);
+    const [unitError, setUnitError] = useState('');
+    const [profileUnit, setProfileUnit] = useState('');
+
+    useEffect(() => {
+
+        let active = true;
+
+        const loadUnits = async () => {
+
+            try {
+
+                const [response, profileResponse] =
+                    await Promise.all([
+                        api.get('/organizational-units'),
+                        api.get('/account/profile')
+                            .catch(() => null),
+                    ]);
+
+                const records = response?.data?.data;
+
+                if (!Array.isArray(records)) {
+                    throw new Error(
+                        'Format master unit tidak valid.'
+                    );
+                }
+
+                const units = records
+                    .filter((unit) =>
+                        unit.is_active === true ||
+                        unit.is_active === 1
+                    );
+
+                const profile =
+                    profileResponse?.data?.data;
+
+                const defaultUnit = units.find(
+                    (unit) =>
+                        String(unit.id) ===
+                        String(profile?.unit_id ?? '')
+                )?.name || '';
+
+                if (!active) return;
+
+                setMasterUnits(
+                    units.map((unit) => unit.name)
+                );
+
+                setProfileUnit(defaultUnit);
+
+                setForm((previous) => ({
+                    ...previous,
+                    requester_unit:
+                        previous.requester_unit ||
+                        defaultUnit,
+                }));
+
+            } catch (error) {
+
+                if (active) {
+                    setUnitError(
+                        error?.response?.data?.message ||
+                        error?.message ||
+                        'Daftar unit gagal dimuat.'
+                    );
+                }
+
+            } finally {
+
+                if (active) {
+                    setUnitLoading(false);
+                }
+
+            }
+
+        };
+
+        loadUnits();
+
+        return () => {
+            active = false;
+        };
+
+    }, []);
+
+
     const changeField = (field, value) => {
         setForm((previous) => ({
             ...previous,
@@ -287,12 +374,26 @@ export default function DirectorateScheduleRequestPage() {
     };
 
     const resetForm = () => {
-        setForm({ ...INITIAL_FORM });
+        setForm({ ...INITIAL_FORM, requester_unit: profileUnit });
         removeFile('directorate_rundown', setRundown);
         removeFile('directorate_tor', setTor);
     };
 
     const validateForm = async () => {
+
+        if (
+            unitLoading ||
+            unitError ||
+            !masterUnits.includes(form.requester_unit)
+        ) {
+            await showWarningAlert(
+                'Unit Wajib Dipilih',
+                'Pilih unit aktif dari master data.'
+            );
+
+            return false;
+        }
+
         if (
             !form.requester_unit.trim() ||
             !form.pic_name.trim()
@@ -489,19 +590,46 @@ export default function DirectorateScheduleRequestPage() {
                                 <div className="row g-3">
                                     <div className="col-md-6">
                                         <FormField label="Unit Pengaju" required>
-                                            <input
-                                                className="form-control"
+
+                                            <select
+                                                className="form-select"
                                                 value={form.requester_unit}
-                                                onChange={(e) =>
+                                                onChange={(event) =>
                                                     changeField(
                                                         'requester_unit',
-                                                        e.target.value
+                                                        event.target.value
                                                     )
                                                 }
-                                                maxLength={255}
-                                                placeholder="Nama unit atau bagian"
+                                                disabled={
+                                                    saving ||
+                                                    unitLoading ||
+                                                    Boolean(unitError)
+                                                }
                                                 required
-                                            />
+                                            >
+                                                <option value="">
+                                                    {unitLoading
+                                                        ? 'Memuat daftar unit...'
+                                                        : 'Pilih Unit / Program Studi'}
+                                                </option>
+
+                                                {masterUnits.map((unit) => (
+                                                    <option
+                                                        key={unit}
+                                                        value={unit}
+                                                    >
+                                                        {unit}
+                                                    </option>
+                                                ))}
+                                            </select>
+
+                                            {unitError && (
+                                                <div className="small text-danger mt-2">
+                                                    {unitError}.
+                                                    Muat ulang halaman.
+                                                </div>
+                                            )}
+
                                         </FormField>
                                     </div>
 

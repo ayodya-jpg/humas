@@ -20,6 +20,7 @@ const SERVICE_KEYS = {
 };
 
 const EMPTY_FORM = {
+    unit_id: '',
     request_type: BORROW,
     pic_name: '',
     pic_phone: '',
@@ -337,6 +338,124 @@ export default function SekpimBorrowingRequestPage() {
     const [products, setProducts] = useState([]);
     const [cart, setCart] = useState([]);
     const [form, setForm] = useState(EMPTY_FORM);
+
+    const [masterUnits, setMasterUnits] =
+        useState([]);
+
+    const [profileUnitId, setProfileUnitId] =
+        useState('');
+
+    const [unitLoading, setUnitLoading] =
+        useState(true);
+
+    const [unitError, setUnitError] =
+        useState('');
+
+    const [unitReload, setUnitReload] =
+        useState(0);
+
+    useEffect(() => {
+
+        let active = true;
+
+        async function loadMasterUnits() {
+
+            setUnitLoading(true);
+            setUnitError('');
+
+            try {
+
+                const [unitResponse, profileResponse] =
+                    await Promise.all([
+
+                        api.get('/organizational-units'),
+
+                        api.get('/account/profile')
+                            .catch(() => null),
+
+                    ]);
+
+                const records =
+                    unitResponse?.data?.data;
+
+                if (!Array.isArray(records)) {
+                    throw new Error(
+                        'Format master unit tidak valid.'
+                    );
+                }
+
+                const units = records.filter(
+                    (unit) =>
+                        unit.is_active === true ||
+                        unit.is_active === 1
+                );
+
+                const profile =
+                    profileResponse?.data?.data;
+
+                const defaultUnit = units.find(
+                    (unit) =>
+                        String(unit.id) ===
+                        String(profile?.unit_id ?? '')
+                );
+
+                const defaultId = defaultUnit
+                    ? String(defaultUnit.id)
+                    : '';
+
+                if (!active) return;
+
+                setMasterUnits(units);
+                setProfileUnitId(defaultId);
+
+                setForm((previous) => {
+
+                    const stillValid = units.some(
+                        (unit) =>
+                            String(unit.id) ===
+                            String(previous.unit_id)
+                    );
+
+                    return {
+                        ...previous,
+                        unit_id: stillValid
+                            ? previous.unit_id
+                            : defaultId,
+                    };
+                });
+
+            } catch (error) {
+
+                if (active) {
+
+                    setMasterUnits([]);
+
+                    setUnitError(
+                        error?.response?.data?.message ||
+                        error?.message ||
+                        'Daftar unit gagal dimuat.'
+                    );
+
+                }
+
+            } finally {
+
+                if (active) {
+                    setUnitLoading(false);
+                }
+
+            }
+
+        }
+
+        loadMasterUnits();
+
+        return () => {
+            active = false;
+        };
+
+    }, [unitReload]);
+
     const [search, setSearch] = useState('');
 
     const [selectedProduct, setSelectedProduct] =
@@ -780,6 +899,21 @@ export default function SekpimBorrowingRequestPage() {
             );
         }
 
+        if (
+            unitLoading ||
+            unitError ||
+            !masterUnits.some(
+                (unit) =>
+                    String(unit.id) ===
+                    String(form.unit_id)
+            )
+        ) {
+            return warning(
+                'Unit Wajib Dipilih',
+                'Pilih unit atau program studi yang masih aktif.'
+            );
+        }
+
         if (form.pic_name.trim().length < 3) {
             return warning(
                 'Nama PIC',
@@ -888,6 +1022,8 @@ export default function SekpimBorrowingRequestPage() {
 
             const payload = {
                 request_type: type,
+                unit_id: Number(form.unit_id),
+
                 pic_name: form.pic_name.trim(),
                 pic_phone: form.pic_phone.trim(),
                 purpose: form.purpose.trim(),
@@ -926,6 +1062,7 @@ export default function SekpimBorrowingRequestPage() {
 
             setForm({
                 ...EMPTY_FORM,
+                unit_id: profileUnitId,
 
                 request_type:
                     activeBorrow
@@ -964,6 +1101,7 @@ export default function SekpimBorrowingRequestPage() {
     function reset() {
         setForm({
             ...EMPTY_FORM,
+            unit_id: profileUnitId,
 
             request_type:
                 activeBorrow
@@ -1267,6 +1405,76 @@ export default function SekpimBorrowingRequestPage() {
                                 </p>
 
                                 <form onSubmit={submit}>
+
+                                    <div className="mb-3">
+
+                                        <label
+                                            htmlFor="sk-unit"
+                                            className="form-label fw-semibold"
+                                        >
+                                            Unit / Program Studi *
+                                        </label>
+
+                                        <select
+                                            id="sk-unit"
+                                            name="unit_id"
+                                            className="form-select rounded-3"
+                                            value={form.unit_id}
+                                            onChange={changeForm}
+                                            disabled={
+                                                submitting ||
+                                                unitLoading ||
+                                                Boolean(unitError)
+                                            }
+                                            required
+                                        >
+                                            <option value="">
+                                                {unitLoading
+                                                    ? 'Memuat daftar unit...'
+                                                    : 'Pilih Unit / Program Studi'}
+                                            </option>
+
+                                            {masterUnits.map((unit) => (
+                                                <option
+                                                    key={unit.id}
+                                                    value={String(unit.id)}
+                                                >
+                                                    {unit.name}
+                                                </option>
+                                            ))}
+
+                                        </select>
+
+                                        {unitError && (
+                                            <div className="small text-danger mt-2">
+
+                                                {unitError}
+
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-link btn-sm"
+                                                    onClick={() =>
+                                                        setUnitReload(
+                                                            (previous) => previous + 1
+                                                        )
+                                                    }
+                                                >
+                                                    Coba lagi
+                                                </button>
+
+                                            </div>
+                                        )}
+
+                                        {!unitLoading &&
+                                            !unitError &&
+                                            masterUnits.length === 0 && (
+                                                <div className="small text-danger mt-2">
+                                                    Tidak ada unit aktif.
+                                                    Hubungi Superadmin.
+                                                </div>
+                                            )}
+
+                                    </div>
                                     <div className="mb-3">
                                         <label
                                             className="form-label fw-semibold"
@@ -1316,6 +1524,7 @@ export default function SekpimBorrowingRequestPage() {
 
                                         <input
                                             id="sk-activity"
+                                            aria-describedby="sk-activity-help"
                                             name="activity_date"
                                             type="date"
                                             className="form-control rounded-3"
@@ -1328,6 +1537,24 @@ export default function SekpimBorrowingRequestPage() {
                                             value={form.activity_date}
                                             onChange={changeForm}
                                         />
+
+                                        <div
+                                            id="sk-activity-help"
+                                            className={`form-text ${
+                                                settingError
+                                                    ? 'text-danger'
+                                                    : 'text-muted'
+                                            }`}
+                                            aria-live="polite"
+                                        >
+                                            {settingLoading
+                                                ? 'Memuat ketentuan pengajuan...'
+                                                : settingError
+                                                    ? 'Ketentuan pengajuan gagal dimuat.'
+                                                    : minimumDate
+                                                        ? `Minimal H-${minimumDays}. Tanggal paling cepat ${formatDate(minimumDate)}.`
+                                                        : 'Tanggal minimum belum tersedia.'}
+                                        </div>
                                     </div>
 
                                     <div className="mb-3">

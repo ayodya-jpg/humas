@@ -2004,6 +2004,19 @@ export default function BorrowingApprovalDetailPage() {
                                 </div>
 
                                 <div className="col-md-6">
+
+                                    <InfoBox
+                                        label="Unit / Program Studi"
+                                        value={
+                                            borrowRequest.unit_name ||
+                                            'Belum tercatat'
+                                        }
+                                        icon="bi-building"
+                                    />
+
+                                </div>
+
+                                <div className="col-md-6">
                                     <InfoBox
                                         label="Nomor PIC"
                                         value={
