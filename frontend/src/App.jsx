@@ -386,6 +386,18 @@ function App() {
                     />
 
                     <Route
+                        path="director-schedule/requests/:id"
+                        element={
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="approval.directorate.view"
+                            >
+                                <DirectorateScheduleApprovalPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
                         path="unauthorized"
                         element={<UnauthorizedPage />}
                     />

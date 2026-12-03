@@ -417,7 +417,7 @@ const DELEGATED_ADMIN_ROUTES = [
     },
 
     {
-        pattern: /^\/admin\/director-schedule\/requests\/?$/,
+        pattern: /^\/admin\/director-schedule\/requests(?:\/[1-9]\d*)?\/?$/,
         permission: 'approval.directorate.view',
         path: '/admin/director-schedule/requests',
     },

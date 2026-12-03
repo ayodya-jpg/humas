@@ -1,3 +1,4 @@
+import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import {
     useCallback,
     useEffect,
@@ -509,37 +510,20 @@ export default function MerchandiseApprovalPage() {
                             </label>
 
                             <div className="d-flex flex-wrap gap-2">
-                                {STATUS_OPTIONS.map(
-                                    (status) => (
-                                        <button
-                                            key={status.key}
-                                            type="button"
-                                            className={`btn rounded-pill ${
-                                                selectedStatus ===
-                                                status.key
-                                                    ? 'btn-primary ring-active'
-                                                    : 'btn-outline-primary'
-                                            }`}
-                                            onClick={() =>
-                                                setSelectedStatus(
-                                                    status.key
-                                                )
-                                            }
-                                        >
-                                            <i
-                                                className={`bi ${status.icon} me-2`}
-                                            />
-
-                                            {status.label}
-
-                                            <span className="ms-2 badge rounded-pill text-bg-light text-primary">
-                                                {summary[
-                                                    status.key
-                                                ] || 0}
-                                            </span>
-                                        </button>
-                                    )
-                                )}
+                                <select
+    className="form-select"
+    aria-label="Filter status pengajuan"
+    value={selectedStatus}
+    onChange={event =>
+        setSelectedStatus(event.target.value)
+    }
+>
+    {STATUS_OPTIONS.map(item => (
+        <option key={item.key} value={item.key}>
+            {item.label} ({summary[item.key] || 0})
+        </option>
+    ))}
+</select>
                             </div>
                         </div>
                     </div>
@@ -623,130 +607,66 @@ export default function MerchandiseApprovalPage() {
                     </div>
                 </div>
             ) : (
-                <div className="row g-4">
-                    {filteredOrders.map(
-                        (order) => {
-                            const statusConfig =
-                                getStatusConfig(
-                                    order.status
-                                );
+                <CompactListTable
+                    rows={filteredOrders}
+                    caption="Daftar approval merchandise"
+                    minWidth={950}
+                    columns={[
+                        'Kode',
+                        'Kegiatan',
+                        'Pemohon',
+                        'Instansi',
+                        'Tanggal Kegiatan',
+                        'Status',
+                        'Aksi',
+                    ]}
+                    renderCells={order => [
+                        <span className="fw-semibold text-nowrap">
+                            {order.order_code || `MER-${order.id}`}
+                        </span>,
 
-                            return (
-                                <div
-                                    className="col-12"
-                                    key={order.id}
-                                >
-                                    <div className="card border-0 shadow-sm rounded-5 overflow-hidden">
-                                        <div className="card-body p-4">
-                                            <div className="row g-4 align-items-center">
-                                                <div className="col-lg-6">
-                                                    <div className="d-flex gap-3">
-                                                        <div className="icon-box bg-primary-subtle text-primary flex-shrink-0">
-                                                            <i className="bi bi-gift-fill fs-4" />
-                                                        </div>
+                        <CompactPrimary
+                            title={
+                                order.event_name ||
+                                'Pengajuan Merchandise'
+                            }
+                        >
+                            <div className="humas-compact-secondary">
+                                Diajukan: {formatDateTime(
+                                    order.submitted_at ||
+                                    order.created_at
+                                )}
+                            </div>
 
-                                                        <div className="min-w-0">
-                                                            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                                                <span className="badge rounded-pill text-bg-primary">
-                                                                    {order.order_code ||
-                                                                        `MER-${order.id}`}
-                                                                </span>
+                            <CompactNote label="Catatan admin">
+                                {order.admin_note}
+                            </CompactNote>
+                        </CompactPrimary>,
 
-                                                                <span
-                                                                    className={`status ${statusConfig.className}`}
-                                                                >
-                                                                    {
-                                                                        statusConfig.label
-                                                                    }
-                                                                </span>
-                                                            </div>
+                        order.user?.name || '-',
 
-                                                            <h5 className="fw-black mb-1 text-break">
-                                                                {order.event_name ||
-                                                                    'Pengajuan Merchandise'}
-                                                            </h5>
+                        order.institution_name || '-',
 
-                                                            <p className="text-muted mb-0">
-                                                                Pemohon:{' '}
+                        <span className="text-nowrap">
+                            {formatDate(order.activity_date)}
+                        </span>,
 
-                                                                <strong>
-                                                                    {order.user
-                                                                        ?.name ||
-                                                                        '-'}
-                                                                </strong>
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                        <CompactStatus
+                            status={order.status}
+                            label={
+                                getStatusConfig(order.status).label
+                            }
+                        />,
 
-                                                <div className="col-md-6 col-lg-2">
-                                                    <div className="small text-muted">
-                                                        Instansi
-                                                    </div>
-
-                                                    <div className="fw-bold text-break">
-                                                        {order.institution_name ||
-                                                            '-'}
-                                                    </div>
-                                                </div>
-
-                                                <div className="col-md-6 col-lg-2">
-                                                    <div className="small text-muted">
-                                                        Tanggal kegiatan
-                                                    </div>
-
-                                                    <div className="fw-bold">
-                                                        {formatDate(
-                                                            order.activity_date
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="col-lg-2 text-lg-end">
-                                                    <div className="small text-muted mb-2">
-                                                        {formatDateTime(
-                                                            order.submitted_at ||
-                                                                order.created_at
-                                                        )}
-                                                    </div>
-
-                                                    <Link
-                                                        to={`/admin/orders/${order.id}`}
-                                                        className="btn btn-primary rounded-pill"
-                                                    >
-                                                        <i className="bi bi-eye-fill me-2" />
-
-                                                        Detail
-                                                    </Link>
-                                                </div>
-                                            </div>
-
-                                            {order.admin_note && (
-                                                <div className="mt-3 p-3 rounded-4 bg-light border">
-                                                    <div className="small fw-bold text-muted mb-1">
-                                                        Catatan admin terakhir
-                                                    </div>
-
-                                                    <p
-                                                        className="mb-0 text-muted"
-                                                        style={{
-                                                            whiteSpace:
-                                                                'pre-line',
-                                                        }}
-                                                    >
-                                                        {
-                                                            order.admin_note
-                                                        }
-                                                    </p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        }
-                    )}
-                </div>
+                        <Link
+                            to={`/admin/orders/${order.id}`}
+                            className="btn btn-sm btn-outline-primary"
+                        >
+                            <i className="bi bi-eye me-1" />
+                            Detail
+                        </Link>,
+                    ]}
+                />
             )}
         </div>
     );

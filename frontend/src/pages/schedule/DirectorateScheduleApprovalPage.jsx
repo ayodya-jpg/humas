@@ -1,3 +1,4 @@
+import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import {
     RequestActionHistory,
 } from '../settings/MonitoringPages';
@@ -10,7 +11,12 @@ import {
     useState,
 } from 'react';
 
-import { Link } from 'react-router-dom';
+import {
+    Link,
+    useNavigate,
+    useParams,
+    useLocation,
+} from 'react-router-dom';
 import api from '../../api/axios';
 
 import {
@@ -305,7 +311,32 @@ function EditDocument({
     );
 }
 
+const APPROVAL_LIST_PATH =
+    '/admin/director-schedule/requests';
+
 export default function DirectorateScheduleApprovalPage() {
+
+    const { id } = useParams();
+
+    return (
+        <DirectorateScheduleApprovalScreen
+            key={id ? `detail-${id}` : 'list'}
+            detailId={id || null}
+        />
+    );
+}
+
+function DirectorateScheduleApprovalScreen({ detailId }) {
+
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    const isDetailPage = detailId !== null;
+
+    const [detailError, setDetailError] = useState('');
+
+    const previousFilters =
+        location.state?.filters || {};
 
     const canProcess = hasPermission(
         getStoredUser(),
@@ -324,9 +355,15 @@ export default function DirectorateScheduleApprovalPage() {
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
 
-    const [statusFilter, setStatusFilter] = useState('pending');
-    const [directorateFilter, setDirectorateFilter] = useState('all');
-    const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState(
+        previousFilters.statusFilter || 'pending'
+    );
+    const [directorateFilter, setDirectorateFilter] = useState(
+        previousFilters.directorateFilter || 'all'
+    );
+    const [search, setSearch] = useState(
+        previousFilters.search || ''
+    );
 
     const [selected, setSelected] = useState(null);
     const [editing, setEditing] = useState(false);
@@ -402,6 +439,62 @@ export default function DirectorateScheduleApprovalPage() {
     const [rejectionReason, setRejectionReason] = useState('');
 
     const loadRequests = useCallback(async () => {
+
+        if (detailId !== null) {
+
+            try {
+
+                setLoading(true);
+                setDetailError('');
+
+                if (!/^[1-9]\d*$/.test(String(detailId))) {
+
+                    throw new Error(
+                        'ID pengajuan tidak valid.'
+                    );
+
+                }
+
+                const response = await api.get(
+                    `/event-schedule-requests/${detailId}`
+                );
+
+                const item = response?.data?.data;
+
+                if (
+                    !item ||
+                    String(item.id) !== String(detailId)
+                ) {
+
+                    throw new Error(
+                        'Data pengajuan tidak ditemukan.'
+                    );
+
+                }
+
+                setSelected(item);
+                setForm(toForm(item));
+
+            } catch (error) {
+
+                setSelected(null);
+                setForm(null);
+
+                setDetailError(
+                    error?.response?.data?.message ||
+                    error?.message ||
+                    'Detail pengajuan gagal dimuat.'
+                );
+
+            } finally {
+
+                setLoading(false);
+
+            }
+
+            return;
+        }
+
         try {
             setLoading(true);
 
@@ -438,7 +531,7 @@ export default function DirectorateScheduleApprovalPage() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [detailId]);
 
     useEffect(() => {
         loadRequests();
@@ -501,35 +594,47 @@ export default function DirectorateScheduleApprovalPage() {
     };
 
     const openDetail = (item) => {
-        setSelected(item);
-        setForm(toForm(item));
-        setEditing(false);
-        setRejectOpen(false);
-        setRejectionReason('');
-        setNewRundown(null);
-        setNewTor(null);
+
+        navigate(
+            `${APPROVAL_LIST_PATH}/${item.id}`,
+            {
+                state: {
+                    returnFilters: {
+                        statusFilter,
+                        directorateFilter,
+                        search,
+                    },
+                },
+            }
+        );
+
     };
 
     const closeDetail = () => {
+
         if (processing) {
             return;
         }
 
-        setSelected(null);
-        setForm(null);
-        setEditing(false);
-        setRejectOpen(false);
-        setRejectionReason('');
-        resetReplacementFiles();
+        navigate(
+            APPROVAL_LIST_PATH,
+            {
+                state: {
+                    filters:
+                        location.state?.returnFilters || {},
+                },
+            }
+        );
+
     };
 
     const closeAfterAction = () => {
-        setSelected(null);
-        setForm(null);
+
         setEditing(false);
         setRejectOpen(false);
         setRejectionReason('');
         resetReplacementFiles();
+
     };
 
     const startEdit = () => {
@@ -967,6 +1072,754 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
         }
     };
 
+    if (isDetailPage) {
+
+        if (loading) {
+
+            return (
+                <div className="card border shadow-sm rounded-3">
+                    <div className="card-body p-5 text-center">
+
+                        <span
+                            className="spinner-border text-danger"
+                            role="status"
+                            aria-label="Memuat detail"
+                        />
+
+                        <p className="text-muted mt-3 mb-0">
+                            Memuat detail pengajuan...
+                        </p>
+
+                    </div>
+                </div>
+            );
+
+        }
+
+        if (detailError || !selected) {
+
+            return (
+                <div className="container-fluid px-0">
+
+                    <button
+                        type="button"
+                        className="btn btn-link text-danger text-decoration-none fw-bold px-0 mb-3"
+                        onClick={closeDetail}
+                    >
+                        <i className="bi bi-arrow-left me-2" />
+                        Kembali ke Approval Jadwal Direktorat
+                    </button>
+
+                    <div className="card border shadow-sm rounded-3">
+                        <div className="card-body p-5 text-center">
+
+                            <i className="bi bi-exclamation-circle text-danger fs-1" />
+
+                            <h5 className="fw-bold mt-3">
+                                Detail Pengajuan Tidak Tersedia
+                            </h5>
+
+                            <p className="text-muted">
+                                {detailError || 'Pengajuan tidak ditemukan.'}
+                            </p>
+
+                            <button
+                                type="button"
+                                className="btn btn-outline-primary btn-sm"
+                                onClick={loadRequests}
+                            >
+                                <i className="bi bi-arrow-clockwise me-1" />
+                                Coba Lagi
+                            </button>
+
+                        </div>
+                    </div>
+
+                </div>
+            );
+
+        }
+
+        return (
+            <div className="container-fluid px-0">
+
+                <header className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+
+                    <div className="min-w-0">
+
+                        <button
+                            type="button"
+                            className="btn btn-link text-danger fw-bold text-decoration-none d-inline-flex align-items-center gap-2 px-0 mb-3"
+                            onClick={closeDetail}
+                            disabled={processing}
+                        >
+                            <i className="bi bi-arrow-left" />
+                            Kembali ke Approval Jadwal Direktorat
+                        </button>
+
+                        <h2 className="fw-bold mb-2">
+                            Detail Pengajuan Jadwal Direktorat
+                        </h2>
+
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+
+                            <span className="fw-semibold text-muted text-break">
+                                {selected.title || 'Pengajuan Jadwal'}
+                            </span>
+
+                            <StatusBadge
+                                status={selected.status}
+                            />
+
+                        </div>
+
+                    </div>
+
+                    <div className="text-lg-end">
+
+                        <div className="small text-muted">
+                            Tanggal Pengajuan
+                        </div>
+
+                        <div className="fw-bold">
+                            {formatDateTime(selected.created_at)}
+                        </div>
+
+                    </div>
+
+                </header>
+
+                {!canProcess && (
+                    <div className="alert alert-info border-0 rounded-3 mb-4">
+
+                        <i className="bi bi-eye me-2" />
+
+                        Kamu dapat melihat detail pengajuan,
+                        tetapi tidak memiliki izin memproses approval.
+
+                    </div>
+                )}
+
+                <section className="card border shadow-sm rounded-3 mb-4">
+
+                    <div className="card-header bg-white border-bottom p-3">
+
+                        <h5 className="fw-bold mb-1">
+                            {editing
+                                ? 'Edit Informasi Pengajuan'
+                                : 'Informasi Pengajuan'}
+                        </h5>
+
+                        <div className="small text-muted">
+                            Informasi agenda, pemohon, dan lampiran kegiatan.
+                        </div>
+
+                    </div>
+
+                    <div className="card-body p-3 p-lg-4">
+
+                {editing && form ? (
+                    <div className="row g-3">
+                        <EditField
+                            label="Unit Pengaju"
+                            required
+                        >
+                            <select
+                                className="form-select"
+                                value={form.requester_unit}
+                                onChange={(event) =>
+                                    updateField(
+                                        'requester_unit',
+                                        event.target.value
+                                    )
+                                }
+                                disabled={
+                                    processing ||
+                                    unitLoading ||
+                                    Boolean(unitError)
+                                }
+                                required
+                            >
+                                <option value="">
+                                    Pilih Unit / Program Studi
+                                </option>
+
+                                {selected?.requester_unit &&
+                                    !masterUnits.includes(
+                                        selected.requester_unit
+                                    ) && (
+                                        <option
+                                            value={selected.requester_unit}
+                                        >
+                                            {selected.requester_unit}
+                                            {' '}(Unit lama)
+                                        </option>
+                                    )}
+
+                                {masterUnits.map((unit) => (
+                                    <option
+                                        key={unit}
+                                        value={unit}
+                                    >
+                                        {unit}
+                                    </option>
+                                ))}
+                            </select>
+
+                            {unitError && (
+                                <div className="small text-danger mt-2">
+                                    {unitError}.
+                                    Muat ulang halaman.
+                                </div>
+                            )}
+
+                        </EditField>
+
+                        <EditField
+                            label="Nama PIC"
+                            required
+                        >
+                            <input
+                                className="form-control"
+                                maxLength={255}
+                                value={form.pic_name}
+                                onChange={(event) =>
+                                    updateField(
+                                        'pic_name',
+                                        event.target.value
+                                    )
+                                }
+                            />
+                        </EditField>
+
+                        <EditField
+                            label="Agenda Untuk"
+                            required
+                        >
+                            <select
+                                className="form-select"
+                                value={form.directorate}
+                                onChange={(event) =>
+                                    updateField(
+                                        'directorate',
+                                        event.target.value
+                                    )
+                                }
+                            >
+                                {DIRECTORATES.map((item) => (
+                                    <option
+                                        key={item.value}
+                                        value={item.value}
+                                    >
+                                        {item.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </EditField>
+
+                        <EditField
+                            label="Kategori Agenda"
+                        >
+                            <select
+                                className="form-select"
+                                value={form.agenda_type}
+                                onChange={(event) =>
+                                    updateField(
+                                        'agenda_type',
+                                        event.target.value
+                                    )
+                                }
+                            >
+                                {TYPES.map((type) => (
+                                    <option
+                                        key={type}
+                                        value={type}
+                                    >
+                                        {type}
+                                    </option>
+                                ))}
+                            </select>
+                        </EditField>
+
+                        <EditField
+                            label="Judul Agenda"
+                            required
+                            span="col-12"
+                        >
+                            <input
+                                className="form-control"
+                                maxLength={255}
+                                value={form.title}
+                                onChange={(event) =>
+                                    updateField(
+                                        'title',
+                                        event.target.value
+                                    )
+                                }
+                            />
+                        </EditField>
+
+                        <EditField
+                            label="Tanggal Kegiatan"
+                            required
+                        >
+                            <input
+                                type="date"
+                                className="form-control"
+                                value={form.event_date}
+                                onChange={(event) =>
+                                    updateField(
+                                        'event_date',
+                                        event.target.value
+                                    )
+                                }
+                            />
+                        </EditField>
+
+                        <EditField
+                            label="Lokasi"
+                        >
+                            <input
+                                className="form-control"
+                                maxLength={255}
+                                value={form.location}
+                                onChange={(event) =>
+                                    updateField(
+                                        'location',
+                                        event.target.value
+                                    )
+                                }
+                            />
+                        </EditField>
+
+                        <div className="col-12">
+                            <div className="form-check form-switch">
+                                <input
+                                    type="checkbox"
+                                    className="form-check-input"
+                                    checked={form.all_day}
+                                    onChange={(event) =>
+                                        updateField(
+                                            'all_day',
+                                            event.target.checked
+                                        )
+                                    }
+                                />
+
+                                <label className="form-check-label fw-bold">
+                                    Sepanjang Hari
+                                </label>
+                            </div>
+                        </div>
+
+                        {!form.all_day && (
+                            <>
+                                <EditField label="Jam Mulai">
+                                    <input
+                                        type="time"
+                                        className="form-control"
+                                        value={form.start_time}
+                                        onChange={(event) =>
+                                            updateField(
+                                                'start_time',
+                                                event.target.value
+                                            )
+                                        }
+                                    />
+                                </EditField>
+
+                                <EditField label="Jam Selesai">
+                                    <input
+                                        type="time"
+                                        className="form-control"
+                                        value={form.end_time}
+                                        onChange={(event) =>
+                                            updateField(
+                                                'end_time',
+                                                event.target.value
+                                            )
+                                        }
+                                    />
+                                </EditField>
+                            </>
+                        )}
+
+                        <div className="col-12">
+                            <label className="form-label fw-bold">
+                                Deskripsi / Keperluan
+                            </label>
+
+                            <textarea
+                                rows={4}
+                                className="form-control"
+                                maxLength={5000}
+                                value={form.description}
+                                onChange={(event) =>
+                                    updateField(
+                                        'description',
+                                        event.target.value
+                                    )
+                                }
+                            />
+                        </div>
+
+                        <div className="col-12">
+                            <div className="form-check form-switch">
+                                <input
+                                    type="checkbox"
+                                    className="form-check-input"
+                                    checked={form.is_public}
+                                    onChange={(event) =>
+                                        updateField(
+                                            'is_public',
+                                            event.target.checked
+                                        )
+                                    }
+                                />
+
+                                <label className="form-check-label fw-bold">
+                                    Tampilkan di Kalender Publik
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className="col-12">
+                            <hr className="my-2" />
+
+                            <h6 className="fw-bold mb-1">
+                                <i className="bi bi-paperclip text-danger me-2" />
+                                Edit Lampiran Kegiatan
+                            </h6>
+
+                            <p className="small text-muted mb-3">
+                                Unggah file baru hanya jika
+                                ingin mengganti dokumen lama.
+                            </p>
+                        </div>
+
+                        <EditDocument
+                            id="edit_rundown"
+                            title="Rundown Kegiatan"
+                            existingName={
+                                selected.rundown_name
+                            }
+                            file={newRundown}
+                            required
+                            disabled={processing}
+                            onChange={(event) =>
+                                handleAttachmentChange(
+                                    event,
+                                    setNewRundown,
+                                    'Rundown'
+                                )
+                            }
+                            onRemove={() =>
+                                removeAttachment(
+                                    'edit_rundown',
+                                    setNewRundown
+                                )
+                            }
+                        />
+
+                        <EditDocument
+                            id="edit_tor"
+                            title="TOR (Term of Reference)"
+                            existingName={
+                                selected.tor_name
+                            }
+                            file={newTor}
+                            disabled={processing}
+                            onChange={(event) =>
+                                handleAttachmentChange(
+                                    event,
+                                    setNewTor,
+                                    'TOR'
+                                )
+                            }
+                            onRemove={() =>
+                                removeAttachment(
+                                    'edit_tor',
+                                    setNewTor
+                                )
+                            }
+                        />
+                    </div>
+                ) : (
+                    <>
+                        <div className="row g-3 mb-4">
+                            <DetailItem
+                                label="Pemohon"
+                                value={selected.requester_name}
+                            />
+
+                            <DetailItem
+                                label="Unit Pengaju"
+                                value={selected.requester_unit}
+                            />
+
+                            <DetailItem
+                                label="Nama PIC"
+                                value={selected.pic_name}
+                            />
+
+                            <DetailItem
+                                label="Agenda Untuk"
+                                value={getDirectorateLabel(
+                                    selected.directorate
+                                )}
+                            />
+
+                            <DetailItem
+                                label="Judul Agenda"
+                                value={selected.title}
+                            />
+
+                            <DetailItem
+                                label="Tanggal"
+                                value={formatDate(
+                                    selected.event_date
+                                )}
+                            />
+
+                            <DetailItem
+                                label="Waktu"
+                                value={
+                                    selected.all_day
+                                        ? 'Sepanjang Hari'
+                                        : `${formatTime(
+                                              selected.start_time
+                                          )} - ${formatTime(
+                                              selected.end_time
+                                          )}`
+                                }
+                            />
+
+                            <DetailItem
+                                label="Kategori"
+                                value={selected.agenda_type}
+                            />
+
+                            <DetailItem
+                                label="Lokasi"
+                                value={selected.location}
+                            />
+
+                            <DetailItem
+                                label="Visibilitas"
+                                value={
+                                    selected.is_public
+                                        ? 'Publik'
+                                        : 'Internal'
+                                }
+                            />
+
+                            <DetailItem
+                                label="Tanggal Pengajuan"
+                                value={formatDateTime(
+                                    selected.created_at
+                                )}
+                            />
+                        </div>
+
+                        <div className="bg-light rounded-4 p-3 mb-4">
+                            <strong className="d-block mb-2">
+                                Deskripsi / Keperluan
+                            </strong>
+
+                            <div
+                                style={{
+                                    whiteSpace: 'pre-wrap',
+                                }}
+                            >
+                                {selected.description || '-'}
+                            </div>
+                        </div>
+
+                        <DirectorateDocuments
+                            request={selected}
+                            compact
+                        />
+
+                        {selected.edited_by && (
+                            <div className="small text-muted mt-3">
+                                <i className="bi bi-pencil-square me-2" />
+                                Terakhir diedit oleh{' '}
+                                <strong>
+                                    {selected.editor_name || '-'}
+                                </strong>
+                                {' • '}
+                                {formatDateTime(
+                                    selected.edited_at
+                                )}
+                            </div>
+                        )}
+
+                        <RequestActionHistory
+                            key={`directorate-${selected.id}`}
+                            service="directorate_schedule"
+                            requestId={selected.id}
+                            refreshKey={
+                                selected.status + ':' +
+                                (selected.edited_at || '') + ':' +
+                                (selected.reviewed_at || '')
+                            }
+                        />
+
+                        {selected.reviewed_by && (
+                            <div className="small text-muted mt-2">
+                                <i className="bi bi-person-check me-2" />
+                                Diproses oleh{' '}
+                                <strong>
+                                    {selected.reviewer_name || '-'}
+                                </strong>
+                                {' • '}
+                                {formatDateTime(
+                                    selected.reviewed_at
+                                )}
+                            </div>
+                        )}
+
+                        {selected.status === 'rejected' && (
+                            <div className="alert alert-danger border-0 rounded-4 mt-3 mb-0">
+                                <strong>
+                                    Alasan Penolakan
+                                </strong>
+
+                                <p className="mb-0 mt-2">
+                                    {selected.rejection_reason || '-'}
+                                </p>
+                            </div>
+                        )}
+                    </>
+                )}
+
+                {canProcess && rejectOpen && !editing && (
+                    <div className="border rounded-4 p-3 mt-3">
+                        <label className="form-label fw-bold">
+                            Alasan Penolakan
+                        </label>
+
+                        <textarea
+                            className="form-control"
+                            rows={3}
+                            maxLength={2000}
+                            value={rejectionReason}
+                            onChange={(event) =>
+                                setRejectionReason(
+                                    event.target.value
+                                )
+                            }
+                            placeholder="Masukkan alasan penolakan..."
+                        />
+                    </div>
+                )}
+
+
+                    </div>
+
+                    <div className="card-footer bg-white border-top p-3">
+
+                        <div className="d-flex justify-content-end flex-wrap gap-2">
+
+                <button
+                    type="button"
+                    className="btn btn-light border rounded-pill"
+                    disabled={processing}
+                    onClick={closeDetail}
+                >
+                    Kembali
+                </button>
+
+                {canProcess && selected.status === 'pending' && (
+                    editing ? (
+                        <>
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary rounded-pill"
+                                disabled={processing}
+                                onClick={cancelEdit}
+                            >
+                                Batal Edit
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn btn-primary rounded-pill"
+                                disabled={processing}
+                                onClick={saveEdit}
+                            >
+                                {processing ? (
+                                    <>
+                                        <span className="spinner-border spinner-border-sm me-2" />
+                                        Menyimpan...
+                                    </>
+                                ) : (
+                                    <>
+                                        <i className="bi bi-save me-2" />
+                                        Simpan Perubahan
+                                    </>
+                                )}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary rounded-pill"
+                                disabled={processing}
+                                onClick={startEdit}
+                            >
+                                <i className="bi bi-pencil-square me-2" />
+                                Edit
+                            </button>
+
+                            {rejectOpen ? (
+                                <button
+                                    type="button"
+                                    className="btn btn-danger rounded-pill"
+                                    disabled={processing}
+                                    onClick={reject}
+                                >
+                                    Konfirmasi Tolak
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-danger rounded-pill"
+                                    disabled={processing}
+                                    onClick={() =>
+                                        setRejectOpen(true)
+                                    }
+                                >
+                                    Tolak
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                className="btn btn-success rounded-pill"
+                                disabled={processing}
+                                onClick={approve}
+                            >
+                                <i className="bi bi-check-circle me-2" />
+                                Setujui
+                            </button>
+                        </>
+                    )
+                )}
+
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+        );
+
+    }
+
     return (
         <div className="container-fluid px-0">
             <header className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -1123,705 +1976,58 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                             Tidak ada pengajuan yang sesuai filter.
                         </div>
                     ) : (
-                        <div className="table-responsive">
-                            <table className="table align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Pengajuan</th>
-                                        <th>Unit / PIC</th>
-                                        <th>Direktorat</th>
-                                        <th>Tanggal</th>
-                                        <th>Status</th>
-                                        <th className="text-end">
-                                            Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
+                        <CompactListTable
+                            rows={filteredRequests}
+                            standalone={false}
+                            caption="Daftar approval jadwal Direktorat"
+                            minWidth={900}
+                            columns={[
+                                'Pengajuan',
+                                'Pemohon',
+                                'Unit / PIC',
+                                'Direktorat',
+                                'Tanggal',
+                                'Status',
+                                'Aksi',
+                            ]}
+                            renderCells={item => [
+                                <CompactPrimary
+                                    title={item.title}
+                                />,
 
-                                <tbody>
-                                    {filteredRequests.map((item) => (
-                                        <tr key={item.id}>
-                                            <td>
-                                                <strong>
-                                                    {item.title}
-                                                </strong>
+                                item.requester_name || '-',
 
-                                                <div className="small text-muted mt-1">
-                                                    {item.requester_name || '-'}
-                                                </div>
-                                            </td>
+                                <CompactPrimary
+                                    title={item.requester_unit || '-'}
+                                    subtitle={item.pic_name}
+                                />,
 
-                                            <td>
-                                                {item.requester_unit || '-'}
+                                getDirectorateLabel(item.directorate),
 
-                                                <div className="small text-muted">
-                                                    {item.pic_name || '-'}
-                                                </div>
-                                            </td>
+                                <span className="text-nowrap">
+                                    {formatDate(item.event_date)}
+                                </span>,
 
-                                            <td>
-                                                {getDirectorateLabel(
-                                                    item.directorate
-                                                )}
-                                            </td>
+                                <CompactStatus
+                                    status={item.status}
+                                    label={STATUS[item.status]?.label}
+                                />,
 
-                                            <td>
-                                                {formatDate(
-                                                    item.event_date
-                                                )}
-                                            </td>
-
-                                            <td>
-                                                <StatusBadge
-                                                    status={item.status}
-                                                />
-                                            </td>
-
-                                            <td className="text-end">
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-outline-danger rounded-pill"
-                                                    onClick={() =>
-                                                        openDetail(item)
-                                                    }
-                                                >
-                                                    <i className="bi bi-eye me-1" />
-                                                    Detail
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-primary"
+                                    onClick={() => openDetail(item)}
+                                >
+                                    <i className="bi bi-eye me-1" />
+                                    Detail
+                                </button>,
+                            ]}
+                        />
                     )}
                 </div>
             </section>
 
-            {selected && (
-                <div
-                    className="modal d-block"
-                    tabIndex={-1}
-                    role="dialog"
-                    aria-modal="true"
-                    style={{
-                        background: 'rgba(15,23,42,.65)',
-                    }}
-                >
-                    <div className="modal-dialog modal-xl modal-dialog-scrollable">
-                        <div className="modal-content border-0 rounded-4">
-                            <div className="modal-header p-4">
-                                <div className="min-w-0">
-                                    <h5 className="modal-title fw-bold text-break">
-                                        {selected.title}
-                                    </h5>
 
-                                    <div className="mt-2">
-                                        <StatusBadge
-                                            status={selected.status}
-                                        />
-                                    </div>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    className="btn-close"
-                                    disabled={processing}
-                                    onClick={closeDetail}
-                                    aria-label="Tutup"
-                                />
-                            </div>
-
-                            <div className="modal-body p-4">
-                                {editing && form ? (
-                                    <div className="row g-3">
-                                        <EditField
-                                            label="Unit Pengaju"
-                                            required
-                                        >
-                                            <select
-                                                className="form-select"
-                                                value={form.requester_unit}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'requester_unit',
-                                                        event.target.value
-                                                    )
-                                                }
-                                                disabled={
-                                                    processing ||
-                                                    unitLoading ||
-                                                    Boolean(unitError)
-                                                }
-                                                required
-                                            >
-                                                <option value="">
-                                                    Pilih Unit / Program Studi
-                                                </option>
-
-                                                {selected?.requester_unit &&
-                                                    !masterUnits.includes(
-                                                        selected.requester_unit
-                                                    ) && (
-                                                        <option
-                                                            value={selected.requester_unit}
-                                                        >
-                                                            {selected.requester_unit}
-                                                            {' '}(Unit lama)
-                                                        </option>
-                                                    )}
-
-                                                {masterUnits.map((unit) => (
-                                                    <option
-                                                        key={unit}
-                                                        value={unit}
-                                                    >
-                                                        {unit}
-                                                    </option>
-                                                ))}
-                                            </select>
-
-                                            {unitError && (
-                                                <div className="small text-danger mt-2">
-                                                    {unitError}.
-                                                    Muat ulang halaman.
-                                                </div>
-                                            )}
-
-                                        </EditField>
-
-                                        <EditField
-                                            label="Nama PIC"
-                                            required
-                                        >
-                                            <input
-                                                className="form-control"
-                                                maxLength={255}
-                                                value={form.pic_name}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'pic_name',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </EditField>
-
-                                        <EditField
-                                            label="Agenda Untuk"
-                                            required
-                                        >
-                                            <select
-                                                className="form-select"
-                                                value={form.directorate}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'directorate',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            >
-                                                {DIRECTORATES.map((item) => (
-                                                    <option
-                                                        key={item.value}
-                                                        value={item.value}
-                                                    >
-                                                        {item.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </EditField>
-
-                                        <EditField
-                                            label="Kategori Agenda"
-                                        >
-                                            <select
-                                                className="form-select"
-                                                value={form.agenda_type}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'agenda_type',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            >
-                                                {TYPES.map((type) => (
-                                                    <option
-                                                        key={type}
-                                                        value={type}
-                                                    >
-                                                        {type}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </EditField>
-
-                                        <EditField
-                                            label="Judul Agenda"
-                                            required
-                                            span="col-12"
-                                        >
-                                            <input
-                                                className="form-control"
-                                                maxLength={255}
-                                                value={form.title}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'title',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </EditField>
-
-                                        <EditField
-                                            label="Tanggal Kegiatan"
-                                            required
-                                        >
-                                            <input
-                                                type="date"
-                                                className="form-control"
-                                                value={form.event_date}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'event_date',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </EditField>
-
-                                        <EditField
-                                            label="Lokasi"
-                                        >
-                                            <input
-                                                className="form-control"
-                                                maxLength={255}
-                                                value={form.location}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'location',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </EditField>
-
-                                        <div className="col-12">
-                                            <div className="form-check form-switch">
-                                                <input
-                                                    type="checkbox"
-                                                    className="form-check-input"
-                                                    checked={form.all_day}
-                                                    onChange={(event) =>
-                                                        updateField(
-                                                            'all_day',
-                                                            event.target.checked
-                                                        )
-                                                    }
-                                                />
-
-                                                <label className="form-check-label fw-bold">
-                                                    Sepanjang Hari
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        {!form.all_day && (
-                                            <>
-                                                <EditField label="Jam Mulai">
-                                                    <input
-                                                        type="time"
-                                                        className="form-control"
-                                                        value={form.start_time}
-                                                        onChange={(event) =>
-                                                            updateField(
-                                                                'start_time',
-                                                                event.target.value
-                                                            )
-                                                        }
-                                                    />
-                                                </EditField>
-
-                                                <EditField label="Jam Selesai">
-                                                    <input
-                                                        type="time"
-                                                        className="form-control"
-                                                        value={form.end_time}
-                                                        onChange={(event) =>
-                                                            updateField(
-                                                                'end_time',
-                                                                event.target.value
-                                                            )
-                                                        }
-                                                    />
-                                                </EditField>
-                                            </>
-                                        )}
-
-                                        <div className="col-12">
-                                            <label className="form-label fw-bold">
-                                                Deskripsi / Keperluan
-                                            </label>
-
-                                            <textarea
-                                                rows={4}
-                                                className="form-control"
-                                                maxLength={5000}
-                                                value={form.description}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        'description',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </div>
-
-                                        <div className="col-12">
-                                            <div className="form-check form-switch">
-                                                <input
-                                                    type="checkbox"
-                                                    className="form-check-input"
-                                                    checked={form.is_public}
-                                                    onChange={(event) =>
-                                                        updateField(
-                                                            'is_public',
-                                                            event.target.checked
-                                                        )
-                                                    }
-                                                />
-
-                                                <label className="form-check-label fw-bold">
-                                                    Tampilkan di Kalender Publik
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <div className="col-12">
-                                            <hr className="my-2" />
-
-                                            <h6 className="fw-bold mb-1">
-                                                <i className="bi bi-paperclip text-danger me-2" />
-                                                Edit Lampiran Kegiatan
-                                            </h6>
-
-                                            <p className="small text-muted mb-3">
-                                                Unggah file baru hanya jika
-                                                ingin mengganti dokumen lama.
-                                            </p>
-                                        </div>
-
-                                        <EditDocument
-                                            id="edit_rundown"
-                                            title="Rundown Kegiatan"
-                                            existingName={
-                                                selected.rundown_name
-                                            }
-                                            file={newRundown}
-                                            required
-                                            disabled={processing}
-                                            onChange={(event) =>
-                                                handleAttachmentChange(
-                                                    event,
-                                                    setNewRundown,
-                                                    'Rundown'
-                                                )
-                                            }
-                                            onRemove={() =>
-                                                removeAttachment(
-                                                    'edit_rundown',
-                                                    setNewRundown
-                                                )
-                                            }
-                                        />
-
-                                        <EditDocument
-                                            id="edit_tor"
-                                            title="TOR (Term of Reference)"
-                                            existingName={
-                                                selected.tor_name
-                                            }
-                                            file={newTor}
-                                            disabled={processing}
-                                            onChange={(event) =>
-                                                handleAttachmentChange(
-                                                    event,
-                                                    setNewTor,
-                                                    'TOR'
-                                                )
-                                            }
-                                            onRemove={() =>
-                                                removeAttachment(
-                                                    'edit_tor',
-                                                    setNewTor
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                ) : (
-                                    <>
-                                        <div className="row g-3 mb-4">
-                                            <DetailItem
-                                                label="Pemohon"
-                                                value={selected.requester_name}
-                                            />
-
-                                            <DetailItem
-                                                label="Unit Pengaju"
-                                                value={selected.requester_unit}
-                                            />
-
-                                            <DetailItem
-                                                label="Nama PIC"
-                                                value={selected.pic_name}
-                                            />
-
-                                            <DetailItem
-                                                label="Agenda Untuk"
-                                                value={getDirectorateLabel(
-                                                    selected.directorate
-                                                )}
-                                            />
-
-                                            <DetailItem
-                                                label="Judul Agenda"
-                                                value={selected.title}
-                                            />
-
-                                            <DetailItem
-                                                label="Tanggal"
-                                                value={formatDate(
-                                                    selected.event_date
-                                                )}
-                                            />
-
-                                            <DetailItem
-                                                label="Waktu"
-                                                value={
-                                                    selected.all_day
-                                                        ? 'Sepanjang Hari'
-                                                        : `${formatTime(
-                                                              selected.start_time
-                                                          )} - ${formatTime(
-                                                              selected.end_time
-                                                          )}`
-                                                }
-                                            />
-
-                                            <DetailItem
-                                                label="Kategori"
-                                                value={selected.agenda_type}
-                                            />
-
-                                            <DetailItem
-                                                label="Lokasi"
-                                                value={selected.location}
-                                            />
-
-                                            <DetailItem
-                                                label="Visibilitas"
-                                                value={
-                                                    selected.is_public
-                                                        ? 'Publik'
-                                                        : 'Internal'
-                                                }
-                                            />
-
-                                            <DetailItem
-                                                label="Tanggal Pengajuan"
-                                                value={formatDateTime(
-                                                    selected.created_at
-                                                )}
-                                            />
-                                        </div>
-
-                                        <div className="bg-light rounded-4 p-3 mb-4">
-                                            <strong className="d-block mb-2">
-                                                Deskripsi / Keperluan
-                                            </strong>
-
-                                            <div
-                                                style={{
-                                                    whiteSpace: 'pre-wrap',
-                                                }}
-                                            >
-                                                {selected.description || '-'}
-                                            </div>
-                                        </div>
-
-                                        <DirectorateDocuments
-                                            request={selected}
-                                            compact
-                                        />
-
-                                        {selected.edited_by && (
-                                            <div className="small text-muted mt-3">
-                                                <i className="bi bi-pencil-square me-2" />
-                                                Terakhir diedit oleh{' '}
-                                                <strong>
-                                                    {selected.editor_name || '-'}
-                                                </strong>
-                                                {' • '}
-                                                {formatDateTime(
-                                                    selected.edited_at
-                                                )}
-                                            </div>
-                                        )}
-
-                                        <RequestActionHistory
-                                            key={`directorate-${selected.id}`}
-                                            service="directorate_schedule"
-                                            requestId={selected.id}
-                                            refreshKey={
-                                                selected.status + ':' +
-                                                (selected.edited_at || '') + ':' +
-                                                (selected.reviewed_at || '')
-                                            }
-                                        />
-
-                                        {selected.reviewed_by && (
-                                            <div className="small text-muted mt-2">
-                                                <i className="bi bi-person-check me-2" />
-                                                Diproses oleh{' '}
-                                                <strong>
-                                                    {selected.reviewer_name || '-'}
-                                                </strong>
-                                                {' • '}
-                                                {formatDateTime(
-                                                    selected.reviewed_at
-                                                )}
-                                            </div>
-                                        )}
-
-                                        {selected.status === 'rejected' && (
-                                            <div className="alert alert-danger border-0 rounded-4 mt-3 mb-0">
-                                                <strong>
-                                                    Alasan Penolakan
-                                                </strong>
-
-                                                <p className="mb-0 mt-2">
-                                                    {selected.rejection_reason || '-'}
-                                                </p>
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-
-                                {canProcess && rejectOpen && !editing && (
-                                    <div className="border rounded-4 p-3 mt-3">
-                                        <label className="form-label fw-bold">
-                                            Alasan Penolakan
-                                        </label>
-
-                                        <textarea
-                                            className="form-control"
-                                            rows={3}
-                                            maxLength={2000}
-                                            value={rejectionReason}
-                                            onChange={(event) =>
-                                                setRejectionReason(
-                                                    event.target.value
-                                                )
-                                            }
-                                            placeholder="Masukkan alasan penolakan..."
-                                        />
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="modal-footer p-3">
-                                <button
-                                    type="button"
-                                    className="btn btn-light border rounded-pill"
-                                    disabled={processing}
-                                    onClick={closeDetail}
-                                >
-                                    Tutup
-                                </button>
-
-                                {canProcess && selected.status === 'pending' && (
-                                    editing ? (
-                                        <>
-                                            <button
-                                                type="button"
-                                                className="btn btn-outline-secondary rounded-pill"
-                                                disabled={processing}
-                                                onClick={cancelEdit}
-                                            >
-                                                Batal Edit
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="btn btn-primary rounded-pill"
-                                                disabled={processing}
-                                                onClick={saveEdit}
-                                            >
-                                                {processing ? (
-                                                    <>
-                                                        <span className="spinner-border spinner-border-sm me-2" />
-                                                        Menyimpan...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="bi bi-save me-2" />
-                                                        Simpan Perubahan
-                                                    </>
-                                                )}
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <button
-                                                type="button"
-                                                className="btn btn-outline-secondary rounded-pill"
-                                                disabled={processing}
-                                                onClick={startEdit}
-                                            >
-                                                <i className="bi bi-pencil-square me-2" />
-                                                Edit
-                                            </button>
-
-                                            {rejectOpen ? (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-danger rounded-pill"
-                                                    disabled={processing}
-                                                    onClick={reject}
-                                                >
-                                                    Konfirmasi Tolak
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-outline-danger rounded-pill"
-                                                    disabled={processing}
-                                                    onClick={() =>
-                                                        setRejectOpen(true)
-                                                    }
-                                                >
-                                                    Tolak
-                                                </button>
-                                            )}
-
-                                            <button
-                                                type="button"
-                                                className="btn btn-success rounded-pill"
-                                                disabled={processing}
-                                                onClick={approve}
-                                            >
-                                                <i className="bi bi-check-circle me-2" />
-                                                Setujui
-                                            </button>
-                                        </>
-                                    )
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

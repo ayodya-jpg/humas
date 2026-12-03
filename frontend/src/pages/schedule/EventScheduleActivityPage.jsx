@@ -1,3 +1,4 @@
+import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import {
     useCallback,
     useEffect,
@@ -1398,219 +1399,161 @@ export default function EventScheduleActivityPage() {
                     </div>
                 )}
 
-                <div className="activity-timeline">
-                    {histories.map(
-                        (
-                            history
-                        ) => {
-                            const meta =
-                                getActionMeta(
-                                    history.action
-                                );
+                {histories.length > 0 && (
+                    <CompactListTable
+                        rows={histories}
+                        standalone={false}
+                        caption="Riwayat aktivitas jadwal"
+                        offset={Math.max(
+                            0,
+                            Number(pagination.from || 1) - 1
+                        )}
+                        minWidth={950}
+                        columns={[
+                            'Agenda',
+                            'Direktorat',
+                            'Tindakan',
+                            'Dilakukan Oleh',
+                            'Waktu',
+                            'Status Agenda',
+                        ]}
+                        renderCells={history => {
+                            const snapshot = getSnapshot(history);
+                            const meta = getActionMeta(history.action);
 
-                            const changes =
-                                getHistoryChanges(
-                                    history
-                                );
-
-                            const snapshot =
-                                getSnapshot(
-                                    history
-                                );
-
-                            const ownerLabel =
-                                history
-                                    .directorate_label ||
-                                getDirectorateLabel(
-                                    history
-                                        .directorate ||
-                                        snapshot
-                                            .directorate
-                                );
-
-                            return (
-                                <article
-                                    className={`activity-item ${meta.className}`}
-                                    key={
-                                        history.id
+                            return [
+                                <CompactPrimary
+                                    title={
+                                        history.event_title ||
+                                        'Agenda tanpa judul'
                                     }
-                                >
-                                    <div className="activity-marker">
-                                        <i
-                                            className={`bi ${meta.icon}`}
-                                        />
-                                    </div>
+                                />,
 
-                                    <div className="activity-item-body">
-                                        <div className="activity-item-top">
-                                            <div className="min-w-0">
-                                                <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                                    <span
-                                                        className={`activity-action-badge ${meta.className}`}
-                                                    >
-                                                        {
-                                                            meta.label
-                                                        }
-                                                    </span>
+                                history.directorate_label ||
+                                getDirectorateLabel(
+                                    history.directorate ||
+                                    snapshot.directorate
+                                ),
 
-                                                    <span className="activity-owner-badge">
-                                                        {
-                                                            ownerLabel
-                                                        }
-                                                    </span>
+                                <CompactStatus
+                                    status={history.action}
+                                    label={meta.label}
+                                />,
 
-                                                    <span
-                                                        className={`activity-status-badge ${
-                                                            history
-                                                                .event_exists
-                                                                ? 'active'
-                                                                : 'deleted'
-                                                        }`}
-                                                    >
-                                                        {history
-                                                            .event_exists
-                                                            ? 'Agenda aktif'
-                                                            : 'Agenda sudah dihapus'}
-                                                    </span>
-                                                </div>
+                                history.user_name || 'User tidak tersedia',
 
-                                                <h5 className="activity-event-title">
-                                                    {history
-                                                        .event_title ||
-                                                        'Agenda tanpa judul'}
-                                                </h5>
+                                <span className="text-nowrap">
+                                    {formatDateTime(history.created_at)}
+                                </span>,
 
-                                                <div className="activity-user-row">
-                                                    <i className="bi bi-person-circle" />
+                                <CompactStatus
+                                    status={
+                                        history.event_exists
+                                            ? 'active'
+                                            : 'deleted'
+                                    }
+                                    label={
+                                        history.event_exists
+                                            ? 'Agenda aktif'
+                                            : 'Agenda sudah dihapus'
+                                    }
+                                />,
+                            ];
+                        }}
+                        renderDetails={history => {
+                            const changes = getHistoryChanges(history);
+                            const snapshot = getSnapshot(history);
 
-                                                    <strong>
-                                                        {history
-                                                            .user_name ||
-                                                            'User tidak tersedia'}
-                                                    </strong>
-
-                                                    <span>
-                                                        •
-                                                    </span>
-
-                                                    <span>
-                                                        {formatDateTime(
-                                                            history
-                                                                .created_at
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            </div>
+                            if (history.action === 'updated') {
+                                return (
+                                    <div>
+                                        <div className="fw-semibold mb-2">
+                                            Detail Perubahan Agenda
                                         </div>
 
-                                        {history.action ===
-                                            'updated' && (
-                                            <div className="activity-change-grid">
-                                                {changes.length >
-                                                0 ? (
-                                                    changes.map(
-                                                        (
-                                                            change
-                                                        ) => (
-                                                            <div
-                                                                className="activity-change-card"
-                                                                key={
-                                                                    change.field
-                                                                }
-                                                            >
-                                                                <div className="activity-change-label">
-                                                                    {
-                                                                        change.label
-                                                                    }
-                                                                </div>
+                                        {changes.length > 0 ? (
+                                            <div className="table-responsive">
+                                                <table className="table table-sm table-bordered mb-0 bg-white">
+                                                    <thead className="table-light">
+                                                        <tr>
+                                                            <th>Field</th>
+                                                            <th>Sebelum</th>
+                                                            <th>Sesudah</th>
+                                                        </tr>
+                                                    </thead>
 
-                                                                <div className="activity-change-values">
-                                                                    <span className="activity-old-value">
-                                                                        {
-                                                                            change.oldValue
-                                                                        }
-                                                                    </span>
+                                                    <tbody>
+                                                        {changes.map(change => (
+                                                            <tr key={change.field}>
+                                                                <td className="fw-semibold">
+                                                                    {change.label}
+                                                                </td>
 
-                                                                    <i className="bi bi-arrow-right" />
+                                                                <td className="text-danger">
+                                                                    {change.oldValue}
+                                                                </td>
 
-                                                                    <span className="activity-new-value">
-                                                                        {
-                                                                            change.newValue
-                                                                        }
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        )
-                                                    )
-                                                ) : (
-                                                    <div className="activity-note">
-                                                        Agenda diperbarui tanpa perubahan field yang dapat ditampilkan.
-                                                    </div>
-                                                )}
+                                                                <td className="text-success">
+                                                                    {change.newValue}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
                                             </div>
-                                        )}
-
-                                        {(history.action ===
-                                            'created' ||
-                                            history.action ===
-                                                'deleted') && (
-                                            <div className="activity-snapshot-grid">
-                                                <div className="activity-snapshot-item">
-                                                    <span>
-                                                        Tanggal
-                                                    </span>
-
-                                                    <strong>
-                                                        {formatDate(
-                                                            snapshot
-                                                                .event_date
-                                                        )}
-                                                    </strong>
-                                                </div>
-
-                                                <div className="activity-snapshot-item">
-                                                    <span>
-                                                        Waktu
-                                                    </span>
-
-                                                    <strong>
-                                                        {getSnapshotTime(
-                                                            snapshot
-                                                        )}
-                                                    </strong>
-                                                </div>
-
-                                                <div className="activity-snapshot-item">
-                                                    <span>
-                                                        Lokasi
-                                                    </span>
-
-                                                    <strong>
-                                                        {snapshot
-                                                            .location ||
-                                                            '-'}
-                                                    </strong>
-                                                </div>
-
-                                                <div className="activity-snapshot-item">
-                                                    <span>
-                                                        Kategori
-                                                    </span>
-
-                                                    <strong>
-                                                        {snapshot
-                                                            .agenda_type ||
-                                                            '-'}
-                                                    </strong>
-                                                </div>
+                                        ) : (
+                                            <div className="small text-muted">
+                                                Agenda diperbarui tanpa perubahan field yang dapat ditampilkan.
                                             </div>
                                         )}
                                     </div>
-                                </article>
+                                );
+                            }
+
+                            return (
+                                <div>
+                                    <div className="fw-semibold mb-3">
+                                        Informasi Agenda
+                                    </div>
+
+                                    <div className="row g-3">
+                                        {[
+                                            [
+                                                'Tanggal',
+                                                formatDate(snapshot.event_date),
+                                            ],
+                                            [
+                                                'Waktu',
+                                                getSnapshotTime(snapshot),
+                                            ],
+                                            [
+                                                'Lokasi',
+                                                snapshot.location || '-',
+                                            ],
+                                            [
+                                                'Kategori',
+                                                snapshot.agenda_type || '-',
+                                            ],
+                                        ].map(([label, value]) => (
+                                            <div
+                                                key={label}
+                                                className="col-6 col-lg-3"
+                                            >
+                                                <div className="small text-muted">
+                                                    {label}
+                                                </div>
+
+                                                <div className="fw-semibold">
+                                                    {value}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
                             );
-                        }
-                    )}
-                </div>
+                        }}
+                    />
+                )}
 
                 {pagination.last_page >
                     1 && (

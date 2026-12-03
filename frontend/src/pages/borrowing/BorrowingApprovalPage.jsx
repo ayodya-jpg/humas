@@ -1,3 +1,4 @@
+import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -120,19 +121,20 @@ export default function BorrowingApprovalPage() {
                         <div className="col-lg-8">
                             <label className="form-label fw-semibold small">Filter status</label>
                             <div className="d-flex flex-wrap gap-2">
-                                {STATUS_OPTIONS.map((item) => (
-                                    <button
-                                        key={item.value} type="button"
-                                        className={`btn btn-sm rounded-pill ${
-                                            status === item.value ? 'btn-success' : 'btn-outline-success'
-                                        }`}
-                                        onClick={() => setStatus(item.value)}
-                                    >
-                                        {item.label} <span className="badge bg-white text-dark ms-1">
-                                            {counts[item.value] || 0}
-                                        </span>
-                                    </button>
-                                ))}
+                                <select
+    className="form-select"
+    aria-label="Filter status"
+    value={status}
+    onChange={event =>
+        setStatus(event.target.value)
+    }
+>
+    {STATUS_OPTIONS.map(item => (
+        <option key={item.value} value={item.value}>
+            {item.label} ({counts[item.value] || 0})
+        </option>
+    ))}
+</select>
                             </div>
                         </div>
                     </div>
@@ -148,66 +150,75 @@ export default function BorrowingApprovalPage() {
                     <p className="text-muted mb-0">Coba gunakan pencarian atau status lainnya.</p>
                 </div>
             ) : (
-                <div className="d-flex flex-column gap-3">
-                    {filteredRequests.map((request) => (
-                        <div key={request.id} className="card border-0 shadow-sm rounded-4">
-                            <div className="card-body p-3 p-lg-4">
-                                <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                                    <div className="d-flex gap-3 align-items-start">
-                                        <div className="rounded-3 bg-success-subtle text-success p-3">
-                                            <i className="bi bi-box-seam-fill fs-5" />
-                                        </div>
-                                        <div>
-                                            <div className="d-flex flex-wrap gap-2 mb-2">
-                                                <span className="badge text-bg-success">
-                                                    {request.borrow_code || `BRW-${request.id}`}
-                                                </span>
-                                                <span className="badge bg-light border text-dark">
-                                                    {STATUS_OPTIONS.find((x) => x.value === request.status)?.label || request.status}
-                                                </span>
-                                                <span className="badge bg-primary-subtle text-primary">
-                                                    {request.request_type === 'asset_request' ? 'Request Aset' : 'Peminjaman'}
-                                                </span>
-                                            </div>
-                                            <h5 className="fw-bold mb-1">
-                                                {request.purpose || 'Pengajuan Barang SEKPiM'}
-                                            </h5>
-                                            <div className="small text-muted">
-                                                Pemohon: {request.user?.name || request.pic_name || '-'}
-                                            </div>
+                <CompactListTable
+                    rows={filteredRequests}
+                    caption="Daftar approval SEKPiM"
+                    minWidth={1100}
+                    columns={[
+                        'Kode',
+                        'Keperluan',
+                        'Jenis',
+                        'Pemohon',
+                        'Unit',
+                        'Pengambilan',
+                        'Pengembalian',
+                        'Status',
+                        'Aksi',
+                    ]}
+                    renderCells={request => [
+                        <span className="fw-semibold text-nowrap">
+                            {request.borrow_code || `BRW-${request.id}`}
+                        </span>,
 
-                                            <div className="small text-muted mt-1">
+                        <CompactPrimary
+                            title={
+                                request.purpose ||
+                                'Pengajuan Barang SEKPiM'
+                            }
+                        >
+                            <CompactNote label="Catatan admin">
+                                {request.admin_note}
+                            </CompactNote>
+                        </CompactPrimary>,
 
-                                                <i className="bi bi-building me-1" />
+                        request.request_type === 'asset_request'
+                            ? 'Request Aset'
+                            : 'Peminjaman',
 
-                                                Unit: <span className="fw-semibold text-dark">
-                                                    {request.unit_name || 'Belum tercatat'}
-                                                </span>
+                        request.user?.name ||
+                        request.pic_name ||
+                        '-',
 
-                                            </div>
-                                            <div className="small text-muted mt-1">
-                                                Pengambilan: {dateLabel(request.borrow_date)}
-                                                {request.request_type !== 'asset_request' &&
-                                                    ` • Pengembalian: ${dateLabel(request.return_date)}`}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <Link
-                                        className="btn btn-success rounded-pill px-4"
-                                        to={`/admin/borrow-requests/${request.id}`}
-                                    >
-                                        <i className="bi bi-eye me-2" />Detail
-                                    </Link>
-                                </div>
-                                {request.admin_note && (
-                                    <div className="bg-light p-3 rounded-3 small mt-3">
-                                        Catatan admin: {request.admin_note}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                        request.unit_name || 'Belum tercatat',
+
+                        <span className="text-nowrap">
+                            {dateLabel(request.borrow_date)}
+                        </span>,
+
+                        <span className="text-nowrap">
+                            {request.request_type === 'asset_request'
+                                ? '-'
+                                : dateLabel(request.return_date)}
+                        </span>,
+
+                        <CompactStatus
+                            status={request.status}
+                            label={
+                                STATUS_OPTIONS.find(
+                                    item => item.value === request.status
+                                )?.label
+                            }
+                        />,
+
+                        <Link
+                            className="btn btn-sm btn-outline-primary"
+                            to={`/admin/borrow-requests/${request.id}`}
+                        >
+                            <i className="bi bi-eye me-1" />
+                            Detail
+                        </Link>,
+                    ]}
+                />
             )}
         </div>
     );
