@@ -232,7 +232,9 @@ class OrderController extends Controller
                                             ]
                                         ),
 
-                                    'unit_name' => $validated['unit_name'],
+                                    ...$this->resolveMerchandiseUnit(
+                                        $validated['unit_name']
+                                    ),
 
                                     'institution_name' =>
                                         trim(
@@ -699,7 +701,10 @@ class OrderController extends Controller
                                     ]
                                 ),
 
-                            'unit_name' => $validated['unit_name'],
+                            ...$this->resolveMerchandiseUnit(
+                                $validated['unit_name'],
+                                $lockedOrder
+                            ),
 
                             'institution_name' =>
                                 trim(
@@ -1166,6 +1171,13 @@ class OrderController extends Controller
             ], 500);
         }
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CATAT WAKTU MULAI PENGERJAAN
+    |--------------------------------------------------------------------------
+    */
+
 
     public function complete(
         Request $request,
@@ -1863,6 +1875,64 @@ class OrderController extends Controller
             'data' =>
                 null,
         ], 403);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RESOLVE MASTER UNIT MERCHANDISE
+    |--------------------------------------------------------------------------
+    */
+
+    private function resolveMerchandiseUnit(
+        string $name,
+        ?Order $existingOrder = null
+    ): array {
+
+        $sameUnit =
+            $existingOrder &&
+            (string) $existingOrder->unit_name ===
+                $name;
+
+        if ($sameUnit && $existingOrder->unit_id) {
+
+            return [
+                'unit_id' => $existingOrder->unit_id,
+                'unit_name' => $existingOrder->unit_name,
+            ];
+
+        }
+
+        $unit = DB::table('organizational_units')
+            ->where('name', $name)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$unit) {
+
+            if ($sameUnit) {
+
+                return [
+                    'unit_id' => null,
+                    'unit_name' => $existingOrder->unit_name,
+                ];
+
+            }
+
+            $this->abortJson(
+                'Unit tidak terdaftar atau sudah dinonaktifkan.',
+                422
+            );
+
+        }
+
+        return [
+            'unit_id' => $unit->id,
+            'unit_name' => $sameUnit
+                ? $existingOrder->unit_name
+                : $unit->name,
+        ];
+
     }
 
     private function abortJson(

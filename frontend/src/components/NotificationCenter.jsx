@@ -8,6 +8,10 @@ import {
 } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import api from '../api/axios';
+
+import {
+    buildServiceReminders,
+} from '../utils/borrowingReminder';
 import {
     getDefaultPath,
     hasPermission,
@@ -20,6 +24,10 @@ const readRows = (response) => {
     const data = response?.data?.data;
 
     if (Array.isArray(data)) return data;
+
+    if (Array.isArray(data?.requests)) {
+        return data.requests;
+    }
     if (Array.isArray(data?.data)) return data.data;
     return [];
 };
@@ -151,7 +159,9 @@ const buildUserNotifications = (items, kind, basePath) => {
             }
 
             if (kind === 'humas' && item.status === 'approved') {
-                meta = 'Request sedang diproses oleh tim Humas.';
+                meta = item.work_started_at
+                    ? 'Layanan sedang diproses oleh tim HUMAS.'
+                    : 'Layanan disetujui dan menunggu mulai proses.';
             }
 
             if (kind === 'humas' && item.status === 'completed') {
@@ -269,6 +279,133 @@ const buildStockNotifications = (products) =>
             };
         });
 
+/*
+|--------------------------------------------------------------------------
+| KETERANGAN NOTIFIKASI
+|--------------------------------------------------------------------------
+*/
+
+function getNotificationLabel(item) {
+
+    const id = String(item?.id || '');
+
+    const priority = Number(
+        item?.reminderPriority || 0
+    );
+
+    // Pengajuan menunggu approval.
+
+    if (
+        /^(order|humas|borrowing|schedule)-pending-/.test(id)
+    ) {
+
+        return {
+            text: 'Perlu persetujuan',
+            color: 'danger',
+        };
+
+    }
+
+    // Reminder seluruh layanan.
+
+    if (id.startsWith('service-reminder-')) {
+
+        // Pengembalian barang terlambat.
+
+        if (
+            id.startsWith(
+                'service-reminder-borrowing_return-'
+            ) &&
+            priority >= 600
+        ) {
+
+            return {
+                text: 'Perlu tindakan segera',
+                color: 'danger',
+            };
+
+        }
+
+        // Pengambilan melewati tanggal.
+
+        if (priority === 300) {
+
+            return {
+                text: 'Periksa status pengambilan',
+                color: 'danger',
+            };
+
+        }
+
+        // Agenda Direktorat.
+
+        if (
+            id.startsWith(
+                'service-reminder-directorate_event-'
+            )
+        ) {
+
+            return {
+                text: 'Agenda telah disetujui',
+                color: 'success',
+            };
+
+        }
+
+        // Layanan HUMAS.
+
+        if (
+            id.startsWith(
+                'service-reminder-humas_event-'
+            )
+        ) {
+
+            return priority === 200
+
+                ? {
+                    text: 'Menunggu hasil pekerjaan',
+                    color: 'info',
+                }
+
+                : {
+                    text: 'Pengingat kegiatan',
+                    color: 'primary',
+                };
+
+        }
+
+        // Pengembalian H-1 dan H-0.
+
+        if (
+            id.startsWith(
+                'service-reminder-borrowing_return-'
+            )
+        ) {
+
+            return {
+                text: 'Pengingat pengembalian',
+                color: 'warning-emphasis',
+            };
+
+        }
+
+        // Pengambilan Merchandise,
+        // Peminjaman, dan Request Barang.
+
+        return {
+            text: 'Menunggu pengambilan',
+            color: 'warning-emphasis',
+        };
+
+    }
+
+    return {
+        text: 'Perlu tindakan',
+        color: 'danger',
+    };
+
+}
+
 export default function NotificationCenter({ currentUser }) {
     const location = useLocation();
     const containerRef = useRef(null);
@@ -283,6 +420,9 @@ export default function NotificationCenter({ currentUser }) {
 
     const role = currentUser?.role || 'user';
     const basePath = role === 'user' ? '/user' : '/admin';
+
+    const canViewSchedules =
+        ['admin', 'superadmin'].includes(role);
 
     const canViewHistory = hasPermission(
         currentUser, 'request.history.view'
@@ -322,6 +462,33 @@ export default function NotificationCenter({ currentUser }) {
                 { key: 'myHumas', request: api.get('/my-humas-service-requests') },
                 { key: 'myBorrowing', request: api.get('/my-borrow-requests') }
             );
+        }
+
+        if (canViewHistory) {
+
+            calls.push({
+                key: 'mySchedules',
+                request: api.get(
+                    '/my-event-schedule-requests'
+                ),
+            });
+
+        }
+
+        if (canViewSchedules) {
+
+            calls.push({
+                key: 'schedules',
+                request: api.get(
+                    '/event-schedule-requests',
+                    {
+                        params: {
+                            status: 'approved',
+                        },
+                    }
+                ),
+            });
+
         }
 
         if (canViewOrders) {
@@ -399,6 +566,11 @@ export default function NotificationCenter({ currentUser }) {
                     data.humas || [],
                     data.borrowing || []
                 ),
+                ...buildServiceReminders(
+                    data,
+                    basePath
+                ),
+
                 ...buildStockNotifications(data.products || []),
             ];
 
@@ -406,11 +578,24 @@ export default function NotificationCenter({ currentUser }) {
                 new Map(result.map((item) => [item.id, item])).values()
             );
 
-            unique.sort(
-                (a, b) =>
-                    getVersion(b.sortDate) - getVersion(a.sortDate)
-            );
+            unique.sort((a, b) => {
 
+                const priorityDifference =
+                    Number(b.reminderPriority || 0) -
+                    Number(a.reminderPriority || 0);
+
+                if (priorityDifference !== 0) {
+
+                    return priorityDifference;
+
+                }
+
+                return (
+                    getVersion(b.sortDate) -
+                    getVersion(a.sortDate)
+                );
+
+            });
             setNotifications(unique);
             setReadKeys(data.reads || []);
         } catch (error) {
@@ -425,6 +610,7 @@ export default function NotificationCenter({ currentUser }) {
         }
     }, [
         basePath,
+        canViewSchedules,
         canViewHistory,
         canViewOrders,
         canViewHumas,
@@ -692,8 +878,10 @@ export default function NotificationCenter({ currentUser }) {
                                         </div>
 
                                         {notification.persistent && (
-                                            <div className="small text-danger fw-semibold mt-1">
-                                                Perlu tindakan
+                                            <div
+                                                className={`small fw-semibold mt-1 text-${getNotificationLabel(notification).color}`}
+                                            >
+                                                {getNotificationLabel(notification).text}
                                             </div>
                                         )}
                                     </div>

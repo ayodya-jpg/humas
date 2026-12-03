@@ -33,6 +33,11 @@ const TYPES = {
 };
 
 const STATUSES = {
+    processing: [
+        'Sedang Diproses',
+        'info',
+        'bi-arrow-repeat',
+    ],
     pending: ['Menunggu Persetujuan', 'warning', 'bi-hourglass-split'],
     revision: ['Perlu Revisi', 'info', 'bi-pencil-square'],
     approved: ['Disetujui', 'success', 'bi-check-circle-fill'],
@@ -412,7 +417,13 @@ export default function MyRequestDetailPage() {
         }
         : config;
 
-    const status = STATUSES[data?.status] || [
+    const status = STATUSES[
+        type === 'humas' &&
+        data?.status === 'approved' &&
+        data?.work_started_at
+            ? 'processing'
+            : data?.status
+    ] || [
         data?.status || 'Tidak diketahui',
         'secondary',
         'bi-info-circle-fill',
@@ -524,6 +535,30 @@ export default function MyRequestDetailPage() {
                 icon: 'bi-check-circle-fill',
                 status: 'done',
             });
+        }
+
+        if (
+            type === 'humas' &&
+            data.work_started_at &&
+            ['approved', 'completed'].includes(data.status)
+        ) {
+
+            steps.push({
+
+                label: 'Sedang Diproses',
+
+                description:
+                    'PIC HUMAS telah mulai mengerjakan layanan.',
+
+                icon: 'bi-arrow-repeat',
+
+                status:
+                    data.status === 'completed'
+                        ? 'done'
+                        : 'active',
+
+            });
+
         }
 
         if (isBorrow && ['borrowed', 'returned'].includes(data.status)) {

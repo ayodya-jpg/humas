@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../api/axios';
+import { ServiceContactPanel } from '../settings/ServiceContactsPage';
 import ProductDetailModal from '../../components/ProductDetailModal';
 import {
     closeAlert,
@@ -17,72 +18,13 @@ const SERVICE_KEY = 'merchandise';
 |--------------------------------------------------------------------------
 */
 
-const SEKPIM_CONTACT = {
-    name: 'Admin SEKPiM',
-    phone: '',
-};
-
-const SEKPIM_WHATSAPP_NUMBER = (() => {
-    const digits =
-        SEKPIM_CONTACT.phone.replace(/\D/g, '');
-
-    const normalized = digits.startsWith('0')
-        ? `62${digits.slice(1)}`
-        : digits;
-
-    return /^628\d{7,12}$/.test(normalized)
-        ? normalized
-        : '';
-})();
-
 export function SekpimMerchandiseContact() {
     return (
-        <div className="border rounded-4 p-3 mt-3 bg-white">
-            <div className="d-flex align-items-start gap-3">
-
-                <div
-                    className="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                    style={{
-                        width: 40,
-                        height: 40,
-                    }}
-                >
-                    <i className="bi bi-headset fs-5" />
-                </div>
-
-                <div className="flex-grow-1">
-                    <h6 className="fw-bold mb-1">
-                        Butuh bantuan?
-                    </h6>
-
-                    <p className="small text-muted mb-2">
-                        Hubungi Admin SEKPiM apabila mengalami
-                        kendala atau membutuhkan informasi
-                        mengenai pengajuan merchandise. 
-                    </p>
-
-                    {SEKPIM_WHATSAPP_NUMBER ? (
-                        <a
-                            href={`https://wa.me/${SEKPIM_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                                'Halo Admin SEKPiM, saya ingin menanyakan terkait pengajuan merchandise.'
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-sm btn-outline-success rounded-pill"
-                        >
-                            <i className="bi bi-whatsapp me-2" />
-
-                            Hubungi {SEKPIM_CONTACT.name}
-                        </a>
-                    ) : (
-                        <div className="small text-muted">
-                            Silakan hubungi Admin SEKPiM
-                            melalui saluran resmi unit.
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
+        <ServiceContactPanel
+            serviceKey="merchandise"
+            title="Butuh bantuan?"
+            description="Hubungi PIC SEKPiM untuk informasi dan tindak lanjut pengajuan merchandise."
+        />
     );
 }
 
@@ -1442,9 +1384,7 @@ export default function MerchandiseRequestPage() {
 
                     'Pantau status pengajuan melalui My Requests.',
 
-                    SEKPIM_WHATSAPP_NUMBER
-                        ? `Jika mengalami kendala, hubungi ${SEKPIM_CONTACT.name} di ${SEKPIM_CONTACT.phone}.`
-                        : 'Jika mengalami kendala, hubungi Admin SEKPiM melalui saluran resmi unit.',
+                    'Jika mengalami kendala, hubungi PIC pada bagian informasi kontak layanan.',
                 ].join('\n')
             );
 

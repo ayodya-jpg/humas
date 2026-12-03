@@ -31,6 +31,11 @@ const SERVICE_TYPES = {
 };
 
 const STATUS_CONFIG = {
+    processing: {
+        label: 'Sedang Diproses',
+        className: 'text-bg-info',
+        icon: 'bi-arrow-repeat',
+    },
     pending: {
         label: 'Menunggu',
         className: 'text-bg-warning',
@@ -69,6 +74,7 @@ const STATUS_CONFIG = {
 };
 
 const STATUS_OPTIONS = [
+    { value: 'processing', label: 'Sedang Diproses' },
     { value: 'all', label: 'Semua Status' },
     { value: 'pending', label: 'Menunggu' },
     { value: 'revision', label: 'Perlu Revisi' },
@@ -249,6 +255,12 @@ function normalizeHumas(item) {
 
     return {
         ...item,
+
+        status:
+            item.status === 'approved' &&
+            item.work_started_at
+                ? 'processing'
+                : item.status,
         requestType: 'humas',
         filterType: 'humas',
         serviceLabel: coverageLabel,
@@ -268,7 +280,6 @@ function normalizeHumas(item) {
             'Request layanan Humas',
 
         requestMeta: [
-            getResolvedUnitName(item),
             item.event_location,
         ]
             .filter(Boolean)
@@ -580,7 +591,7 @@ export default function MyRequestsPage() {
         ).length,
 
         approved: requests.filter(
-            (item) => item.status === 'approved'
+            (item) => ['approved', 'processing'].includes(item.status)
         ).length,
 
         borrowed: requests.filter(
@@ -635,6 +646,7 @@ export default function MyRequestsPage() {
                 item.rejection_reason,
                 item.applicant_name,
                 item.unit_name,
+                item.requester_unit,
                 item.other_unit_name,
                 item.pic_name,
                 item.pic_phone,
@@ -768,7 +780,7 @@ export default function MyRequestsPage() {
                 />
 
                 <StatisticCard
-                    label="Disetujui"
+                    label="Disetujui / Diproses"
                     value={statusCounts.approved}
                     icon="bi-check-circle-fill"
                     className="bg-success-subtle text-success"
@@ -1055,21 +1067,27 @@ export default function MyRequestsPage() {
                                                                 {item.requestDescription}
                                                             </div>
 
-                                                            {/* SEKPIM UNIT HISTORY */}
+                                                                                                                        {/* ALL SERVICE UNIT HISTORY */}
 
-                                                            {item.requestType === 'borrowing' && (
+                                                            <div className="small text-muted mt-1">
 
-                                                                <div className="small text-muted mt-1">
+                                                                <i className="bi bi-building me-1" />
 
-                                                                    <i className="bi bi-building me-1" />
+                                                                Unit: <span className="fw-semibold">
+                                                                    {
+                                                                        item.resolved_unit_name ||
+                                                                        (
+                                                                            item.unit_name === 'Lainnya'
+                                                                                ? item.other_unit_name || 'Lainnya'
+                                                                                : item.unit_name
+                                                                        ) ||
+                                                                        item.requester_unit ||
+                                                                        'Belum tercatat'
+                                                                    }
+                                                                </span>
 
-                                                                    Unit: <span className="fw-semibold">
-                                                                        {item.unit_name || 'Belum tercatat'}
-                                                                    </span>
+                                                            </div>
 
-                                                                </div>
-
-                                                            )}
 
                                                             {item.requestMeta && (
                                                                 <div className="small text-muted mt-1">

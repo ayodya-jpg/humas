@@ -21,3 +21,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Device Sessions Routes
+|--------------------------------------------------------------------------
+*/
+
+require __DIR__ . '/device-sessions.php';

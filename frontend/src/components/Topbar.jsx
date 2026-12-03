@@ -54,6 +54,51 @@ const ROLE_LABELS = {
 const createPageMap = (basePath) => [
     {
         match: (path) =>
+            path === '/admin/online-devices',
+
+        title: 'Perangkat Online',
+
+        subtitle:
+            'Daftar perangkat yang sedang terhubung.',
+
+        icon: 'bi-pc-display',
+    },
+
+    {
+        match: (path) =>
+            path === '/admin/action-history',
+
+        title: 'Riwayat Tindakan',
+
+        subtitle:
+            'Riwayat tindakan pengguna pada sistem.',
+
+        icon: 'bi-clock-history',
+    },
+    {
+        match: (path) =>
+            path === '/admin/login-history',
+
+        title: 'Riwayat Login',
+
+        subtitle:
+            'Pantau aktivitas autentikasi pengguna.',
+
+        icon: 'bi-clock-history',
+    },
+    {
+        match: (path) =>
+            path === '/admin/service-contacts',
+
+        title: 'Kontak & PIC Layanan',
+
+        subtitle:
+            'Kelola informasi kontak resmi setiap layanan.',
+
+        icon: 'bi-person-lines-fill',
+    },
+    {
+        match: (path) =>
             path === `${basePath}/dashboard`,
 
         title: 'Dashboard',

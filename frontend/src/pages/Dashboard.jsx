@@ -679,6 +679,455 @@ const ChartEmptyState = ({
     );
 };
 
+/*
+|--------------------------------------------------------------------------
+| TREN PENGAJUAN BERDASARKAN UNIT
+|--------------------------------------------------------------------------
+*/
+
+function UnitTrendSection({ data }) {
+
+    const [period, setPeriod] = useState(
+        data.daily_available ? 'day' : 'month'
+    );
+
+    const [selection, setSelection] = useState(null);
+
+    const colors = [
+
+        '#2563eb',
+        '#16a34a',
+        '#dc2626',
+        '#9333ea',
+        '#ea580c',
+        '#0891b2',
+        '#be185d',
+        '#475569',
+
+    ];
+
+    const units = data.units || [];
+
+    const registered = units.filter(
+        (unit) => unit.unit_id !== null
+    );
+
+    const defaults = (
+        registered.length ? registered : units
+    )
+        .slice(0, 5)
+        .map((unit) => unit.key);
+
+    const activeKeys = selection === null
+        ? defaults
+        : selection.filter((key) =>
+            units.some((unit) => unit.key === key)
+        );
+
+    const activeUnits = activeKeys
+        .map((key) =>
+            units.find((unit) => unit.key === key)
+        )
+        .filter(Boolean);
+
+    const effectivePeriod =
+        period === 'day' && data.daily_available
+            ? 'day'
+            : 'month';
+
+    const chartRows = effectivePeriod === 'day'
+        ? (data.daily || [])
+        : (data.monthly || []);
+
+    const toggleUnit = (key) => {
+
+        if (activeKeys.includes(key)) {
+
+            setSelection(
+                activeKeys.filter((value) => value !== key)
+            );
+
+        } else if (activeKeys.length < 8) {
+
+            setSelection([
+                ...activeKeys,
+                key,
+            ]);
+
+        }
+    };
+
+    return (
+
+        <section className="card border-0 shadow-sm rounded-5 mb-4">
+
+            <div className="card-body p-4">
+
+                <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+
+                    <div>
+
+                        <h4 className="fw-black mb-1">
+
+                            Tren Pengajuan Berdasarkan Unit
+
+                        </h4>
+
+                        <p className="small text-muted mb-0">
+
+                            Perkembangan penggunaan layanan
+                            berdasarkan tanggal pengajuan.
+
+                        </p>
+
+                    </div>
+
+                    <div className="btn-group">
+
+                        <button
+                            type="button"
+                            disabled={!data.daily_available}
+                            className={`btn btn-sm ${
+                                effectivePeriod === 'day'
+                                    ? 'btn-danger'
+                                    : 'btn-outline-secondary'
+                            }`}
+                            onClick={() => setPeriod('day')}
+                        >
+                            Harian
+                        </button>
+
+                        <button
+                            type="button"
+                            className={`btn btn-sm ${
+                                effectivePeriod === 'month'
+                                    ? 'btn-danger'
+                                    : 'btn-outline-secondary'
+                            }`}
+                            onClick={() => setPeriod('month')}
+                        >
+                            Bulanan
+                        </button>
+
+                    </div>
+
+                </div>
+
+                {!data.daily_available && (
+
+                    <div className="alert alert-light border small">
+
+                        Rentang lebih dari 366 hari.
+                        Gunakan tampilan bulanan untuk
+                        melihat tren pada periode tersebut.
+
+                    </div>
+
+                )}
+
+                {units.length > 0 ? (
+
+                    <>
+
+                        <div className="border rounded-3 p-3 mb-4">
+
+                            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+                                <div>
+
+                                    <h6 className="fw-bold mb-1">
+
+                                        Pilih Unit Pembanding
+
+                                    </h6>
+
+                                    <div className="small text-muted">
+
+                                        {activeKeys.length}/8 unit dipilih
+
+                                    </div>
+
+                                </div>
+
+                                <div className="d-flex gap-2">
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-secondary"
+                                        onClick={() => setSelection(null)}
+                                    >
+                                        Top 5 Unit
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-secondary"
+                                        onClick={() => setSelection([])}
+                                    >
+                                        Kosongkan
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                            <div
+                                className="row g-2"
+                                style={{
+                                    maxHeight: 210,
+                                    overflowY: 'auto',
+                                }}
+                            >
+
+                                {units.map((unit) => {
+
+                                    const index = activeKeys.indexOf(
+                                        unit.key
+                                    );
+
+                                    const checked = index >= 0;
+
+                                    return (
+
+                                        <div
+                                            className="col-md-6 col-xl-4"
+                                            key={unit.key}
+                                        >
+
+                                            <label className="d-flex align-items-center gap-2 border rounded-3 p-2 small h-100">
+
+                                                <input
+                                                    type="checkbox"
+                                                    className="form-check-input mt-0 flex-shrink-0"
+                                                    checked={checked}
+                                                    disabled={
+                                                        !checked &&
+                                                        activeKeys.length >= 8
+                                                    }
+                                                    onChange={() =>
+                                                        toggleUnit(unit.key)
+                                                    }
+                                                />
+
+                                                {checked && (
+
+                                                    <span
+                                                        className="rounded-circle flex-shrink-0"
+                                                        style={{
+                                                            width: 10,
+                                                            height: 10,
+                                                            backgroundColor: colors[index],
+                                                        }}
+                                                    />
+
+                                                )}
+
+                                                <span className="flex-grow-1">
+
+                                                    {unit.name}
+
+                                                </span>
+
+                                                <span className="fw-bold">
+
+                                                    {unit.total}
+
+                                                </span>
+
+                                            </label>
+
+                                        </div>
+
+                                    );
+
+                                })}
+
+                            </div>
+
+                        </div>
+
+                        {activeUnits.length > 0 ? (
+
+                            <>
+
+                                <div
+                                    style={{
+                                        width: '100%',
+                                        height: 390,
+                                    }}
+                                >
+
+                                    <ResponsiveContainer
+                                        width="100%"
+                                        height="100%"
+                                    >
+
+                                        <LineChart
+                                            data={chartRows}
+                                            margin={{
+                                                top: 15,
+                                                right: 20,
+                                                left: 0,
+                                                bottom: 15,
+                                            }}
+                                        >
+
+                                            <CartesianGrid
+                                                strokeDasharray="4 4"
+                                                vertical={false}
+                                                stroke="#e2e8f0"
+                                            />
+
+                                            <XAxis
+                                                dataKey="label"
+                                                tick={{
+                                                    fontSize: 11,
+                                                }}
+                                                minTickGap={30}
+                                                tickLine={false}
+                                            />
+
+                                            <YAxis
+                                                allowDecimals={false}
+                                                tickLine={false}
+                                                tick={{
+                                                    fontSize: 12,
+                                                }}
+                                            />
+
+                                            <Tooltip />
+
+                                            <Legend />
+
+                                            {activeUnits.map((unit, index) => (
+
+                                                <Line
+                                                    key={unit.key}
+                                                    type="linear"
+                                                    dataKey={unit.data_key}
+                                                    name={unit.name}
+                                                    stroke={colors[index]}
+                                                    strokeWidth={2.5}
+                                                    dot={
+                                                        chartRows.length <= 31
+                                                            ? { r: 3 }
+                                                            : false
+                                                    }
+                                                    activeDot={{
+                                                        r: 5,
+                                                    }}
+                                                    connectNulls={false}
+                                                />
+
+                                            ))}
+
+                                        </LineChart>
+
+                                    </ResponsiveContainer>
+
+                                </div>
+
+                                <div className="row g-2 mt-3">
+
+                                    {activeUnits.map((unit, index) => (
+
+                                        <div
+                                            className="col-md-6 col-xl-3"
+                                            key={unit.key}
+                                        >
+
+                                            <div className="border rounded-3 p-3 h-100">
+
+                                                <div
+                                                    className="small fw-semibold"
+                                                    style={{
+                                                        color: colors[index],
+                                                    }}
+                                                >
+
+                                                    {unit.name}
+
+                                                </div>
+
+                                                <h4 className="fw-bold mb-1 mt-2">
+
+                                                    {chartRows.reduce(
+                                                        (sum, row) =>
+                                                            sum + Number(
+                                                                row[unit.data_key] || 0
+                                                            ),
+                                                        0
+                                                    )}
+
+                                                </h4>
+
+                                                <div className="small text-muted">
+
+                                                    Total pengajuan
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                    ))}
+
+                                </div>
+
+                            </>
+
+                        ) : (
+
+                            <ChartEmptyState
+                                title="Pilih minimal satu unit untuk menampilkan tren."
+                            />
+
+                        )}
+
+                    </>
+
+                ) : (
+
+                    <ChartEmptyState
+                        title="Belum ada pengajuan berdasarkan unit pada filter ini."
+                    />
+
+                )}
+
+                {Number(data.excluded_requests || 0) > 0 && (
+
+                    <div className="alert alert-warning small mt-3">
+
+                        {data.excluded_requests} pengajuan
+                        tidak dimasukkan ke grafik karena
+                        tanggal pengajuan tidak tersedia
+                        atau berada di luar periode.
+
+                    </div>
+
+                )}
+
+                <div className="small text-muted mt-3">
+
+                    Grafik dihitung berdasarkan tanggal pengajuan,
+                    bukan tanggal pelaksanaan kegiatan.
+
+                    Satu pengajuan dihitung satu kali.
+
+                    Periode tanpa pengajuan ditampilkan dengan nilai nol.
+
+                    Agenda kalender tidak termasuk dalam tren unit.
+
+                </div>
+
+            </div>
+
+        </section>
+
+    );
+}
+
 export default function Dashboard() {
     const currentUser =
         getStoredUser();
@@ -771,6 +1220,9 @@ export default function Dashboard() {
     ] = useState(
         'all'
     );
+
+    const [unitFilter, setUnitFilter] =
+        useState('all');
 
     const [
         statusFilter,
@@ -897,6 +1349,9 @@ export default function Dashboard() {
                                 params: {
                                     service:
                                         filters.service,
+
+                                    unit_filter:
+                                        filters.unitFilter || 'all',
 
                                     status:
                                         filters.status,
@@ -1029,6 +1484,8 @@ export default function Dashboard() {
             service:
                 serviceFilter,
 
+            unitFilter,
+
             status:
                 statusFilter,
 
@@ -1039,6 +1496,8 @@ export default function Dashboard() {
     };
 
     const handleResetFilter = () => {
+
+        setUnitFilter('all');
         const range =
             getDateRangeByPreset(
                 '30days'
@@ -1065,6 +1524,9 @@ export default function Dashboard() {
         );
 
         setAppliedFilters({
+
+            unitFilter: 'all',
+
             service:
                 'all',
 
@@ -1119,8 +1581,10 @@ export default function Dashboard() {
                         {
                             params: {
                                 service:
-                                    appliedFilters
-                                        .service,
+                                    appliedFilters.service,
+
+                                unit_filter:
+                                    appliedFilters.unitFilter || 'all',
 
                                 status:
                                     appliedFilters
@@ -1914,6 +2378,51 @@ export default function Dashboard() {
                             </select>
                         </div>
 
+                        <div className="col-md-6 col-xl-3">
+
+                            <label className="form-label fw-bold">
+                                Unit / Program Studi
+                            </label>
+
+                            <select
+                                className="form-select rounded-4"
+                                value={unitFilter}
+                                onChange={(e) =>
+                                    setUnitFilter(e.target.value)
+                                }
+                            >
+
+                                <option value="all">
+                                    Semua Unit
+                                </option>
+
+                                {(analytics.unit_options || []).map(
+                                    (unit) => (
+
+                                        <option
+                                            key={unit.key}
+                                            value={unit.key}
+                                        >
+
+                                            {unit.name}
+
+                                            {!unit.is_active
+                                                ? ' (Nonaktif)'
+                                                : ''}
+
+                                        </option>
+
+                                    )
+                                )}
+
+                                <option value="unknown">
+                                    Belum Terhubung
+                                </option>
+
+                            </select>
+
+                        </div>
+
                         <div className="col-md-6 col-xl-2">
                             <label className="form-label fw-bold">
                                 Rentang Cepat
@@ -2133,7 +2642,7 @@ export default function Dashboard() {
                     <div className="card-body p-4">
                         <h4 className="fw-black mb-3">Agenda Direktorat</h4>
                         <div className="row g-3">
-                            {[['Agenda Terjadwal', analytics.agenda_summary?.total],
+                            {[['Total Agenda Resmi', analytics.agenda_summary?.total],
                               ['Kategori Rapat', analytics.agenda_summary?.meetings_planned],
                               ['Agenda Mendatang', analytics.agenda_summary?.upcoming],
                               ['Rapat Terlaksana', analytics.meeting_summary?.available ? analytics.meeting_summary.held : '—']].map(([label, value]) => (
@@ -2157,10 +2666,245 @@ export default function Dashboard() {
                             ))}
                         </div>
                         <div className="small text-muted mt-3">
-                            Filter status berlaku pada pengajuan, sedangkan seri agenda berdasarkan tanggal kegiatan. Agenda dihitung dari tanggal jadwal, terpisah dari jumlah pengajuan. Rapat terjadwal belum tentu terlaksana.
+                            Agenda resmi hanya menghitung jadwal yang telah disetujui dan masih tercatat pada kalender Direktorat.
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* DASHBOARD UNIT ANALYSIS */}
+
+            {analytics.unit_analysis && (
+
+                <section className="card border-0 shadow-sm rounded-5 mb-4">
+
+                    <div className="card-body p-4">
+
+                        <h4 className="fw-black mb-1">
+                            Analisis Pengajuan Berdasarkan Unit
+                        </h4>
+
+                        <p className="small text-muted mb-4">
+                            Rekap penggunaan layanan berdasarkan filter dashboard.
+                        </p>
+
+                        <div className="row g-3 mb-4">
+
+                            {[
+                                [
+                                    'Total Pengajuan',
+                                    analytics.unit_analysis.total_requests,
+                                ],
+                                [
+                                    'Unit Pengguna Layanan',
+                                    analytics.unit_analysis.total_units,
+                                ],
+                                [
+                                    'Unit Terbanyak',
+                                    analytics.unit_analysis.top_unit?.name || '-',
+                                ],
+                                [
+                                    'Belum Terhubung',
+                                    analytics.unit_analysis.unmapped_requests,
+                                ],
+                            ].map(([label, value]) => (
+
+                                <div
+                                    className="col-md-6 col-xl-3"
+                                    key={label}
+                                >
+
+                                    <div className="border rounded-3 p-3 h-100">
+
+                                        <div className="small text-muted">
+                                            {label}
+                                        </div>
+
+                                        <div className="h5 fw-bold mt-2 mb-0">
+                                            {value ?? 0}
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            ))}
+
+                        </div>
+
+                        <h6 className="fw-bold mb-3">
+                            Top 10 Unit Pengguna Layanan
+                        </h6>
+
+                        {(analytics.unit_analysis.rows || [])
+                            .filter((unit) => unit.unit_id !== null)
+                            .slice(0, 10)
+                            .map((unit, index) => (
+
+                                <div
+                                    className="mb-3"
+                                    key={unit.key}
+                                >
+
+                                    <div className="d-flex justify-content-between small mb-1">
+
+                                        <span className="fw-semibold">
+                                            {index + 1}. {unit.name}
+                                        </span>
+
+                                        <strong>
+                                            {unit.total}
+                                        </strong>
+
+                                    </div>
+
+                                    <div
+                                        className="progress"
+                                        style={{ height: 14 }}
+                                    >
+
+                                        <div
+                                            className="progress-bar bg-danger"
+                                            style={{
+                                                width: `${
+                                                    unit.total /
+                                                    Math.max(
+                                                        1,
+                                                        analytics.unit_analysis.top_unit?.total || 0
+                                                    ) * 100
+                                                }%`,
+                                            }}
+                                        />
+
+                                    </div>
+
+                                </div>
+
+                            ))}
+
+                        <h6 className="fw-bold mt-4 mb-3">
+                            Rekap Pengajuan per Unit
+                        </h6>
+
+                        <div className="table-responsive">
+
+                            <table className="table table-hover align-middle">
+
+                                <thead className="table-light">
+
+                                    <tr>
+
+                                        <th>Unit / Program Studi</th>
+
+                                        {[
+                                            'Merchandise',
+                                            'HUMAS',
+                                            'Peminjaman',
+                                            'Kop, Map & Amplop',
+                                            'Jadwal Direktorat',
+                                            'Total',
+                                            'Disetujui',
+                                            'Selesai',
+                                        ].map((label) => (
+
+                                            <th
+                                                key={label}
+                                                className="text-center"
+                                            >
+                                                {label}
+                                            </th>
+
+                                        ))}
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {(analytics.unit_analysis.rows || [])
+                                        .map((unit) => (
+
+                                            <tr key={unit.key}>
+
+                                                <td className="fw-semibold">
+
+                                                    {unit.name}
+
+                                                    {unit.is_active === false && (
+                                                        <div className="small text-muted">
+                                                            Nonaktif
+                                                        </div>
+                                                    )}
+
+                                                </td>
+
+                                                {[
+                                                    'merchandise',
+                                                    'humas',
+                                                    'borrowing',
+                                                    'asset_request',
+                                                    'schedule_request',
+                                                    'total',
+                                                    'approved',
+                                                    'completed',
+                                                ].map((key) => (
+
+                                                    <td
+                                                        className={`text-center ${
+                                                            key === 'total'
+                                                                ? 'fw-bold'
+                                                                : ''
+                                                        }`}
+                                                        key={key}
+                                                    >
+                                                        {unit[key] || 0}
+                                                    </td>
+
+                                                ))}
+
+                                            </tr>
+
+                                        ))}
+
+                                    {!analytics.unit_analysis.rows?.length && (
+
+                                        <tr>
+                                            <td
+                                                colSpan={9}
+                                                className="text-center text-muted py-4"
+                                            >
+                                                Belum ada pengajuan pada filter ini.
+                                            </td>
+                                        </tr>
+
+                                    )}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <div className="small text-muted mt-3">
+                            Agenda kalender tidak dihitung sebagai pengajuan.
+                            Unit tanpa relasi master ditampilkan secara terpisah.
+                        </div>
+
+                    </div>
+
+                </section>
+
+            )}
+
+            {/* UNIT REQUEST TREND */}
+
+            {analytics.unit_trend && (
+
+                <UnitTrendSection
+                    data={analytics.unit_trend}
+                />
+
             )}
 
             {(analytics.year_on_year?.items || []).length > 0 && (
@@ -2435,163 +3179,196 @@ export default function Dashboard() {
             </div>
 
             <section className="card border-0 shadow-sm rounded-5 mb-4">
+
+                {/* DIRECTORATE GROUPED BAR CHART */}
+
                 <div className="card-body p-4">
+
                     <div className="mb-4">
+
                         <h4 className="fw-black mb-1">
+
                             Perbandingan Setiap Layanan
+
                         </h4>
 
                         <p className="text-muted mb-0">
-                            Perbandingan setiap layanan, termasuk Request Aset,
-                            Pengajuan Jadwal, dan Agenda Direktorat terjadwal.
+
+                            Perbandingan pengajuan berdasarkan layanan
+                            dan masing-masing pimpinan Direktorat.
+
                         </p>
+
                     </div>
 
-                    {analytics
-                        .service_distribution
-                        ?.length ===
-                    0 ? (
-                        <ChartEmptyState title="Belum ada data layanan pada filter ini." />
+                    {(analytics.directorate_comparison || []).length === 0 ? (
+
+                        <ChartEmptyState
+                            title="Belum ada data layanan pada filter ini."
+                        />
+
                     ) : (
-                        <div
-                            style={{
-                                width:
-                                    '100%',
 
-                                height:
-                                    380,
-                            }}
-                        >
-                            <ResponsiveContainer>
-                                <BarChart
-                                    data={
-                                        analytics
-                                            .service_distribution
-                                    }
-                                    margin={{
-                                        top:
-                                            10,
+                        <div style={{ overflowX: 'auto' }}>
 
-                                        right:
-                                            12,
+                            <div
+                                style={{
+                                    width: '100%',
+                                    minWidth: Math.max(
+                                        600,
+                                        (analytics.directorate_comparison || [])
+                                            .length * 125
+                                    ),
+                                    height: 400,
+                                }}
+                            >
 
-                                        left:
-                                            -14,
-
-                                        bottom:
-                                            10,
-                                    }}
+                                <ResponsiveContainer
+                                    width="100%"
+                                    height="100%"
                                 >
-                                    <CartesianGrid
-                                        strokeDasharray="4 4"
-                                        vertical={
-                                            false
-                                        }
-                                        stroke="#e2e8f0"
-                                    />
 
-                                    <XAxis
-                                        dataKey="label"
-                                        tick={{
-                                            fontSize:
-                                                12,
+                                    <BarChart
+
+                                        data={
+                                            analytics.directorate_comparison || []
+                                        }
+
+                                        margin={{
+                                            top: 15,
+                                            right: 15,
+                                            left: -10,
+                                            bottom: 15,
                                         }}
-                                        axisLine={
-                                            false
-                                        }
-                                        tickLine={
-                                            false
-                                        }
-                                    />
 
-                                    <YAxis
-                                        allowDecimals={
-                                            false
-                                        }
-                                        tick={{
-                                            fontSize:
-                                                12,
-                                        }}
-                                        axisLine={
-                                            false
-                                        }
-                                        tickLine={
-                                            false
-                                        }
-                                    />
+                                        barGap={3}
 
-                                    <Tooltip />
+                                        barCategoryGap="18%"
 
-                                    <Legend />
+                                        maxBarSize={32}
 
-                                    <Bar
-                                        dataKey="pending"
-                                        name="Menunggu"
-                                        fill="#f59e0b"
-                                        radius={[
-                                            8,
-                                            8,
-                                            0,
-                                            0,
-                                        ]}
-                                    />
+                                    >
 
-                                    <Bar
-                                        dataKey="revision"
-                                        name="Revisi"
-                                        fill="#0ea5e9"
-                                        radius={[
-                                            8,
-                                            8,
-                                            0,
-                                            0,
-                                        ]}
-                                    />
+                                        <CartesianGrid
+                                            strokeDasharray="4 4"
+                                            vertical={false}
+                                            stroke="#e2e8f0"
+                                        />
 
-                                    <Bar
-                                        dataKey="approved"
-                                        name="Disetujui"
-                                        fill="#2563eb"
-                                        radius={[
-                                            8,
-                                            8,
-                                            0,
-                                            0,
-                                        ]}
-                                    />
+                                        <XAxis
 
-                                    <Bar
-                                        dataKey="rejected"
-                                        name="Ditolak"
-                                        fill="#dc2626"
-                                        radius={[
-                                            8,
-                                            8,
-                                            0,
-                                            0,
-                                        ]}
-                                    />
+                                            dataKey="label"
 
-                                    <Bar
-                                        dataKey="finished"
-                                        name="Selesai"
-                                        fill="#16a34a"
-                                        radius={[
-                                            8,
-                                            8,
-                                            0,
-                                            0,
-                                        ]}
-                                    />
-                                
-                                    {availableServices.includes('agenda') && (
-                                        <Bar dataKey="scheduled" name="Terjadwal" fill="#0f766e" radius={[8,8,0,0]} />
-                                    )}
-                                </BarChart>
-                            </ResponsiveContainer>
+                                            tick={{
+                                                fontSize: 11,
+                                            }}
+
+                                            axisLine={false}
+
+                                            tickLine={false}
+
+                                            interval={0}
+
+                                            height={65}
+
+                                            tickMargin={10}
+
+                                        />
+
+                                        <YAxis
+
+                                            allowDecimals={false}
+
+                                            axisLine={false}
+
+                                            tickLine={false}
+
+                                            tick={{
+                                                fontSize: 12,
+                                            }}
+
+                                        />
+
+                                        <Tooltip
+                                            cursor={{
+                                                fill: '#f8fafc',
+                                            }}
+                                        />
+
+                                        <Legend />
+
+                                        {appliedFilters.service !== 'agenda' && (
+
+                                            <>
+
+                                                <Bar
+                                                    dataKey="pending"
+                                                    name="Menunggu"
+                                                    fill="#f59e0b"
+                                                    radius={[8, 8, 0, 0]}
+                                                />
+
+                                                <Bar
+                                                    dataKey="revision"
+                                                    name="Revisi"
+                                                    fill="#0ea5e9"
+                                                    radius={[8, 8, 0, 0]}
+                                                />
+
+                                                <Bar
+                                                    dataKey="approved"
+                                                    name="Disetujui"
+                                                    fill="#2563eb"
+                                                    radius={[8, 8, 0, 0]}
+                                                />
+
+                                                <Bar
+                                                    dataKey="rejected"
+                                                    name="Ditolak"
+                                                    fill="#dc2626"
+                                                    radius={[8, 8, 0, 0]}
+                                                />
+
+                                                <Bar
+                                                    dataKey="finished"
+                                                    name="Selesai"
+                                                    fill="#16a34a"
+                                                    radius={[8, 8, 0, 0]}
+                                                />
+
+                                            </>
+
+                                        )}
+
+                                        {appliedFilters.service === 'agenda' && (
+
+                                            <Bar
+                                                dataKey="scheduled"
+                                                name="Agenda Resmi"
+                                                fill="#0f766e"
+                                                radius={[8, 8, 0, 0]}
+                                            />
+
+                                        )}
+
+                                    </BarChart>
+
+                                </ResponsiveContainer>
+
+                            </div>
+
                         </div>
+
                     )}
+
+                    <div className="small text-muted mt-3">
+
+                        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, nisl vel tincidunt lacinia, nunc nisl aliquam nunc, eget aliquam nisl nunc vel nisl.
+
+                    </div>
+
                 </div>
+
             </section>
 
             <div className="row g-4">

@@ -19,6 +19,7 @@ class BorrowRequest extends Model
     ];
 
     protected $fillable = [
+        'work_started_at',
         'user_id',
 
         'unit_id',
@@ -56,6 +57,7 @@ class BorrowRequest extends Model
     ];
 
     protected $casts = [
+        'work_started_at' => 'datetime',
         'id' => 'integer',
 
         'user_id' => 'integer',

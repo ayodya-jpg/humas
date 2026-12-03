@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\Api\AccountProfileController;
@@ -193,6 +192,13 @@ return Application::configure(
                 [
                     ForceJsonResponse::class,
                     LimitUploadFileSize::class,
+                ]
+            );
+
+            $middleware->appendToGroup(
+                'api',
+                [
+                    \App\Http\Middleware\RecordAdministrativeAction::class,
                 ]
             );
 

@@ -53,6 +53,514 @@ const normalizeName = (value) =>
         .replace(/\s+/g, ' ')
         .toUpperCase();
 
+/*
+|--------------------------------------------------------------------------
+| SINKRONISASI UNIT PENGGUNA
+|--------------------------------------------------------------------------
+*/
+
+function UnitSynchronization({ disabled }) {
+
+    const [open, setOpen] = useState(false);
+    const [rows, setRows] = useState([]);
+    const [selected, setSelected] = useState([]);
+    const [summary, setSummary] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+
+    const syncEndpoint =
+        `${ENDPOINT}/sync-users`;
+
+    const statusLabels = {
+        matched: 'Cocok',
+        empty: 'Unit belum diisi',
+        not_found: 'Unit tidak ditemukan',
+        inactive: 'Unit nonaktif',
+        ambiguous: 'Nama unit tidak unik',
+    };
+
+    const loadPreview = async () => {
+
+        setLoading(true);
+        setError('');
+        setSelected([]);
+
+        try {
+
+            const response = await api.get(
+                syncEndpoint
+            );
+
+            const data = response?.data?.data;
+
+            if (!Array.isArray(data?.rows)) {
+                throw new Error(
+                    'Format data sinkronisasi tidak valid.'
+                );
+            }
+
+            setRows(data.rows);
+            setSummary(data.summary);
+
+            setSelected(
+                data.rows
+                    .filter((row) =>
+                        row.status === 'matched'
+                    )
+                    .slice(0, 100)
+                    .map((row) => row.user_id)
+            );
+
+        } catch (err) {
+
+            setRows([]);
+            setSummary(null);
+            setError(getErrorMessage(err));
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+    const togglePanel = () => {
+
+        if (open) {
+            setOpen(false);
+            return;
+        }
+
+        setOpen(true);
+        loadPreview();
+
+    };
+
+    const toggleSelected = (id) => {
+
+        setSelected((previous) => {
+
+            if (previous.includes(id)) {
+                return previous.filter(
+                    (value) => value !== id
+                );
+            }
+
+            if (previous.length >= 100) {
+                return previous;
+            }
+
+            return [...previous, id];
+
+        });
+
+    };
+
+    const applySync = async () => {
+
+        if (
+            saving ||
+            loading ||
+            disabled ||
+            !selected.length
+        ) {
+            return;
+        }
+
+        const targets = rows
+            .filter((row) =>
+                row.status === 'matched' &&
+                selected.includes(row.user_id)
+            )
+            .map((row) => ({
+                user_id: row.user_id,
+                unit_id: row.unit_id,
+                legacy_name: row.legacy_name,
+            }));
+
+        if (!targets.length) return;
+
+        const confirmation =
+            await showConfirmAlert({
+
+                title: 'Sinkronkan unit pengguna?',
+
+                text:
+                    `${targets.length} pengguna akan ` +
+                    'dihubungkan dengan master unit. ' +
+                    'Data yang sudah terhubung tidak akan diubah.',
+
+                icon: 'question',
+
+                confirmButtonText: 'Ya, sinkronkan',
+
+                cancelButtonText: 'Batal',
+
+            });
+
+        if (!confirmation?.isConfirmed) {
+            return;
+        }
+
+        setSaving(true);
+        setError('');
+
+        try {
+
+            const response = await api.post(
+                syncEndpoint,
+                {
+                    users: targets,
+                }
+            );
+
+            if (response?.data?.success !== true) {
+                throw new Error(
+                    response?.data?.message ||
+                    'Sinkronisasi gagal.'
+                );
+            }
+
+            const result = response.data.data;
+
+            const skipped =
+                result?.skipped?.length || 0;
+
+            await loadPreview();
+
+            await showSuccessAlert(
+                'Sinkronisasi selesai',
+
+                `${result?.updated || 0} pengguna berhasil ` +
+                `disinkronkan. ${skipped} pengguna dilewati. ` +
+                'Periksa kembali daftar terbaru.'
+            );
+
+        } catch (err) {
+
+            await showErrorAlert(
+                'Sinkronisasi gagal',
+                getErrorMessage(err)
+            );
+
+        } finally {
+
+            setSaving(false);
+
+        }
+    };
+
+    const busy =
+        loading || saving || disabled;
+
+    return (
+
+        <div className="card shadow-sm border rounded-3 mb-3">
+
+            <div className="card-body p-3">
+
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                    <div>
+
+                        <h6 className="fw-bold mb-1">
+
+                            <i className="bi bi-arrow-repeat me-2" />
+
+                            Sinkronisasi Unit Pengguna
+
+                        </h6>
+
+                        <p className="small text-muted mb-0">
+
+                            Hubungkan unit pengguna lama dengan master data.
+
+                        </p>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={togglePanel}
+                        disabled={busy}
+                    >
+                        {open
+                            ? 'Tutup Pemeriksaan'
+                            : 'Periksa Unit Pengguna'}
+                    </button>
+
+                </div>
+
+                {open && (
+
+                    <div className="mt-3">
+
+                        <hr />
+
+                        {error && (
+
+                            <div className="alert alert-danger">
+                                {error}
+                            </div>
+
+                        )}
+
+                        {loading ? (
+
+                            <div className="text-center py-4">
+
+                                <span className="spinner-border spinner-border-sm text-danger me-2" />
+
+                                Memeriksa unit pengguna...
+
+                            </div>
+
+                        ) : (
+
+                            <>
+
+                                {summary && (
+
+                                    <div className="row g-2 mb-3">
+
+                                        {[
+                                            ['Belum Terhubung', summary.unlinked],
+                                            ['Dapat Disinkronkan', summary.matched],
+                                            ['Perlu Penetapan Manual', summary.manual],
+                                        ].map(([label, value]) => (
+
+                                            <div
+                                                className="col-md-4"
+                                                key={label}
+                                            >
+
+                                                <div className="border rounded-3 p-3">
+
+                                                    <div className="small text-muted">
+                                                        {label}
+                                                    </div>
+
+                                                    <div className="h4 fw-bold mb-0 mt-1">
+                                                        {value || 0}
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+                                        ))}
+
+                                    </div>
+
+                                )}
+
+                                <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-secondary"
+                                        disabled={busy}
+                                        onClick={loadPreview}
+                                    >
+                                        <i className="bi bi-arrow-clockwise me-1" />
+                                        Periksa Ulang
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-secondary"
+                                        disabled={busy || !summary?.matched}
+                                        onClick={() => setSelected(
+                                            rows
+                                                .filter((row) =>
+                                                    row.status === 'matched'
+                                                )
+                                                .slice(0, 100)
+                                                .map((row) => row.user_id)
+                                        )}
+                                    >
+                                        Pilih yang Cocok
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-outline-secondary"
+                                        disabled={busy || !selected.length}
+                                        onClick={() => setSelected([])}
+                                    >
+                                        Batalkan Pilihan
+                                    </button>
+
+                                    <span className="small text-muted">
+                                        {selected.length} pengguna dipilih.
+                                    </span>
+
+                                </div>
+
+                                {!error && (
+
+                                    <div
+                                        className="table-responsive border rounded-3"
+                                        style={{ maxHeight: 480 }}
+                                    >
+
+                                        <table className="table table-hover align-middle mb-0">
+
+                                            <thead className="table-light sticky-top">
+
+                                                <tr>
+                                                    <th>Pilih</th>
+                                                    <th>Pengguna</th>
+                                                    <th>Unit Lama</th>
+                                                    <th>Master Unit</th>
+                                                    <th>Status</th>
+                                                </tr>
+
+                                            </thead>
+
+                                            <tbody>
+
+                                                {rows.length === 0 && (
+
+                                                    <tr>
+
+                                                        <td
+                                                            colSpan={5}
+                                                            className="text-center text-muted py-4"
+                                                        >
+
+                                                            Tidak ada pengguna yang belum terhubung.
+
+                                                        </td>
+
+                                                    </tr>
+
+                                                )}
+
+                                                {rows.map((row) => (
+
+                                                    <tr key={row.user_id}>
+
+                                                        <td>
+
+                                                            <input
+                                                                type="checkbox"
+                                                                className="form-check-input"
+                                                                checked={selected.includes(row.user_id)}
+                                                                disabled={
+                                                                    busy ||
+                                                                    row.status !== 'matched' ||
+                                                                    (
+                                                                        selected.length >= 100 &&
+                                                                        !selected.includes(row.user_id)
+                                                                    )
+                                                                }
+                                                                aria-label={`Pilih ${row.name}`}
+                                                                onChange={() =>
+                                                                    toggleSelected(row.user_id)
+                                                                }
+                                                            />
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <div className="fw-semibold">
+                                                                {row.name}
+                                                            </div>
+
+                                                            <div className="small text-muted">
+                                                                {row.username}
+                                                            </div>
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            {row.legacy_name || '-'}
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            {row.unit_name || '-'}
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            <span className={`small ${
+                                                                row.status === 'matched'
+                                                                    ? 'text-success'
+                                                                    : 'text-warning-emphasis'
+                                                            }`}>
+
+                                                                {statusLabels[row.status] ||
+                                                                    'Perlu pemeriksaan'}
+
+                                                            </span>
+
+                                                        </td>
+
+                                                    </tr>
+
+                                                ))}
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                )}
+
+                                <div className="small text-muted mt-3">
+
+                                    Sistem hanya mencocokkan nama unit yang sama,
+                                    dengan mengabaikan huruf kapital dan spasi berlebih.
+                                    Maksimal 100 pengguna per proses.
+
+                                    Pengguna yang tidak cocok harus ditetapkan
+                                    melalui Edit Profil User.
+
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-danger mt-3"
+                                    disabled={
+                                        busy ||
+                                        !selected.length ||
+                                        Boolean(error)
+                                    }
+                                    onClick={applySync}
+                                >
+
+                                    <i className="bi bi-arrow-repeat me-2" />
+
+                                    {saving
+                                        ? 'Memproses...'
+                                        : `Sinkronkan ${selected.length} Pengguna`}
+
+                                </button>
+
+                            </>
+
+                        )}
+
+                    </div>
+
+                )}
+
+            </div>
+
+        </div>
+
+    );
+}
+
 export default function UnitManagementPage() {
 
     const currentUser = getStoredUser();
@@ -553,6 +1061,10 @@ export default function UnitManagementPage() {
                     </div>
                 </div>
             )}
+
+            <UnitSynchronization
+                disabled={busy || loading || formOpen}
+            />
 
             {/* FORM TAMBAH / EDIT */}
 

@@ -390,9 +390,15 @@ export default function Sidebar({
         pathname === '/admin/account-security';
 
     const isSettingsLocation =
-        basePath === '/user'
+        ((basePath === '/user'
             ? pathname === '/user/account-security'
-            : pathname === '/admin/humas-settings';
+            : (
+                pathname === '/admin/humas-settings' ||
+                pathname === '/admin/service-contacts'
+            )) ||
+        pathname === '/admin/login-history') ||
+        pathname === '/admin/online-devices' ||
+        pathname === '/admin/action-history';
 
     const [settingsOpen, setSettingsOpen] =
         useState(isSettingsLocation);
@@ -1055,11 +1061,41 @@ export default function Sidebar({
                                                                             pathname === '/user/account-security'
                                                                         )
                                                                     ) : (
-                                                                        renderSettingsLink(
-                                                                            '/admin/humas-settings',
-                                                                            'Pengaturan Layanan',
-                                                                            pathname === '/admin/humas-settings'
-                                                                        )
+                                                                        <>
+    {<>
+    {renderSettingsLink(
+        '/admin/humas-settings',
+        'Pengaturan Layanan',
+        pathname === '/admin/humas-settings'
+    )}
+
+    {currentUser?.role === 'superadmin' &&
+        <>
+    {currentUser?.role === 'superadmin' && (
+        <>
+            {renderSettingsLink(
+                '/admin/online-devices',
+                'Perangkat Online',
+                pathname === '/admin/online-devices'
+            )}
+
+            {renderSettingsLink(
+                '/admin/action-history',
+                'Riwayat Tindakan',
+                pathname === '/admin/action-history'
+            )}
+        </>
+    )}
+</>
+    }
+</>}
+
+    {role === 'superadmin' && renderSettingsLink(
+        '/admin/service-contacts',
+        'Kontak & PIC Layanan',
+        pathname === '/admin/service-contacts'
+    )}
+</>
                                                                     )}
                                                                 </>
                                                             )}

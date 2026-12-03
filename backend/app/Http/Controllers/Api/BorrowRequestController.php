@@ -1398,6 +1398,13 @@ class BorrowRequestController extends Controller
         }
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | CATAT WAKTU MULAI PENGERJAAN
+    |--------------------------------------------------------------------------
+    */
+
+
     public function complete(
         Request $request,
         int $id
@@ -1626,6 +1633,653 @@ class BorrowRequestController extends Controller
                     null,
             ], 500);
         }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PENAMBAHAN BARANG PADA PENGAJUAN LAMA
+    |--------------------------------------------------------------------------
+    */
+
+    private function canAddRequestItem(
+        BorrowRequest $record
+    ): bool {
+
+        $type =
+            $record->request_type ?: self::TYPE_BORROW;
+
+        if (!in_array($type, self::REQUEST_TYPES, true)) {
+            return false;
+        }
+
+        if (in_array($record->status, [
+            'pending',
+            'approved',
+        ], true)) {
+            return true;
+        }
+
+        return (
+            $type === self::TYPE_BORROW &&
+            $record->status === 'borrowed'
+        );
+    }
+
+    /*
+     * Daftar pilihan barang dan riwayat penambahan.
+     */
+
+    public function requestItemAdditions(
+        Request $request,
+        int $id
+    ): JsonResponse {
+
+        if (!$this->canProcessBorrowRequest($request)) {
+
+            return $this->forbiddenResponse(
+                'Kamu tidak memiliki izin mengelola barang tambahan.'
+            );
+
+        }
+
+        $record = BorrowRequest::query()
+            ->with('items')
+            ->findOrFail($id);
+
+        $type =
+            $record->request_type ?: self::TYPE_BORROW;
+
+        $canAdd =
+            $this->canAddRequestItem($record);
+
+        $existing = $record->items
+            ->groupBy('product_id')
+            ->map(
+                fn ($items) =>
+                    (int) $items->sum('quantity')
+            );
+
+        $products = [];
+
+        if ($canAdd) {
+
+            $products = Product::query()
+                ->where('status', 'active')
+                ->where('stock', '>', 0)
+                ->orderBy('name')
+                ->get()
+                ->filter(function ($product) use ($type) {
+
+                    $productType =
+                        $product->sekpim_item_type;
+
+                    if (
+                        !$productType &&
+                        in_array($product->type, [
+                            'borrow',
+                            'both',
+                        ], true)
+                    ) {
+
+                        $productType =
+                            self::TYPE_BORROW;
+
+                    }
+
+                    return in_array(
+                        $productType,
+                        [$type, 'both'],
+                        true
+                    );
+
+                })
+                ->map(fn ($product) => [
+
+                    'id' => (int) $product->id,
+
+                    'name' => $product->name,
+
+                    'stock' => (int) $product->stock,
+
+                    'existing_quantity' =>
+                        (int) $existing->get(
+                            $product->id,
+                            0
+                        ),
+
+                ])
+                ->values();
+        }
+
+        $history = DB::table(
+            'borrow_request_item_additions'
+        )
+            ->where('borrow_request_id', $id)
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn ($item) => [
+
+                'id' => (int) $item->id,
+
+                'product_name' => $item->product_name,
+
+                'admin_name' => $item->admin_name,
+
+                'quantity_before' =>
+                    (int) $item->quantity_before,
+
+                'quantity_added' =>
+                    (int) $item->quantity_added,
+
+                'quantity_after' =>
+                    (int) $item->quantity_after,
+
+                'status_at_addition' =>
+                    $item->status_at_addition,
+
+                'reason' => $item->reason,
+
+                'has_evidence' =>
+                    !empty($item->evidence_path),
+
+                'evidence_name' =>
+                    $item->evidence_name,
+
+                'created_at' =>
+                    \Illuminate\Support\Carbon::parse(
+                        $item->created_at,
+                        config('app.timezone')
+                    )->toISOString(),
+
+            ])
+            ->values();
+
+        return response()->json([
+
+            'success' => true,
+
+            'data' => [
+
+                'can_add' => $canAdd,
+
+                'products' => $products,
+
+                'history' => $history,
+
+            ],
+
+        ]);
+    }
+
+    /*
+     * Tambah barang dan catat perubahan stok.
+     */
+
+    public function addRequestItem(
+        Request $request,
+        int $id
+    ): JsonResponse {
+
+        if (!$this->canProcessBorrowRequest($request)) {
+
+            return $this->forbiddenResponse(
+                'Kamu tidak memiliki izin menambahkan barang.'
+            );
+
+        }
+
+        $validated = $request->validate([
+
+            'product_id' => [
+                'required',
+                'integer',
+                'exists:products,id',
+            ],
+
+            'quantity' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:100000',
+            ],
+
+            'reason' => [
+                'required',
+                'string',
+                'max:1000',
+            ],
+
+            'operation_key' => [
+                'required',
+                'uuid',
+            ],
+
+            'expected_status' => [
+                'required',
+                Rule::in([
+                    'pending',
+                    'approved',
+                    'borrowed',
+                ]),
+            ],
+
+            'additional_evidence' => [
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+            ],
+
+        ]);
+
+        $evidencePath = null;
+
+        try {
+
+            $result = DB::transaction(
+                function () use (
+                    $request,
+                    $id,
+                    $validated,
+                    &$evidencePath
+                ) {
+
+                    /*
+                     * Kunci pengajuan agar tidak
+                     * bertabrakan dengan serah terima,
+                     * approval, atau pengembalian.
+                     */
+
+                    $record = BorrowRequest::query()
+                        ->lockForUpdate()
+                        ->findOrFail($id);
+
+                    /*
+                     * Cegah penambahan ganda ketika
+                     * request dikirim ulang.
+                     */
+
+                    $previous = DB::table(
+                        'borrow_request_item_additions'
+                    )
+                        ->where(
+                            'operation_key',
+                            $validated['operation_key']
+                        )
+                        ->first();
+
+                    if ($previous) {
+
+                        $sameOperation =
+
+                            (int) $previous->borrow_request_id === $id &&
+
+                            (int) $previous->product_id ===
+                                (int) $validated['product_id'] &&
+
+                            (int) $previous->quantity_added ===
+                                (int) $validated['quantity'] &&
+
+                            (int) $previous->added_by ===
+                                (int) $request->user()->id &&
+
+                            $previous->reason ===
+                                trim($validated['reason']);
+
+                        if (!$sameOperation) {
+
+                            $this->abortJson(
+                                'Operasi sebelumnya sudah tercatat. Tutup form dan periksa kembali item barang.',
+                                409
+                            );
+
+                        }
+
+                        return [
+                            'addition_id' =>
+                                (int) $previous->id,
+
+                            'duplicate' => true,
+                        ];
+
+                    }
+
+                    if (
+                        $record->status !==
+                        $validated['expected_status']
+                    ) {
+
+                        $this->abortJson(
+                            'Status pengajuan telah berubah. Muat ulang halaman sebelum menambahkan barang.',
+                            409
+                        );
+
+                    }
+
+                    if (!$this->canAddRequestItem($record)) {
+
+                        $this->abortJson(
+                            'Pengajuan ini tidak dapat menerima tambahan barang.',
+                            422
+                        );
+
+                    }
+
+                    $type =
+                        $record->request_type
+                        ?: self::TYPE_BORROW;
+
+                    $isBorrowed =
+                        $type === self::TYPE_BORROW &&
+                        $record->status === 'borrowed';
+
+                    $reason =
+                        trim($validated['reason']);
+
+                    if ($reason === '') {
+
+                        $this->abortJson(
+                            'Alasan penambahan barang wajib diisi.',
+                            422
+                        );
+
+                    }
+
+                    if (
+                        $isBorrowed &&
+                        !$request->hasFile(
+                            'additional_evidence'
+                        )
+                    ) {
+
+                        $this->abortJson(
+                            'Bukti penyerahan barang tambahan wajib diunggah.',
+                            422
+                        );
+
+                    }
+
+                    /*
+                     * Kunci produk dan periksa stok
+                     * aktual, bukan stok dari browser.
+                     */
+
+                    $product = Product::query()
+                        ->lockForUpdate()
+                        ->findOrFail(
+                            $validated['product_id']
+                        );
+
+                    $existing = $record->items()
+                        ->where(
+                            'product_id',
+                            $product->id
+                        )
+                        ->lockForUpdate()
+                        ->get();
+
+                    if ($existing->count() > 1) {
+
+                        $this->abortJson(
+                            'Terdapat item barang duplikat pada pengajuan lama. Data harus diperiksa terlebih dahulu.',
+                            409
+                        );
+
+                    }
+
+                    $item = $existing->first();
+
+                    $quantityBefore =
+                        (int) ($item?->quantity ?? 0);
+
+                    $addedQuantity =
+                        (int) $validated['quantity'];
+
+                    $quantityAfter =
+                        $quantityBefore +
+                        $addedQuantity;
+
+                    $stockBefore =
+                        (int) $product->stock;
+
+                    /*
+                     * Sebelum serah terima:
+                     * validasi total jumlah pengajuan.
+                     *
+                     * Setelah serah terima:
+                     * validasi jumlah tambahan saja,
+                     * karena barang awal sudah
+                     * dikurangi dari stok.
+                     */
+
+                    $requiredStock = $isBorrowed
+
+                        ? $addedQuantity
+
+                        : $quantityAfter;
+
+                    $this->validateProductForRequest(
+                        $product,
+                        $type,
+                        $requiredStock
+                    );
+
+                    /*
+                     * Simpan bukti tambahan secara
+                     * terpisah pada disk privat.
+                     */
+
+                    $evidenceName = null;
+
+                    if ($isBorrowed) {
+
+                        $file = $request->file(
+                            'additional_evidence'
+                        );
+
+                        $evidencePath = $file->store(
+                            'borrowing-additional-evidence',
+                            'local'
+                        );
+
+                        if (!$evidencePath) {
+
+                            throw new \RuntimeException(
+                                'Bukti penyerahan gagal disimpan.'
+                            );
+
+                        }
+
+                        $evidenceName =
+                            $file->getClientOriginalName();
+
+                    }
+
+                    /*
+                     * Tambahkan jumlah pada item lama
+                     * atau buat item baru.
+                     */
+
+                    if ($item) {
+
+                        $item->update([
+                            'quantity' => $quantityAfter,
+                        ]);
+
+                    } else {
+
+                        $record->items()->create([
+
+                            'product_id' => $product->id,
+
+                            'quantity' => $addedQuantity,
+
+                        ]);
+
+                    }
+
+                    /*
+                     * Kurangi stok hanya apabila barang
+                     * tambahan benar-benar diserahkan.
+                     */
+
+                    if ($isBorrowed) {
+
+                        $product->decrement(
+                            'stock',
+                            $addedQuantity
+                        );
+
+                    }
+
+                    $stockAfter = $isBorrowed
+
+                        ? $stockBefore - $addedQuantity
+
+                        : $stockBefore;
+
+                    /*
+                     * Catat riwayat permanen.
+                     */
+
+                    $additionId = DB::table(
+                        'borrow_request_item_additions'
+                    )->insertGetId([
+
+                        'borrow_request_id' => $id,
+
+                        'product_id' => $product->id,
+
+                        'product_name' => $product->name,
+
+                        'added_by' => $request->user()->id,
+
+                        'admin_name' =>
+                            $request->user()->name,
+
+                        'quantity_before' =>
+                            $quantityBefore,
+
+                        'quantity_added' =>
+                            $addedQuantity,
+
+                        'quantity_after' =>
+                            $quantityAfter,
+
+                        'status_at_addition' =>
+                            $record->status,
+
+                        'stock_before' =>
+                            $stockBefore,
+
+                        'stock_after' =>
+                            $stockAfter,
+
+                        'reason' => $reason,
+
+                        'evidence_path' =>
+                            $evidencePath,
+
+                        'evidence_name' =>
+                            $evidenceName,
+
+                        'operation_key' =>
+                            $validated['operation_key'],
+
+                        'created_at' => now(),
+
+                        'updated_at' => now(),
+
+                    ]);
+
+                    $record->touch();
+
+                    return [
+
+                        'addition_id' => $additionId,
+
+                        'duplicate' => false,
+
+                    ];
+
+                }
+            );
+
+        } catch (Throwable $error) {
+
+            /*
+             * Bersihkan file apabila transaksi gagal.
+             */
+
+            if ($evidencePath) {
+
+                Storage::disk('local')
+                    ->delete($evidencePath);
+
+            }
+
+            throw $error;
+
+        }
+
+        return response()->json([
+
+            'success' => true,
+
+            'message' => $result['duplicate']
+
+                ? 'Barang tambahan sebelumnya sudah tercatat.'
+
+                : 'Barang berhasil ditambahkan ke pengajuan.',
+
+            'data' => $result,
+
+        ]);
+    }
+
+    /*
+     * Unduh bukti dengan pemeriksaan hak akses.
+     */
+
+    public function downloadItemAdditionEvidence(
+        Request $request,
+        int $id,
+        int $addition
+    ) {
+
+        if (!$this->canProcessBorrowRequest($request)) {
+
+            return $this->forbiddenResponse(
+                'Kamu tidak memiliki izin mengunduh bukti.'
+            );
+
+        }
+
+        $item = DB::table(
+            'borrow_request_item_additions'
+        )
+            ->where('borrow_request_id', $id)
+            ->where('id', $addition)
+            ->first();
+
+        abort_unless(
+            $item &&
+            $item->evidence_path &&
+            Storage::disk('local')->exists(
+                $item->evidence_path
+            ),
+            404,
+            'Bukti penyerahan tidak ditemukan.'
+        );
+
+        return Storage::disk('local')->download(
+
+            $item->evidence_path,
+
+            $item->evidence_name
+                ?: 'bukti-penyerahan-tambahan'
+
+        );
     }
 
     private function ensureNoActiveBorrow(

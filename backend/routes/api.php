@@ -71,6 +71,32 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     /*
     |--------------------------------------------------------------------------
+    | SYSTEM MONITORING
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post('/monitoring/heartbeat', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'heartbeat',
+    ]);
+
+    Route::get('/admin/online-devices', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'onlineDevices',
+    ]);
+
+    Route::get('/admin/action-history', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'actionHistory',
+    ]);
+
+    Route::get('/monitoring/request-history/{service}/{id}', [
+        \App\Http\Controllers\Api\SystemMonitoringController::class,
+        'requestHistory',
+    ])->whereNumber('id');
+
+    /*
+    |--------------------------------------------------------------------------
     | MASTER DATA UNIT / PROGRAM STUDI
     |--------------------------------------------------------------------------
     |
@@ -92,6 +118,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/organizational-units', [
             OrganizationalUnitController::class,
             'adminIndex',
+        ]);
+
+        Route::get('/organizational-units/sync-users', [
+            OrganizationalUnitController::class,
+            'previewUserSync',
+        ]);
+
+        Route::post('/organizational-units/sync-users', [
+            OrganizationalUnitController::class,
+            'applyUserSync',
         ]);
 
         Route::post('/organizational-units', [
@@ -123,7 +159,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     |--------------------------------------------------------------------------
     */
 
-    Route::get('/admin/me', [
+
+Route::get('/admin/me', [
         AuthController::class,
         'me',
     ]);
@@ -261,6 +298,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     | PENGATURAN LAYANAN
     |--------------------------------------------------------------------------
     */
+
+    Route::get('/service-contacts', [
+        \App\Http\Controllers\Api\ServiceContactController::class,
+        'index',
+    ]);
+
+    Route::get('/admin/service-contacts', [
+        \App\Http\Controllers\Api\ServiceContactController::class,
+        'adminIndex',
+    ]);
+
+    Route::put('/admin/service-contacts/{contact}', [
+        \App\Http\Controllers\Api\ServiceContactController::class,
+        'update',
+    ])->whereNumber('contact');
 
     Route::get('/humas-settings', [
         HumasSettingController::class,
@@ -432,6 +484,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 'reject',
             ])->whereNumber('id');
 
+
             Route::put('/orders/{id}/complete', [
                 OrderController::class,
                 'complete',
@@ -503,6 +556,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 'reject',
             ])->whereNumber('id');
 
+            Route::put('/humas-service-requests/{id}/start-work', [
+                HumasServiceRequestController::class,
+                'startWork',
+            ])->whereNumber('id');
+
             Route::put('/humas-service-requests/{id}/complete', [
                 HumasServiceRequestController::class,
                 'complete',
@@ -564,6 +622,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('permission:approval.borrowing.process')
         ->group(function (): void {
 
+            Route::get('/borrow-requests/{id}/item-additions', [
+                BorrowRequestController::class,
+                'requestItemAdditions',
+            ])->whereNumber('id');
+
+            Route::post('/borrow-requests/{id}/item-additions', [
+                BorrowRequestController::class,
+                'addRequestItem',
+            ])->whereNumber('id');
+
+            Route::get('/borrow-requests/{id}/item-additions/{addition}/evidence', [
+                BorrowRequestController::class,
+                'downloadItemAdditionEvidence',
+            ])->whereNumber(['id', 'addition']);
+
             Route::put('/borrow-requests/{id}/approve', [
                 BorrowRequestController::class,
                 'approve',
@@ -583,6 +656,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 BorrowRequestController::class,
                 'returned',
             ])->whereNumber('id');
+
 
             Route::put('/borrow-requests/{id}/complete', [
                 BorrowRequestController::class,

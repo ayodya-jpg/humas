@@ -9,10 +9,12 @@ use Illuminate\Support\Facades\Storage;
 class HumasServiceRequest extends Model
 {
     protected $fillable = [
+        'work_started_at',
         'user_id',
         'service_code',
 
         'applicant_name',
+        'unit_id',
         'unit_name',
         'other_unit_name',
         'pic_whatsapp',
@@ -50,6 +52,8 @@ class HumasServiceRequest extends Model
     ];
 
     protected $casts = [
+        'work_started_at' => 'datetime',
+        'unit_id' => 'integer',
         'id' =>
             'integer',
 

@@ -1,3 +1,7 @@
+import {
+    RequestActionHistory,
+} from '../settings/MonitoringPages';
+
 
 import {
     useCallback,
@@ -1648,6 +1652,17 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                                 )}
                                             </div>
                                         )}
+
+                                        <RequestActionHistory
+                                            key={`directorate-${selected.id}`}
+                                            service="directorate_schedule"
+                                            requestId={selected.id}
+                                            refreshKey={
+                                                selected.status + ':' +
+                                                (selected.edited_at || '') + ':' +
+                                                (selected.reviewed_at || '')
+                                            }
+                                        />
 
                                         {selected.reviewed_by && (
                                             <div className="small text-muted mt-2">

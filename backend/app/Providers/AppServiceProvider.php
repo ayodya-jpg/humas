@@ -38,6 +38,21 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \App\Models\Order::observe(
+            \App\Observers\ServiceActionObserver::class
+        );
+
+        \App\Models\HumasServiceRequest::observe(
+            \App\Observers\ServiceActionObserver::class
+        );
+
+        \App\Models\BorrowRequest::observe(
+            \App\Observers\ServiceActionObserver::class
+        );
+
+        \App\Models\EventScheduleRequest::observe(
+            \App\Observers\ServiceActionObserver::class
+        );
         // Tidak ada konversi WebP/PDF tambahan.
     }
 }
