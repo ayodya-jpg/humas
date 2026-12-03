@@ -135,7 +135,7 @@ class DashboardController extends Controller
 
                 'meeting_summary' =>
                     $this->buildMeetingSummary(
-                        $request->user(), $result['start_date'], $result['end_date']
+                        $this->dashboardActor($request), $result['start_date'], $result['end_date']
                     ),
 
                 'year_on_year' =>
@@ -204,7 +204,7 @@ class DashboardController extends Controller
                 $result['unit_filter'],
             'agendas' => $result['agendas'],
             'meeting_records' => $this->loadMeetingRecords(
-                $request->user(), $result['start_date'], $result['end_date']
+                $this->dashboardActor($request), $result['start_date'], $result['end_date']
             ),
             'year_on_year' => $this->buildYearOnYear($request, $result),
             'agenda_summary' => $this->buildAgendaSummary($result['agendas']),
@@ -235,10 +235,44 @@ class DashboardController extends Controller
         );
     }
 
+    private function dashboardActor(Request $request)
+    {
+        $user = $request->user();
+
+        abort_unless($user, 401);
+
+        if ($request->query('area') !== 'user') {
+            return $user;
+        }
+
+        /*
+         * Salinan model hanya digunakan sebagai
+         * konteks laporan pribadi. Tidak disimpan.
+         */
+
+        $personal = clone $user;
+
+        $personal->role = 'user';
+
+        $personal->permissions = array_values(
+            array_intersect(
+                $user->getPermissionList(),
+                ['request.history.view']
+            )
+        );
+
+        return $personal;
+    }
+
     private function validateFilters(
         Request $request
     ): array {
         return $request->validate([
+
+            'area' => [
+                'nullable',
+                Rule::in(['user', 'admin']),
+            ],
 
             'unit_filter' => [
                 'nullable',
@@ -627,7 +661,7 @@ class DashboardController extends Controller
         array $filters
     ): array {
         $user =
-            $request->user();
+            $this->dashboardActor($request);
 
         abort_unless(
             $user,
@@ -689,6 +723,52 @@ class DashboardController extends Controller
             $this->getAvailableServices(
                 $user
             );
+
+        if ($request->query('area') === 'admin') {
+
+            $servicePermissions = [
+                self::SERVICE_MERCHANDISE
+                    => 'approval.merchandise.view',
+
+                self::SERVICE_HUMAS
+                    => 'approval.humas.view',
+
+                self::SERVICE_BORROWING
+                    => 'approval.borrowing.view',
+
+                self::SERVICE_ASSET_REQUEST
+                    => 'approval.borrowing.view',
+
+                self::SERVICE_SCHEDULE_REQUEST
+                    => 'approval.directorate.view',
+
+                self::SERVICE_AGENDA
+                    => 'schedule.activity.view',
+            ];
+
+            $availableServices = array_values(
+                array_filter(
+                    $availableServices,
+                    fn ($service) =>
+                        isset($servicePermissions[$service]) &&
+                        $user->hasPermission(
+                            $servicePermissions[$service]
+                        )
+                )
+            );
+        }
+
+        if (
+            $request->query('area') === 'user' &&
+            $user->hasPermission('request.history.view')
+        ) {
+            $availableServices[] =
+                self::SERVICE_SCHEDULE_REQUEST;
+
+            $availableServices = array_values(
+                array_unique($availableServices)
+            );
+        }
 
         if (
             $service !==
@@ -3000,7 +3080,7 @@ class DashboardController extends Controller
         $query = EventScheduleRequest::query()->with('requester')
             ->whereBetween('created_at', [$start, $end]);
 
-        if (!in_array($user->role, ['admin', 'superadmin'], true)) {
+        if (!$user->hasPermission('approval.directorate.view')) {
             $query->where('requested_by', $user->id);
         }
         if ($status !== 'all') {

@@ -59,13 +59,18 @@ class EventScheduleController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    private function canViewDetails(Request $request): bool
+    {
+        return $request->user()?->hasPermission(
+            'schedule.details.view'
+        ) ?? false;
+    }
+
     private function canManage(Request $request): bool
     {
-        return in_array(
-            $request->user()?->role,
-            self::ADMIN_ROLES,
-            true
-        );
+        return $request->user()?->hasPermission(
+            'schedule.manage'
+        ) ?? false;
     }
 
     private function ensureCanManage(Request $request): void
@@ -190,15 +195,28 @@ class EventScheduleController extends Controller
 
         $canManage = $this->canManage($request);
 
+        $canViewDetails = $this->canViewDetails(
+            $request
+        );
+
+        /*
+         * Tanpa permission internal, pengguna hanya
+         * dapat menerima agenda yang berstatus publik.
+         */
+
+        if (!$canViewDetails) {
+            $query->where('is_public', true);
+        }
+
         if (!empty($validated['search'])) {
             $term = trim($validated['search']);
 
-            $query->where(function ($q) use ($term, $canManage) {
+            $query->where(function ($q) use ($term, $canViewDetails) {
                 $q->where('title', 'like', "%{$term}%")
                     ->orWhere('description', 'like', "%{$term}%")
                     ->orWhere('location', 'like', "%{$term}%");
 
-                if ($canManage) {
+                if ($canViewDetails) {
                     $q->orWhere('requester_unit', 'like', "%{$term}%")
                         ->orWhere('pic_name', 'like', "%{$term}%");
                 }
@@ -212,12 +230,13 @@ class EventScheduleController extends Controller
                 'events' => $this->orderEvents($query)
                     ->get()
                     ->map(fn ($event) =>
-                        $this->transformEvent($event, $canManage)
+                        $this->transformEvent($event, $canViewDetails)
                     )
                     ->values(),
                 'directorates' => $this->directorateOptions(),
                 'agenda_types' => self::AGENDA_TYPES,
                 'can_manage' => $canManage,
+                'can_view_details' => $canViewDetails,
             ],
         ]);
     }
@@ -263,23 +282,52 @@ class EventScheduleController extends Controller
     ) {
         $canManage = $this->canManage($request);
 
+        $canViewDetails = $this->canViewDetails(
+            $request
+        );
+
+        /*
+         * Agenda internal tidak boleh dibuka
+         * melalui URL langsung tanpa permission.
+         */
+
+        abort_unless(
+            $canViewDetails ||
+            (bool) $eventSchedule->is_public,
+            404,
+            'Agenda tidak ditemukan.'
+        );
+
+        $canViewHistory =
+            $canManage ||
+            (
+                $canViewDetails &&
+                (
+                    $request->user()?->hasPermission(
+                        'schedule.activity.view'
+                    ) ?? false
+                )
+            );
+
         $eventSchedule->load([
             'createdBy:id,name',
             'updatedBy:id,name',
         ]);
 
-        if ($canManage) {
+        if ($canViewHistory) {
             $eventSchedule->load([
                 'histories' => fn ($query) =>
                     $query->with('user:id,name')->latest(),
             ]);
         }
 
-        $data = $this->transformEvent($eventSchedule, $canManage);
+        $data = $this->transformEvent($eventSchedule, $canViewDetails);
 
         $data['can_manage'] = $canManage;
+        $data['can_view_details'] = $canViewDetails;
+        $data['can_view_history'] = $canViewHistory;
 
-        if ($canManage) {
+        if ($canViewHistory) {
             $data['histories'] = $eventSchedule->histories
                 ->map(fn ($history) =>
                     $this->transformHistory($history)

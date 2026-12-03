@@ -365,7 +365,7 @@ export default function MyRequestDetailPage() {
     const navigate = useNavigate();
 
     const user = useMemo(() => currentUser(), []);
-    const basePath = user.role === 'user' ? '/user' : '/admin';
+    const basePath = '/user';
     const historyPath = `${basePath}/my-requests`;
     const dashboardPath = `${basePath}/dashboard`;
     const config = TYPES[type];

@@ -1,3 +1,4 @@
+import { canAccessAdminArea, getAreaHome } from './ProtectedRoute';
 import {
     useEffect,
     useMemo,
@@ -472,10 +473,44 @@ export default function Topbar({
 
     const role = currentUser?.role || 'user';
 
-    const basePath =
-        role === 'user'
-            ? '/user'
-            : '/admin';
+    const isAdminArea =
+        location.pathname.startsWith('/admin');
+
+    const basePath = isAdminArea
+        ? '/admin'
+        : '/user';
+
+    const canSwitchToAdmin =
+        canAccessAdminArea(currentUser);
+
+    const [profileMenuOpen, setProfileMenuOpen] =
+        useState(false);
+
+    useEffect(() => {
+        setProfileMenuOpen(false);
+    }, [location.pathname, location.search]);
+
+    useEffect(() => {
+        const handleOutside = event => {
+            if (!event.target.closest?.('[data-humas-profile-menu]')) {
+                setProfileMenuOpen(false);
+            }
+        };
+
+        const handleEscape = event => {
+            if (event.key === 'Escape') {
+                setProfileMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('pointerdown', handleOutside);
+        document.addEventListener('keydown', handleEscape);
+
+        return () => {
+            document.removeEventListener('pointerdown', handleOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, []);
 
     const isSuperadmin =
         role === 'superadmin';
@@ -721,44 +756,104 @@ export default function Topbar({
                 |--------------------------------------------------------------------------
                 */}
 
-                <div className="topbar-user d-none d-md-flex">
+                <div
+    className="position-relative"
+    data-humas-profile-menu
+>
+    <button
+        type="button"
+        className="btn border-0 d-flex align-items-center gap-2 px-2 py-1"
+        aria-expanded={profileMenuOpen}
+        aria-label="Menu profil"
+        onClick={() =>
+            setProfileMenuOpen(open => !open)
+        }
+    >
+        <div className="profile-avatar bg-danger text-white">
+            {(currentUser?.name || 'U')
+                .charAt(0)
+                .toUpperCase()}
+        </div>
 
-                    <div className="profile-avatar bg-danger text-white">
-                        {(currentUser?.name || 'U')
-                            .charAt(0)
-                            .toUpperCase()}
-                    </div>
+        <div className="text-start d-none d-md-block">
+            <div className="topbar-user-name text-truncate">
+                {currentUser?.name || 'Pengguna'}
+            </div>
+            <div className="topbar-user-role">
+                {isAdminArea ? 'Admin Area' : 'User Area'}
+            </div>
+        </div>
 
-                    <div className="min-w-0">
-                        <div className="topbar-user-name text-truncate">
-                            {currentUser?.name ||
-                                'Pengguna'}
-                        </div>
+        <i className={`bi ${
+            profileMenuOpen
+                ? 'bi-chevron-up'
+                : 'bi-chevron-down'
+        } small text-muted`} />
+    </button>
 
-                        <div className="topbar-user-role">
-                            {ROLE_LABELS[role] ||
-                                role}
-                        </div>
-                    </div>
-                </div>
+    {profileMenuOpen && (
+        <div
+            className="dropdown-menu dropdown-menu-end show shadow border-0 rounded-3 py-2"
+            style={{
+                position: 'absolute',
+                top: '100%',
+                right: 0,
+                left: 'auto',
+                minWidth: '205px',
+                zIndex: 1080,
+                marginTop: '8px',
+            }}
+        >
+            {(isAdminArea || canSwitchToAdmin) && (
+                <>
+                    <button
+                        type="button"
+                        className="dropdown-item d-flex align-items-center gap-2 py-2"
+                        onClick={() => {
+                            setProfileMenuOpen(false);
 
-                {/*
-                |--------------------------------------------------------------------------
-                | LOGOUT BUTTON
-                |--------------------------------------------------------------------------
-                */}
+                            navigate(
+                                getAreaHome(
+                                    currentUser,
+                                    isAdminArea ? 'user' : 'admin'
+                                )
+                            );
+                        }}
+                    >
+                        <i className="bi bi-grid" />
+                        {isAdminArea ? 'User Area' : 'Admin Area'}
+                    </button>
 
-                <button
-                    type="button"
-                    className="btn btn-outline-danger rounded-pill"
-                    onClick={handleLogout}
-                >
-                    <i className="bi bi-box-arrow-right me-lg-2" />
+                    <div className="dropdown-divider" />
+                </>
+            )}
 
-                    <span className="d-none d-lg-inline">
-                        Logout
-                    </span>
-                </button>
+            <button
+                type="button"
+                className="dropdown-item d-flex align-items-center gap-2 py-2"
+                onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigate('/user/account-security');
+                }}
+            >
+                <i className="bi bi-person" />
+                Profil
+            </button>
+
+            <button
+                type="button"
+                className="dropdown-item text-danger d-flex align-items-center gap-2 py-2"
+                onClick={() => {
+                    setProfileMenuOpen(false);
+                    handleLogout();
+                }}
+            >
+                <i className="bi bi-power" />
+                Logout
+            </button>
+        </div>
+    )}
+</div>
 
             </div>
         </header>

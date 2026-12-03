@@ -1,3 +1,4 @@
+import { getAreaHome } from './ProtectedRoute';
 import { Link, useLocation } from 'react-router-dom';
 
 import {
@@ -442,12 +443,13 @@ export default function Breadcrumbs() {
     const currentUser = getStoredUser();
 
     const basePath =
-        currentUser?.role === 'user'
-            ? '/user'
-            : '/admin';
+        location.pathname.startsWith('/admin')
+            ? '/admin'
+            : '/user';
 
-    const defaultPath = getDefaultPath(
-        currentUser
+    const defaultPath = getAreaHome(
+        currentUser,
+        basePath === '/admin' ? 'admin' : 'user'
     );
 
     const foundBreadcrumb =

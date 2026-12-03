@@ -43,6 +43,55 @@ class SystemMonitoringController extends Controller
             'Sesi perangkat tidak valid.'
         );
 
+        /*
+         * Session timeout berdasarkan aktivitas.
+         *
+         * activity_age_ms hanya dikirim ketika
+         * terdapat interaksi pengguna yang baru.
+         *
+         * Heartbeat biasa tidak memperpanjang token.
+         */
+
+        $activity = $request->validate([
+            'activity_age_ms' => [
+                'nullable',
+                'integer',
+                'min:0',
+                'max:299999',
+            ],
+        ]);
+
+        if (isset($activity['activity_age_ms'])) {
+
+            $now = now();
+
+            $remainingMilliseconds =
+                300000 - (int) $activity['activity_age_ms'];
+
+            $remainingSeconds = (int) ceil(
+                $remainingMilliseconds / 1000
+            );
+
+            $nextExpiration = $now->copy()
+                ->addSeconds($remainingSeconds);
+
+            /*
+             * Jangan mengaktifkan kembali token
+             * yang sudah kedaluwarsa atau dicabut.
+             *
+             * Jangan mempersingkat expiration karena
+             * request lama dari tab lain.
+             */
+
+            $token->newQuery()
+                ->whereKey($token->getKey())
+                ->where('expires_at', '>', $now)
+                ->where('expires_at', '<', $nextExpiration)
+                ->update([
+                    'expires_at' => $nextExpiration,
+                ]);
+        }
+
         DB::table('online_devices')->upsert([
 
             [
@@ -69,9 +118,32 @@ class SystemMonitoringController extends Controller
 
         ]);
 
+        /** @var User $user */
+        $user = $request->user();
+
         return response()->json([
             'success' => true,
-        ]);
+
+            'access' => [
+                'id' => $user->id,
+
+                'role' => $user->role,
+
+                'permissions' => array_values(
+                    $user->getPermissionList()
+                ),
+
+                'stored_permissions' => array_values(
+                    $user->getStoredPermissionList()
+                ),
+
+                'is_superadmin' =>
+                    $user->isSuperadmin(),
+            ],
+        ])->header(
+            'Cache-Control',
+            'no-store, private'
+        );
     }
 
     /*

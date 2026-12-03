@@ -1,3 +1,5 @@
+import { getAreaHome } from '../components/ProtectedRoute';
+import { useLocation } from 'react-router-dom';
 import {
     useCallback,
     useEffect,
@@ -1136,19 +1138,19 @@ export default function Dashboard() {
         currentUser?.role ||
         'user';
 
+    const location = useLocation();
+
     const isUser =
-        role ===
-        'user';
+        !location.pathname.startsWith('/admin');
 
-    const basePath =
-        isUser
-            ? '/user'
-            : '/admin';
+    const basePath = isUser
+        ? '/user'
+        : '/admin';
 
-    const defaultPath =
-        getDefaultPath(
-            currentUser
-        );
+    const defaultPath = getAreaHome(
+        currentUser,
+        isUser ? 'user' : 'admin'
+    );
 
     const canViewDashboard =
         hasPermission(
@@ -1156,44 +1158,37 @@ export default function Dashboard() {
             'dashboard.view'
         );
 
-    const canCreateMerchandise =
-        hasPermission(
+    const canCreateMerchandise = isUser && hasPermission(
             currentUser,
             'request.merchandise.create'
         );
 
-    const canCreateHumas =
-        hasPermission(
+    const canCreateHumas = isUser && hasPermission(
             currentUser,
             'request.humas.create'
         );
 
-    const canCreateBorrowing =
-        hasPermission(
+    const canCreateBorrowing = isUser && hasPermission(
             currentUser,
             'request.borrowing.create'
         );
 
-    const canViewHistory =
-        hasPermission(
+    const canViewHistory = isUser && hasPermission(
             currentUser,
             'request.history.view'
         );
 
-    const canViewMerchandiseApproval =
-        hasPermission(
+    const canViewMerchandiseApproval = !isUser && hasPermission(
             currentUser,
             'approval.merchandise.view'
         );
 
-    const canViewHumasApproval =
-        hasPermission(
+    const canViewHumasApproval = !isUser && hasPermission(
             currentUser,
             'approval.humas.view'
         );
 
-    const canViewBorrowingApproval =
-        hasPermission(
+    const canViewBorrowingApproval = !isUser && hasPermission(
             currentUser,
             'approval.borrowing.view'
         );
@@ -1347,6 +1342,7 @@ export default function Dashboard() {
                             '/dashboard/analytics',
                             {
                                 params: {
+                                    area: isUser ? 'user' : 'admin',
                                     service:
                                         filters.service,
 
@@ -1404,6 +1400,7 @@ export default function Dashboard() {
             },
             [
                 canViewDashboard,
+                isUser,
             ]
         );
 
@@ -1580,7 +1577,8 @@ export default function Dashboard() {
                         '/dashboard/export',
                         {
                             params: {
-                                service:
+                                area: isUser ? 'user' : 'admin',
+                                    service:
                                     appliedFilters.service,
 
                                 unit_filter:
@@ -1739,7 +1737,7 @@ export default function Dashboard() {
                 ) {
                     return canViewMerchandiseApproval
                         ? `/admin/orders/${item.id}`
-                        : `${basePath}/my-requests/merchandise/${item.id}/detail`;
+                        : `/user/my-requests/merchandise/${item.id}/detail`;
                 }
 
                 if (
@@ -1748,7 +1746,7 @@ export default function Dashboard() {
                 ) {
                     return canViewHumasApproval
                         ? `/admin/humas-services/${item.id}`
-                        : `${basePath}/my-requests/humas/${item.id}/detail`;
+                        : `/user/my-requests/humas/${item.id}/detail`;
                 }
 
                 if (
@@ -1763,7 +1761,7 @@ export default function Dashboard() {
                 ) {
                     return canViewBorrowingApproval
                         ? `/admin/borrow-requests/${item.id}`
-                        : `${basePath}/my-requests/borrowing/${item.id}/detail`;
+                        : `/user/my-requests/borrowing/${item.id}/detail`;
                 }
 
                 return defaultPath;

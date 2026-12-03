@@ -139,7 +139,7 @@ function RootRoutes() {
                 path="/user/account-security"
                 element={
                     <PrivateLayout
-                        allowedRoles={['user']}
+                        allowedRoles={['user', 'admin', 'admin_humas', 'admin_sekpim', 'superadmin']}
                     />
                 }
             >
@@ -160,18 +160,12 @@ function RootRoutes() {
             <Route
                 path="/admin/account-security"
                 element={
-                    <PrivateLayout
-                        allowedRoles={ADMIN_ROLES}
+                    <Navigate
+                        to="/user/account-security"
+                        replace
                     />
                 }
-            >
-                <Route
-                    index
-                    element={
-                        <AccountManagementPage />
-                    }
-                />
-            </Route>
+            />
 
             {/*
             |--------------------------------------------------------------------------

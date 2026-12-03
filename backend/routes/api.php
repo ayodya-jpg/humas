@@ -128,12 +128,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/organizational-units/sync-users', [
             OrganizationalUnitController::class,
             'applyUserSync',
-        ]);
+        ])
+            ->middleware('role:superadmin');
 
         Route::post('/organizational-units', [
             OrganizationalUnitController::class,
             'store',
-        ]);
+        ])
+            ->middleware('permission:units.manage');
 
         Route::get('/organizational-units/{unit}', [
             OrganizationalUnitController::class,
@@ -143,12 +145,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::put('/organizational-units/{unit}', [
             OrganizationalUnitController::class,
             'update',
-        ])->whereNumber('unit');
+        ])->whereNumber('unit')
+            ->middleware('permission:units.manage');
 
         Route::patch('/organizational-units/{unit}/status', [
             OrganizationalUnitController::class,
             'updateStatus',
-        ])->whereNumber('unit');
+        ])->whereNumber('unit')
+            ->middleware('permission:units.manage');
 
     });
 
@@ -225,22 +229,25 @@ Route::get('/admin/me', [
     Route::post('/event-schedules', [
         EventScheduleController::class,
         'store',
-    ]);
+    ])->middleware('permission:schedule.manage');
 
     Route::put('/event-schedules/{eventSchedule}', [
         EventScheduleController::class,
         'update',
-    ])->whereNumber('eventSchedule');
+    ])->whereNumber('eventSchedule')
+        ->middleware('permission:schedule.manage');
 
     Route::patch('/event-schedules/{eventSchedule}', [
         EventScheduleController::class,
         'update',
-    ])->whereNumber('eventSchedule');
+    ])->whereNumber('eventSchedule')
+        ->middleware('permission:schedule.manage');
 
     Route::delete('/event-schedules/{eventSchedule}', [
         EventScheduleController::class,
         'destroy',
-    ])->whereNumber('eventSchedule');
+    ])->whereNumber('eventSchedule')
+        ->middleware('permission:schedule.manage');
 
     Route::get('/integrated-calendar/user-events', [
         UserCalendarAvailabilityController::class,
@@ -276,22 +283,26 @@ Route::get('/admin/me', [
     Route::put('/event-schedule-requests/{scheduleRequest}', [
         EventScheduleRequestController::class,
         'update',
-    ])->whereNumber('scheduleRequest');
+    ])->whereNumber('scheduleRequest')
+            ->middleware('permission:approval.directorate.process');
 
     Route::patch('/event-schedule-requests/{scheduleRequest}', [
         EventScheduleRequestController::class,
         'update',
-    ])->whereNumber('scheduleRequest');
+    ])->whereNumber('scheduleRequest')
+            ->middleware('permission:approval.directorate.process');
 
     Route::put('/event-schedule-requests/{scheduleRequest}/approve', [
         EventScheduleRequestController::class,
         'approve',
-    ])->whereNumber('scheduleRequest');
+    ])->whereNumber('scheduleRequest')
+            ->middleware('permission:approval.directorate.process');
 
     Route::put('/event-schedule-requests/{scheduleRequest}/reject', [
         EventScheduleRequestController::class,
         'reject',
-    ])->whereNumber('scheduleRequest');
+    ])->whereNumber('scheduleRequest')
+            ->middleware('permission:approval.directorate.process');
 
     /*
     |--------------------------------------------------------------------------
@@ -312,7 +323,8 @@ Route::get('/admin/me', [
     Route::put('/admin/service-contacts/{contact}', [
         \App\Http\Controllers\Api\ServiceContactController::class,
         'update',
-    ])->whereNumber('contact');
+    ])->whereNumber('contact')
+            ->middleware('permission:settings.contacts.manage');
 
     Route::get('/humas-settings', [
         HumasSettingController::class,
@@ -322,12 +334,14 @@ Route::get('/admin/me', [
     Route::put('/humas-settings/service', [
         HumasSettingController::class,
         'updateService',
-    ]);
+    ])
+            ->middleware('permission:settings.services.manage');
 
     Route::put('/humas-settings/submission-rule', [
         HumasSettingController::class,
         'updateSubmissionRule',
-    ]);
+    ])
+            ->middleware('permission:settings.rules.manage');
 
     /*
     |--------------------------------------------------------------------------

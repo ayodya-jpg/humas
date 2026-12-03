@@ -419,26 +419,30 @@ export default function NotificationCenter({ currentUser }) {
     const [syncError, setSyncError] = useState('');
 
     const role = currentUser?.role || 'user';
-    const basePath = role === 'user' ? '/user' : '/admin';
+    const basePath = location.pathname.startsWith('/admin')
+        ? '/admin'
+        : '/user';
 
-    const canViewSchedules = hasPermission(
+    const isAdminArea = basePath === '/admin';
+
+    const canViewSchedules = isAdminArea && hasPermission(
         currentUser,
         'approval.directorate.view'
     );
 
-    const canViewHistory = hasPermission(
+    const canViewHistory = !isAdminArea && hasPermission(
         currentUser, 'request.history.view'
     );
-    const canViewOrders = hasPermission(
+    const canViewOrders = isAdminArea && hasPermission(
         currentUser, 'approval.merchandise.view'
     );
-    const canViewHumas = hasPermission(
+    const canViewHumas = isAdminArea && hasPermission(
         currentUser, 'approval.humas.view'
     );
-    const canViewBorrowing = hasPermission(
+    const canViewBorrowing = isAdminArea && hasPermission(
         currentUser, 'approval.borrowing.view'
     );
-    const canViewProducts = hasPermission(
+    const canViewProducts = isAdminArea && hasPermission(
         currentUser, 'products.view'
     );
 

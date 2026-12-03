@@ -136,7 +136,8 @@ return Application::configure(
                         'updateUser',
                     ])
                         ->whereNumber('user')
-                        ->middleware('throttle:10,1');
+                        ->middleware('throttle:10,1')
+            ->middleware('permission:users.profiles.manage');
 
                     /*
                     |--------------------------------------------------------------------------
@@ -172,7 +173,8 @@ return Application::configure(
                         'decide',
                     ])
                         ->middleware('throttle:10,1')
-                        ->whereUuid('id');
+                        ->whereUuid('id')
+            ->middleware('permission:users.recovery.process');
 
                 });
         }

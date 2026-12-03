@@ -1,3 +1,18 @@
+import { useSyncExternalStore } from 'react';
+
+import {
+    subscribeAccess,
+    getAccessVersion,
+} from '../utils/accessSession';
+
+export function useAccessVersion() {
+    return useSyncExternalStore(
+        subscribeAccess,
+        getAccessVersion,
+        getAccessVersion
+    );
+}
+
 import {
     Navigate,
     useLocation,
@@ -18,6 +33,14 @@ const SUPERADMIN_ROLE =
     'superadmin';
 
 const IMPLIED_PERMISSIONS = {
+    'schedule.manage': [
+        'schedule.details.view',
+    ],
+
+    'schedule.integrated.view': [
+        'schedule.details.view',
+    ],
+
     'users.create': [
         'users.view',
     ],
@@ -530,198 +553,137 @@ const getDashboardPath = (
  * Hal ini mencegah akun tanpa dashboard.view terus diarahkan
  * ke dashboard lalu masuk halaman unauthorized berulang kali.
  */
-const getDefaultPath = (
-    currentUser
-) => {
-    const role =
-        currentUser?.role;
+const ADMIN_AREA_ENTRIES = [
+    {
+        path: '/admin/orders',
+        permission: 'approval.merchandise.view',
+    },
+    {
+        path: '/admin/humas-services',
+        permission: 'approval.humas.view',
+    },
+    {
+        path: '/admin/borrow-requests',
+        permission: 'approval.borrowing.view',
+    },
+    {
+        path: '/admin/director-schedule/requests',
+        permission: 'approval.directorate.view',
+    },
+    {
+        path: '/admin/director-schedule',
+        permission: [
+            'schedule.details.view',
+            'schedule.manage',
+            'schedule.integrated.view',
+        ],
+    },
+    {
+        path: '/admin/director-schedule/activity',
+        permission: 'schedule.activity.view',
+    },
+    {
+        path: '/admin/categories',
+        permission: 'categories.view',
+    },
+    {
+        path: '/admin/products',
+        permission: 'products.view',
+    },
+    {
+        path: '/admin/users',
+        permission: ['users.view', 'users.manage'],
+    },
+    {
+        path: '/admin/users?tab=profiles',
+        permission: 'users.profiles.view',
+    },
+    {
+        path: '/admin/users?tab=units',
+        permission: 'units.view',
+    },
+    {
+        path: '/admin/users?tab=recovery',
+        permission: 'users.recovery.view',
+    },
+    {
+        path: '/admin/humas-settings',
+        permission: 'settings.services.view',
+    },
+    {
+        path: '/admin/service-contacts',
+        permission: 'settings.contacts.view',
+    },
+    {
+        path: '/admin/online-devices',
+        permission: 'monitoring.devices.view',
+    },
+    {
+        path: '/admin/action-history',
+        permission: 'monitoring.actions.view',
+    },
+];
 
+export function canAccessAdminArea(user) {
     if (
-        role ===
-        SUPERADMIN_ROLE
+        !user ||
+        !ALL_AUTHENTICATED_ROLES.includes(user.role)
     ) {
-        return '/admin/dashboard';
+        return false;
+    }
+
+    if (user.role === 'superadmin') {
+        return true;
     }
 
     if (
-        role ===
-        USER_ROLE
+        user.role !== 'user' &&
+        hasPermission(user, 'dashboard.view')
     ) {
-        if (
-            hasPermission(
-                currentUser,
-                'dashboard.view'
-            )
-        ) {
-            return '/user/dashboard';
-        }
-
-        if (
-            hasPermission(
-                currentUser,
-                'request.merchandise.create'
-            )
-        ) {
-            return '/user/request/merchandise';
-        }
-
-        if (
-            hasPermission(
-                currentUser,
-                'request.humas.create'
-            )
-        ) {
-            return '/user/request/humas-service';
-        }
-
-        if (
-            hasPermission(
-                currentUser,
-                'request.borrowing.create'
-            )
-        ) {
-            return '/user/request/sekpim-borrowing';
-        }
-
-        if (
-            hasPermission(
-                currentUser,
-                'request.history.view'
-            )
-        ) {
-            return '/user/my-requests';
-        }
-
-        const delegatedHome =
-            DELEGATED_ADMIN_ROUTES.find(
-                (route) =>
-                    route.path &&
-                    hasPermission(
-                        currentUser,
-                        route.permission
-                    )
-            );
-
-        if (delegatedHome) {
-            return delegatedHome.path;
-        }
-
-        return '/user/unauthorized';
+        return true;
     }
 
-    if (
-        hasPermission(
-            currentUser,
-            'dashboard.view'
-        )
-    ) {
-        return '/admin/dashboard';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'approval.merchandise.view'
-        )
-    ) {
-        return '/admin/orders';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'approval.humas.view'
-        )
-    ) {
-        return '/admin/humas-services';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'approval.borrowing.view'
-        )
-    ) {
-        return '/admin/borrow-requests';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'request.merchandise.create'
-        )
-    ) {
-        return '/admin/request/merchandise';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'request.humas.create'
-        )
-    ) {
-        return '/admin/request/humas-service';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'request.borrowing.create'
-        )
-    ) {
-        return '/admin/request/sekpim-borrowing';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'request.history.view'
-        )
-    ) {
-        return '/admin/my-requests';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'categories.view'
-        )
-    ) {
-        return '/admin/categories';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            'products.view'
-        )
-    ) {
-        return '/admin/products';
-    }
-
-    if (
-        hasPermission(
-            currentUser,
-            [
-                'users.view',
-                'users.manage',
-            ]
-        )
-    ) {
-        return '/admin/users';
-    }
-
-    const delegatedHome = DELEGATED_ADMIN_ROUTES.find(
-        (route) =>
-            route.path &&
-            hasPermission(
-                currentUser,
-                route.permission
-            )
+    return ADMIN_AREA_ENTRIES.some(entry =>
+        hasPermission(user, entry.permission)
     );
+}
 
-    return delegatedHome?.path ||
-        '/admin/unauthorized';
+export function getAreaHome(user, area = 'user') {
+    if (area === 'admin' && canAccessAdminArea(user)) {
+
+        if (hasPermission(user, 'dashboard.view')) {
+            return '/admin/dashboard';
+        }
+
+        const entry = ADMIN_AREA_ENTRIES.find(item =>
+            hasPermission(user, item.permission)
+        );
+
+        return entry?.path || '/admin/unauthorized';
+    }
+
+    if (hasPermission(user, 'dashboard.view')) {
+        return '/user/dashboard';
+    }
+
+    return '/user/director-schedule';
+}
+
+const getDefaultPath = (currentUser) => {
+    if (
+        !currentUser?.role ||
+        !ALL_AUTHENTICATED_ROLES.includes(currentUser.role)
+    ) {
+        return '/login';
+    }
+
+    return getAreaHome(
+        currentUser,
+        currentUser.role !== 'user' &&
+        canAccessAdminArea(currentUser)
+            ? 'admin'
+            : 'user'
+    );
 };
 
 /**
@@ -760,13 +722,14 @@ function resolveRouteAccess({
     permissionDeclared = false,
     permissionGranted = false,
 }) {
-    if (!permissionGranted) {
+    if (
+        !permissionGranted ||
+        !ALL_AUTHENTICATED_ROLES.includes(role)
+    ) {
         return false;
     }
 
-    if (!ALL_AUTHENTICATED_ROLES.includes(role)) {
-        return false;
-    }
+    const currentUser = getStoredUser();
 
     const roles = Array.isArray(allowedRoles)
         ? allowedRoles
@@ -781,40 +744,48 @@ function resolveRouteAccess({
         pathname.startsWith('/user/');
 
     /*
-     * User dapat memakai layout admin, tetapi
-     * halaman di dalamnya tetap membutuhkan izin.
+     * User Area dapat digunakan seluruh role.
+     * Permission masing-masing halaman tetap diperiksa.
      */
 
-    if (role === 'user' && adminArea) {
-        const delegatableRoleGroup = [
-            'admin',
-            'admin_humas',
-            'admin_sekpim',
-            'superadmin',
-        ].every((item) => roles.includes(item));
+    if (userArea) {
+        return roles.length === 0 ||
+            roles.includes(role);
+    }
 
-        if (!delegatableRoleGroup) {
+    if (adminArea) {
+
+        if (!canAccessAdminArea(currentUser)) {
             return false;
         }
 
-        return layoutOnly || permissionDeclared;
-    }
+        if (roles.includes(role)) {
+            return true;
+        }
 
-    /*
-     * Role administratif tetap menggunakan
-     * area akun administratif masing-masing.
-     */
+        /*
+         * User yang memperoleh izin administratif
+         * dapat mengakses halaman admin terkait.
+         */
 
-    if (role !== 'user' && userArea) {
+        if (role === 'user') {
+            const delegatedRoles = [
+                'admin',
+                'admin_humas',
+                'admin_sekpim',
+                'superadmin',
+            ].every(item => roles.includes(item));
+
+            return delegatedRoles &&
+                (layoutOnly || permissionDeclared);
+        }
+
         return false;
     }
 
-    return (
-        roles.length === 0 ||
-        roles.includes(role)
-    );
+    return roles.length === 0 ||
+        roles.includes(role);
 }
-
 export default function ProtectedRoute({
     children,
 
@@ -827,6 +798,8 @@ export default function ProtectedRoute({
     layoutOnly = false,
 }) {
     const location = useLocation();
+
+    useAccessVersion();
 
     const token = localStorage.getItem('admin_token');
 
@@ -887,7 +860,12 @@ export default function ProtectedRoute({
     if (!allowed) {
         return (
             <Navigate
-                to={getUnauthorizedPath(role)}
+                to={
+    location.pathname.startsWith('/admin') &&
+    canAccessAdminArea(currentUser)
+        ? '/admin/unauthorized'
+        : '/user/unauthorized'
+}
                 replace
                 state={{
                     from: location.pathname,

@@ -454,10 +454,7 @@ function StatisticCard({ label, value, icon, className }) {
 export default function MyRequestsPage() {
     const currentUser = useMemo(() => getCurrentUser(), []);
 
-    const basePath =
-        currentUser.role === 'user'
-            ? '/user'
-            : '/admin';
+    const basePath = '/user';
 
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);

@@ -57,10 +57,15 @@ class DeviceSessionController extends Controller
         $currentTokenId =
             $currentToken->getKey();
 
+        $ownScope =
+            $request->query('scope') === 'own';
+
         $canViewAll =
+            !$ownScope &&
             $this->canViewAll($user);
 
         $canRevokeAll =
+            !$ownScope &&
             $this->canRevokeAll($user);
 
         $userMorphType =

@@ -325,6 +325,25 @@ api.interceptors.response.use(
          */
 
         if (status === 401) {
+
+            const requestAuthorization =
+                error?.config?.headers?.get?.(
+                    'Authorization'
+                ) ??
+                error?.config?.headers?.Authorization ??
+                '';
+
+            const currentToken =
+                localStorage.getItem('admin_token');
+
+            if (
+                typeof requestAuthorization === 'string' &&
+                requestAuthorization.startsWith('Bearer ') &&
+                requestAuthorization.slice(7) !== currentToken
+            ) {
+                return Promise.reject(error);
+            }
+
             clearLocalSession();
 
             const currentPath =

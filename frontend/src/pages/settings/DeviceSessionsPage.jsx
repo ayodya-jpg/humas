@@ -203,7 +203,14 @@ export default function DeviceSessionsPage() {
 
                 const response = await api.get(
                     DEVICE_SESSIONS_ENDPOINT,
-                    { signal }
+                    {
+                        signal,
+                        params: {
+                            scope: window.location.pathname.startsWith('/admin')
+                                ? 'all'
+                                : 'own',
+                        },
+                    }
                 );
 
                 const responseData =

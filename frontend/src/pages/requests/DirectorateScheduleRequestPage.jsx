@@ -208,10 +208,7 @@ export default function DirectorateScheduleRequestPage() {
         }
     }, []);
 
-    const basePath =
-        currentUser.role === 'user'
-            ? '/user'
-            : '/admin';
+    const basePath = '/user';
 
     const historyPath = `${basePath}/my-requests`;
     const calendarPath = `${basePath}/director-schedule`;
