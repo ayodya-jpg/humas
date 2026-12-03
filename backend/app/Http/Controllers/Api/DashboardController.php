@@ -1293,6 +1293,11 @@ class DashboardController extends Controller
             'status' =>
                 $order->status,
 
+            'initial_submitted_at' =>
+                $this->dateTimeValue(
+                    $order->created_at
+                ),
+
             'submitted_at' =>
                 $this->dateTimeValue(
                     $order->submitted_at
@@ -1311,6 +1316,11 @@ class DashboardController extends Controller
                 ?: $this->dateTimeValue(
                     $order
                         ->resubmitted_at
+                ),
+
+            'work_started_at' =>
+                $this->dateTimeValue(
+                    $order->work_started_at
                 ),
 
             'approved_at' =>
@@ -1508,6 +1518,11 @@ class DashboardController extends Controller
 
             'resubmitted_at' =>
                 null,
+
+            'work_started_at' =>
+                $this->dateTimeValue(
+                    $item->work_started_at
+                ),
 
             'approved_at' =>
                 $this->dateTimeValue(
@@ -1729,6 +1744,11 @@ class DashboardController extends Controller
                 $this->dateTimeValue(
                     $item->submitted_at
                     ?: $item->created_at
+                ),
+
+            'work_started_at' =>
+                $this->dateTimeValue(
+                    $item->work_started_at
                 ),
 
             'approved_at' =>

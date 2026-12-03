@@ -15,6 +15,11 @@ const SERVICE_LABELS = {
 };
 
 const STATUSES = [
+    {
+        key: 'processing',
+        label: 'Sedang Diproses',
+        icon: 'bi-arrow-repeat',
+    },
     { key: 'all', label: 'Semua', icon: 'bi-grid-fill' },
     { key: 'pending', label: 'Menunggu', icon: 'bi-hourglass-split' },
     { key: 'approved', label: 'Disetujui', icon: 'bi-check-circle-fill' },
@@ -23,6 +28,10 @@ const STATUSES = [
 ];
 
 const STATUS_CONFIG = {
+    processing: [
+        'Sedang Diproses',
+        'bg-info-subtle text-info-emphasis',
+    ],
     pending: ['Menunggu', 'bg-warning-subtle text-warning-emphasis'],
     approved: ['Disetujui', 'bg-primary-subtle text-primary'],
     completed: ['Selesai', 'bg-success-subtle text-success'],
@@ -109,7 +118,16 @@ export default function HumasServiceApprovalPage() {
                     ? payload.data
                     : [];
 
-            setRequests(rows);
+            setRequests(
+                rows.map((item) => ({
+                    ...item,
+                    status:
+                        item.status === 'approved' &&
+                        item.work_started_at
+                            ? 'processing'
+                            : item.status,
+                }))
+            );
         } catch (err) {
             console.error('Approval HUMAS:', err);
             if (showLoader) setError(getError(err));

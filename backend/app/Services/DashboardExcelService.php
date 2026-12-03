@@ -163,7 +163,34 @@ class DashboardExcelService
         );
 
         // Tambahan: semua sheet baru berada pada workbook yang sama.
-        $this->appendIntegratedSheets($spreadsheet, $requests, $filters, $report);
+        $this->appendIntegratedSheets(
+            $spreadsheet,
+            $requests,
+            $filters,
+            $report
+        );
+
+        /*
+         * SLA REPORT
+         *
+         * Menggunakan data yang telah melewati
+         * filter dan pembatasan hak akses dashboard.
+         */
+
+        $slaTables = (
+            new DashboardSlaReportService()
+        )->build($requests);
+
+        foreach ($slaTables as $table) {
+
+            $this->addIntegratedTable(
+                $spreadsheet,
+                $table['name'],
+                $table['headers'],
+                $table['rows']
+            );
+
+        }
 
         $spreadsheet
             ->setActiveSheetIndex(

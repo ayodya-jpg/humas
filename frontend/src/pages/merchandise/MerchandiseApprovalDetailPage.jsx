@@ -909,6 +909,8 @@ export default function MerchandiseApprovalDetailPage() {
 
                                         {order.status === 'approved' && (
                                             <div className="d-grid gap-3">
+
+
                                                 <div className="alert alert-primary rounded-4 mb-0">
                                                     Pengajuan sudah disetujui.
                                                     Pastikan proses penyerahan

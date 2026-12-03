@@ -457,6 +457,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 'reject',
             ])->whereNumber('id');
 
+
             Route::put('/orders/{id}/complete', [
                 OrderController::class,
                 'complete',
@@ -526,6 +527,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::put('/humas-service-requests/{id}/reject', [
                 HumasServiceRequestController::class,
                 'reject',
+            ])->whereNumber('id');
+
+            Route::put('/humas-service-requests/{id}/start-work', [
+                HumasServiceRequestController::class,
+                'startWork',
             ])->whereNumber('id');
 
             Route::put('/humas-service-requests/{id}/complete', [
@@ -608,6 +614,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 BorrowRequestController::class,
                 'returned',
             ])->whereNumber('id');
+
 
             Route::put('/borrow-requests/{id}/complete', [
                 BorrowRequestController::class,

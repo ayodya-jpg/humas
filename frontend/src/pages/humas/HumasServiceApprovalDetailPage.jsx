@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../api/axios';
+import StartWorkButton from '../../components/StartWorkButton';
 import {
     closeAlert,
     showConfirmAlert,
@@ -12,6 +13,11 @@ import {
 } from '../../utils/sweetAlert';
 
 const STATUS_CONFIG = {
+    processing: {
+        label: 'Sedang Diproses',
+        className: 'bg-info-subtle text-info-emphasis',
+        icon: 'bi-arrow-repeat',
+    },
     pending: {
         label: 'Menunggu',
         className: 'bg-warning-subtle text-warning-emphasis',
@@ -351,7 +357,11 @@ export default function HumasServiceApprovalDetailPage() {
     };
 
     const handleComplete = async () => {
-        if (requestData?.status !== 'approved' || !canProcess) return;
+        if (
+            requestData?.status !== 'approved' ||
+            !requestData?.work_started_at ||
+            !canProcess
+        ) return;
 
         const link = resultLink.trim();
 
@@ -460,7 +470,12 @@ export default function HumasServiceApprovalDetailPage() {
         );
     }
 
-    const status = STATUS_CONFIG[requestData.status] || {
+    const status = STATUS_CONFIG[
+        requestData.status === 'approved' &&
+        requestData.work_started_at
+            ? 'processing'
+            : requestData.status
+    ] || {
         label: requestData.status,
         className: 'bg-secondary-subtle text-secondary',
         icon: 'bi-info-circle',
@@ -799,7 +814,27 @@ export default function HumasServiceApprovalDetailPage() {
                                     </div>
                                 ) : requestData.status === 'approved' ? (
                                     <div>
-                                        <div className="alert alert-primary rounded-4">
+
+                                                <StartWorkButton
+                                                    record={requestData}
+                                                    endpoint="/humas-service-requests"
+                                                    processing={processing}
+                                                    setProcessing={setProcessing}
+                                                    onStarted={(timestamp) =>
+                                                        setRequestData((previous) =>
+                                                            previous
+                                                                ? {
+                                                                    ...previous,
+                                                                    work_started_at: timestamp,
+                                                                }
+                                                                : previous
+                                                        )
+                                                    }
+                                                />
+
+                                        {requestData.work_started_at && (
+    <>
+        <div className="alert alert-primary rounded-4">
                                             Masukkan link hasil atau unggah
                                             file hasil sebelum menyelesaikan request.
                                         </div>
@@ -881,6 +916,8 @@ export default function HumasServiceApprovalDetailPage() {
                                             <i className="bi bi-check2-all me-2" />
                                             Simpan Hasil & Tandai Selesai
                                         </button>
+    </>
+)}
                                     </div>
                                 ) : (
                                     <div className="alert alert-light border rounded-4 mb-0">

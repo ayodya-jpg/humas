@@ -2689,6 +2689,8 @@ export default function BorrowingApprovalDetailPage() {
                                             'approved' &&
                                             isAssetRequest && (
                                                 <>
+
+
                                                     <div className="p-3 rounded-4 bg-primary-subtle mb-4">
                                                         <div className="d-flex gap-3">
                                                             <i className="bi bi-box2-heart-fill text-primary fs-5" />

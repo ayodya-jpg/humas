@@ -1,6 +1,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../../api/axios';
+
+import {
+    getBorrowActionInfo,
+} from '../../utils/borrowingReminder';
 import { ServiceContactPanel } from '../settings/ServiceContactsPage';
 import ProductDetailModal from '../../components/ProductDetailModal';
 import {
@@ -470,6 +474,15 @@ export default function SekpimBorrowingRequestPage() {
 
     const [checkingBorrow, setCheckingBorrow] =
         useState(true);
+
+    const returnReminder =
+        getBorrowActionInfo(activeBorrow);
+
+    const activeBorrowStatusLabel = {
+        pending: 'Menunggu persetujuan',
+        approved: 'Disetujui, menunggu pengambilan',
+        borrowed: 'Sedang dipinjam',
+    }[activeBorrow?.status] || '-';
 
     const [settingLoading, setSettingLoading] =
         useState(true);
@@ -1145,20 +1158,108 @@ export default function SekpimBorrowingRequestPage() {
             {/* PERINGATAN PEMINJAMAN AKTIF */}
 
             {activeBorrow && (
-                <div className="alert alert-warning rounded-4">
-                    <i className="bi bi-exclamation-triangle-fill me-2" />
 
-                    Masih ada peminjaman aktif
-                    {' '}(
-                    {activeBorrow.borrow_code ||
-                        `#${activeBorrow.id}`}
-                    , status: {activeBorrow.status}).
-                    Peminjaman baru terkunci sampai selesai,
-                    tetapi Request Barang tetap bisa digunakan.
+                <div
+                    className={`alert ${
+                        returnReminder?.daysRemaining < 0
+                            ? 'alert-danger'
+                            : 'alert-warning'
+                    } rounded-4`}
+                >
+
+                    <div className="d-flex flex-wrap justify-content-between gap-3">
+
+                        <div className="flex-grow-1">
+
+                            <div className="fw-bold mb-2">
+
+                                <i className="bi bi-exclamation-triangle-fill me-2" />
+
+                                Peminjaman Masih Aktif
+
+                            </div>
+
+                            <div className="small mb-1">
+
+                                Kode: {' '}
+
+                                <strong>
+                                    {activeBorrow.borrow_code ||
+                                        `BRW-${activeBorrow.id}`}
+                                </strong>
+
+                            </div>
+
+                            <div className="small mb-1">
+
+                                Status: {' '}
+
+                                <strong>
+                                    {activeBorrowStatusLabel}
+                                </strong>
+
+                            </div>
+
+                            {returnReminder && (
+
+                                <>
+
+                                    <div className="small mb-1">
+
+                                        {returnReminder.dateFieldLabel}: {' '}
+
+                                        <strong>
+                                            {returnReminder.dueDateLabel}
+                                        </strong>
+
+                                    </div>
+
+                                    <div className={`small fw-bold text-${returnReminder.color} mt-2`}>
+
+                                        <i className="bi bi-clock-history me-2" />
+
+                                        {returnReminder.label}
+
+                                    </div>
+
+                                </>
+
+                            )}
+
+                            <div className="small mt-3">
+
+                                Peminjaman baru terkunci hingga
+                                peminjaman sebelumnya selesai.
+                                Request Barang tetap dapat digunakan.
+
+                            </div>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-light border align-self-start"
+                            disabled={
+                                checkingBorrow ||
+                                submitting
+                            }
+                            onClick={() =>
+                                fetchActiveBorrow()
+                            }
+                        >
+
+                            <i className="bi bi-arrow-clockwise me-2" />
+
+                            Periksa Status
+
+                        </button>
+
+                    </div>
+
                 </div>
-            )}
 
-            {/* HEADER */}
+            )}
+{/* HEADER */}
 
             <div
                 className="rounded-4 shadow-sm p-4 p-lg-5 text-white mb-4"

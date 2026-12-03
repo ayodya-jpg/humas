@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 class Order extends Model
 {
     protected $fillable = [
+        'work_started_at',
         'user_id',
         'order_code',
 
@@ -50,6 +51,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'work_started_at' => 'datetime',
         'unit_id' => 'integer',
         'id' => 'integer',
         'user_id' => 'integer',

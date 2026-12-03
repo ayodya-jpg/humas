@@ -31,6 +31,11 @@ const SERVICE_TYPES = {
 };
 
 const STATUS_CONFIG = {
+    processing: {
+        label: 'Sedang Diproses',
+        className: 'text-bg-info',
+        icon: 'bi-arrow-repeat',
+    },
     pending: {
         label: 'Menunggu',
         className: 'text-bg-warning',
@@ -69,6 +74,7 @@ const STATUS_CONFIG = {
 };
 
 const STATUS_OPTIONS = [
+    { value: 'processing', label: 'Sedang Diproses' },
     { value: 'all', label: 'Semua Status' },
     { value: 'pending', label: 'Menunggu' },
     { value: 'revision', label: 'Perlu Revisi' },
@@ -249,6 +255,12 @@ function normalizeHumas(item) {
 
     return {
         ...item,
+
+        status:
+            item.status === 'approved' &&
+            item.work_started_at
+                ? 'processing'
+                : item.status,
         requestType: 'humas',
         filterType: 'humas',
         serviceLabel: coverageLabel,
@@ -579,7 +591,7 @@ export default function MyRequestsPage() {
         ).length,
 
         approved: requests.filter(
-            (item) => item.status === 'approved'
+            (item) => ['approved', 'processing'].includes(item.status)
         ).length,
 
         borrowed: requests.filter(
@@ -768,7 +780,7 @@ export default function MyRequestsPage() {
                 />
 
                 <StatisticCard
-                    label="Disetujui"
+                    label="Disetujui / Diproses"
                     value={statusCounts.approved}
                     icon="bi-check-circle-fill"
                     className="bg-success-subtle text-success"

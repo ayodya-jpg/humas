@@ -806,6 +806,81 @@ class HumasServiceRequestController extends Controller
         }
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | CATAT WAKTU MULAI PENGERJAAN
+    |--------------------------------------------------------------------------
+    */
+
+    public function startWork(
+        Request $request,
+        int $id
+    ): JsonResponse {
+
+        if (!$this->canProcessServiceRequest($request)) {
+
+            return $this->forbiddenResponse(
+                'Kamu tidak memiliki izin memproses layanan ini.'
+            );
+
+        }
+
+        $record = DB::transaction(
+            function () use ($id) {
+
+                $item = HumasServiceRequest::query()
+                    ->lockForUpdate()
+                    ->findOrFail($id);
+
+                
+
+                if ($item->status !== 'approved') {
+
+                    $this->abortJson(
+                        'Pengerjaan hanya dapat dimulai setelah pengajuan disetujui.',
+                        422
+                    );
+
+                }
+
+                /*
+                 * Jangan memperbarui waktu mulai
+                 * apabila sudah pernah dicatat.
+                 */
+
+                if (!$item->work_started_at) {
+
+                    $item->forceFill([
+                        'work_started_at' => now(),
+                    ])->save();
+
+                }
+
+                return $item;
+
+            },
+            3
+        );
+
+        return response()->json([
+
+            'success' => true,
+
+            'message' =>
+                'Waktu mulai pengerjaan berhasil dicatat.',
+
+            'data' => [
+
+                'id' => $record->id,
+
+                'work_started_at' =>
+                    $record->work_started_at?->toISOString(),
+
+            ],
+
+        ]);
+    }
+
     public function complete(
         Request $request,
         int $id
@@ -902,6 +977,19 @@ class HumasServiceRequestController extends Controller
                                 'Request hanya bisa diselesaikan setelah disetujui.',
                                 422
                             );
+                        }
+
+                        /*
+                         * HUMAS PROCESS REQUIRED
+                         */
+
+                        if (!$lockedRequest->work_started_at) {
+
+                            $this->abortJson(
+                                'Mulai proses layanan terlebih dahulu sebelum menandai selesai.',
+                                422
+                            );
+
                         }
 
                         $resultLink =
