@@ -1,3 +1,4 @@
+import { dateRangeLabel } from '../../utils/calendarSpan';
 import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import {
     useCallback,
@@ -17,6 +18,10 @@ import {
 } from '../../utils/sweetAlert';
 
 const DIRECTORATES = [
+    {
+        value: 'lainnya',
+        label: 'Lainnya',
+    },
     {
         value:
             'direktorat',
@@ -109,6 +114,10 @@ const ACTIONS = [
 ];
 
 const FIELD_LABELS = {
+
+    event_end_date: 'Tanggal Selesai',
+    requester_unit: 'Penyelenggara',
+    pic_name: 'Nama PIC',
     directorate:
         'Agenda Untuk',
 
@@ -309,8 +318,7 @@ const formatAuditValue =
         }
 
         if (
-            field ===
-            'event_date'
+            ['event_date', 'event_end_date'].includes(field)
         ) {
             return formatDate(
                 value
@@ -1520,7 +1528,7 @@ export default function EventScheduleActivityPage() {
                                         {[
                                             [
                                                 'Tanggal',
-                                                formatDate(snapshot.event_date),
+                                                dateRangeLabel(snapshot, formatDate),
                                             ],
                                             [
                                                 'Waktu',

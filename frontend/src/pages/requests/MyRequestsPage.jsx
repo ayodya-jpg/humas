@@ -1,3 +1,4 @@
+import { dateRangeLabel } from '../../utils/calendarSpan';
 import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -407,7 +408,7 @@ function normalizeDirectorateSchedule(item) {
         requestMeta: [
             directorate,
             item.event_date
-                ? `Tanggal: ${formatDate(item.event_date)}`
+                ? `Tanggal: ${dateRangeLabel(item, formatDate)}`
                 : null,
             item.all_day
                 ? 'Sepanjang hari'

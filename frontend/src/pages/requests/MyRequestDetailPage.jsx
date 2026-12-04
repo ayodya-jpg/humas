@@ -1,3 +1,4 @@
+import { dateRangeLabel } from '../../utils/calendarSpan';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/axios';
@@ -903,7 +904,7 @@ export default function MyRequestDetailPage() {
                                         />
                                         <InfoItem
                                             label="Tanggal Agenda"
-                                            value={formatDate(data.event_date)}
+                                            value={dateRangeLabel(data, formatDate)}
                                             icon="bi-calendar-date-fill"
                                         />
                                         <InfoItem
@@ -1050,7 +1051,7 @@ export default function MyRequestDetailPage() {
                                         />
                                         <InfoItem
                                             label="Tanggal Kegiatan"
-                                            value={formatDate(data.event_date)}
+                                            value={dateRangeLabel(data, formatDate)}
                                             icon="bi-calendar-date-fill"
                                         />
                                         <InfoItem
@@ -1257,7 +1258,7 @@ export default function MyRequestDetailPage() {
                                         Jadwal yang Diajukan
                                     </small>
                                     <strong className="text-danger">
-                                        {formatDate(data.event_date)}
+                                        {dateRangeLabel(data, formatDate)}
                                     </strong>
                                     <div className="small mt-2">
                                         {data.all_day

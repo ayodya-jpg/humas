@@ -1,3 +1,4 @@
+import { dateRangeLabel, validCalendarRange } from '../../utils/calendarSpan';
 import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import {
     RequestActionHistory,
@@ -136,6 +137,12 @@ const toForm = (item) => ({
     title: item.title || '',
     description: item.description || '',
     event_date: String(item.event_date || '').slice(0, 10),
+
+    event_end_date: String(
+        item.event_end_date ||
+        item.event_date ||
+        ''
+    ).slice(0, 10),
     start_time: formatTime(item.start_time) || '09:00',
     end_time: formatTime(item.end_time) || '10:00',
     all_day: Boolean(item.all_day),
@@ -743,14 +750,7 @@ function DirectorateScheduleApprovalScreen({ detailId }) {
             return false;
         }
 
-        if (
-            !form.all_day &&
-            (
-                !form.start_time ||
-                !form.end_time ||
-                form.end_time <= form.start_time
-            )
-        ) {
+        if (!validCalendarRange(form)) {
             await showWarningAlert(
                 'Jam Tidak Valid',
                 'Jam selesai harus setelah jam mulai.'
@@ -843,6 +843,11 @@ function DirectorateScheduleApprovalScreen({ detailId }) {
             payload.append(
                 'event_date',
                 form.event_date
+            );
+
+            payload.append(
+                'event_end_date',
+                form.event_end_date || form.event_date
             );
 
             payload.append(
@@ -1360,7 +1365,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                         </EditField>
 
                         <EditField
-                            label="Tanggal Kegiatan"
+                            label="Tanggal Mulai"
                             required
                         >
                             <input
@@ -1375,6 +1380,29 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                 }
                             />
                         </EditField>
+
+                                        <EditField
+                                            label="Tanggal Selesai"
+                                            required
+                                        >
+
+                                            <input
+                                                type="date"
+                                                className="form-control"
+                                                min={form.event_date}
+                                                value={
+                                                    form.event_end_date ||
+                                                    form.event_date
+                                                }
+                                                onChange={e =>
+                                                    updateField(
+                                                        'event_end_date',
+                                                        e.target.value
+                                                    )
+                                                }
+                                            />
+
+                                        </EditField>
 
                         <EditField
                             label="Lokasi"
@@ -1576,9 +1604,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                             <DetailItem
                                 label="Tanggal"
-                                value={formatDate(
-                                    selected.event_date
-                                )}
+                                value={dateRangeLabel(selected, formatDate)}
                             />
 
                             <DetailItem
@@ -2005,7 +2031,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                                 getDirectorateLabel(item.directorate),
 
                                 <span className="text-nowrap">
-                                    {formatDate(item.event_date)}
+                                    {dateRangeLabel(item, formatDate)}
                                 </span>,
 
                                 <CompactStatus

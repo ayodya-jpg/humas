@@ -2783,29 +2783,111 @@ class DashboardExcelService
 
         $schedule = $requests->where('service', 'schedule_request')->values();
         $this->addIntegratedTable($book, 'Pengajuan Jadwal', [
-            'No', 'Kode', 'Judul', 'Pemohon', 'Unit Pemohon', 'PIC',
-            'Direktorat', 'Tanggal Agenda', 'Kategori', 'Lokasi',
-            'Tanggal Pengajuan', 'Status', 'ID Agenda Disetujui'
+            'No',
+            'Kode',
+            'Judul',
+            'Pemohon',
+            'Unit Pemohon',
+            'PIC',
+            'Direktorat',
+            'Tanggal Mulai',
+            'Tanggal Selesai',
+            'Jam Mulai',
+            'Jam Selesai',
+            'Kategori',
+            'Lokasi',
+            'Deskripsi',
+            'Visibilitas',
+            'Tanggal Pengajuan',
+            'Status',
+            'ID Agenda Disetujui'
         ], $schedule->map(fn ($item, $i) => [
-            $i + 1, $item['code'] ?? '-', $item['title'] ?? '-',
-            $item['requester'] ?? '-', $item['unit'] ?? '-',
-            $item['pic_name'] ?? '-', $item['directorate'] ?? '-',
-            $item['event_date'] ?? '-', $item['agenda_type'] ?? '-',
-            $item['location'] ?? '-', $item['submitted_at'] ?? '-',
-            $item['status'] ?? '-', $item['approved_schedule_id'] ?? '-',
+            $i + 1,
+            $item['code'] ?? '-',
+            $item['title'] ?? '-',
+            $item['requester'] ?? '-',
+            $item['unit'] ?? '-',
+            $item['pic_name'] ?? '-',
+            $item['directorate'] ?? '-',
+            $item['event_date'] ?? '-',
+            $item['event_end_date'] ?? $item['event_date'] ?? '-',
+            !empty($item['all_day'])
+                ? 'Sepanjang Hari'
+                : ($item['start_time'] ?? '-'),
+            $item['end_time'] ?? '-',
+            $item['agenda_type'] ?? '-',
+            $item['location'] ?? '-',
+            $item['description'] ?? '-',
+            !empty($item['is_public']) ? 'Publik' : 'Internal',
+            $item['submitted_at'] ?? '-',
+            $item['status'] ?? '-',
+            $item['approved_schedule_id'] ?? '-',
         ])->all());
 
         $agendas = collect($report['agendas'] ?? []);
-        $this->addIntegratedTable($book, 'Agenda Direktorat', [
-            'Tanggal', 'Direktorat', 'Judul', 'Kategori',
-            'Lokasi', 'Jam Mulai', 'Jam Selesai', 'Publik'
-        ], $agendas->map(fn ($item) => [
-            $item->event_date?->toDateString() ?? '-',
-            $item->directorate ?? '-', $item->title ?? '-',
-            $item->agenda_type ?? '-', $item->location ?? '-',
-            $item->start_time ?? '-', $item->end_time ?? '-',
-            $item->is_public ? 'Ya' : 'Tidak',
-        ])->all());
+        foreach ([
+            'Agenda Direktorat' =>
+                $agendas->where('directorate', '!=', 'lainnya'),
+
+            'Agenda Lainnya' =>
+                $agendas->where('directorate', 'lainnya'),
+
+        ] as $sheetName => $items) {
+
+            $this->addIntegratedTable(
+                $book,
+                $sheetName,
+                [
+                    'No',
+                    'Judul Agenda',
+                    'Jenis / Pemilik Agenda',
+                    'Penyelenggara',
+                    'Nama PIC',
+                    'Tanggal Mulai',
+                    'Tanggal Selesai',
+                    'Jam Mulai',
+                    'Jam Selesai',
+                    'Tempat',
+                    'Kategori',
+                    'Deskripsi',
+                    'Visibilitas',
+                ],
+                $items->values()->map(fn ($item, $i) => [
+                    $i + 1,
+
+                    $item->title ?? '-',
+
+                    $item->directorate === 'lainnya'
+                        ? 'Agenda TUS'
+                        : ($item->directorate ?? '-'),
+
+                    $item->requester_unit ?? '-',
+                    $item->pic_name ?? '-',
+
+                    $item->event_date?->toDateString() ?? '-',
+
+                    ($item->event_end_date ?? $item->event_date)
+                        ?->toDateString() ?? '-',
+
+                    $item->all_day
+                        ? 'Sepanjang Hari'
+                        : ($item->start_time ?? '-'),
+
+                    $item->all_day
+                        ? '-'
+                        : ($item->end_time ?? '-'),
+
+                    $item->location ?? '-',
+                    $item->agenda_type ?? '-',
+                    $item->description ?? '-',
+
+                    $item->is_public
+                        ? 'Publik'
+                        : 'Internal',
+
+                ])->all()
+            );
+        }
 
         $summary = $report['agenda_summary'] ?? [];
         $directorates = collect($summary['by_directorate'] ?? []);

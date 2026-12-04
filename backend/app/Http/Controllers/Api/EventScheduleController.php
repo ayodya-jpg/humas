@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\CalendarSpan;
+
 use App\Http\Controllers\Controller;
 use App\Models\EventSchedule;
 use App\Models\EventScheduleHistory;
@@ -22,6 +24,7 @@ class EventScheduleController extends Controller
 
     private const DIRECTORATE_LABELS = [
         'direktorat' => 'Direktorat',
+        'lainnya' => 'Lainnya',
         'direktur' => 'Direktur',
         'wakil_direktur_1' => 'Wakil Direktur I',
         'wakil_direktur_2' => 'Wakil Direktur II',
@@ -44,6 +47,7 @@ class EventScheduleController extends Controller
         'requester_unit',
         'pic_name',
         'event_date',
+        'event_end_date',
         'start_time',
         'end_time',
         'all_day',
@@ -133,9 +137,8 @@ class EventScheduleController extends Controller
             $validated['upcoming'] ?? false,
             FILTER_VALIDATE_BOOLEAN
         )) {
-            $query->whereDate(
-                'event_date',
-                '>=',
+            CalendarSpan::filter(
+                $query,
                 now()->toDateString()
             );
         }
@@ -243,23 +246,12 @@ class EventScheduleController extends Controller
 
     private function applyDateFilters($query, array $validated): void
     {
-        if (!empty($validated['start'])) {
-            $query->whereDate(
-                'event_date',
-                '>=',
-                $validated['start']
-            );
-        }
-
-        if (!empty($validated['end'])) {
-            $query->whereDate(
-                'event_date',
-                '<=',
-                $validated['end']
-            );
-        }
+        CalendarSpan::filter(
+            $query,
+            $validated['start'] ?? null,
+            $validated['end'] ?? null
+        );
     }
-
     private function orderEvents($query)
     {
         return $query
@@ -363,7 +355,13 @@ class EventScheduleController extends Controller
             'requester_unit' => ['nullable', 'string', 'max:255'],
             'pic_name' => ['nullable', 'string', 'max:255'],
 
-            'event_date' => ['required', 'date'],
+            'event_date' => ['required', 'date_format:Y-m-d'],
+
+            'event_end_date' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:event_date',
+            ],
             'start_time' => ['nullable', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i'],
             'all_day' => ['required', 'boolean'],
@@ -409,29 +407,29 @@ class EventScheduleController extends Controller
             FILTER_VALIDATE_BOOLEAN
         );
 
-        if ($validated['all_day']) {
-            $validated['start_time'] = null;
-            $validated['end_time'] = null;
-        } else {
-            if (
-                empty($validated['start_time']) ||
-                empty($validated['end_time'])
-            ) {
-                throw ValidationException::withMessages([
-                    'start_time' =>
-                        'Jam mulai dan jam selesai wajib diisi.',
-                ]);
+        if ($validated['directorate'] === 'lainnya') {
+
+            $errors = [];
+
+            if (empty($validated['requester_unit'])) {
+                $errors['requester_unit'] =
+                    'Penyelenggara wajib diisi.';
             }
 
-            if ($validated['end_time'] <= $validated['start_time']) {
-                throw ValidationException::withMessages([
-                    'end_time' =>
-                        'Jam selesai harus setelah jam mulai.',
-                ]);
+            if (empty($validated['pic_name'])) {
+                $errors['pic_name'] =
+                    'Nama PIC wajib diisi.';
             }
+
+            if ($errors) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            $validated['agenda_type'] = 'Lainnya';
+            $validated['color'] = '#D97706';
         }
 
-        return $validated;
+        return CalendarSpan::normalize($validated);
     }
 
     /*
@@ -443,7 +441,12 @@ class EventScheduleController extends Controller
     private function conflictDirectorates(string $directorate): array
     {
         if ($directorate === 'direktorat') {
-            return array_keys(self::DIRECTORATE_LABELS);
+            return array_values(
+                array_diff(
+                    array_keys(self::DIRECTORATE_LABELS),
+                    ['lainnya']
+                )
+            );
         }
 
         return ['direktorat', $directorate];
@@ -454,43 +457,28 @@ class EventScheduleController extends Controller
         ?int $excludeId = null,
         bool $lockForUpdate = false
     ): ?EventSchedule {
+
+        if ($data['directorate'] === 'lainnya') {
+            return null;
+        }
+
         $query = EventSchedule::query()
             ->whereIn(
                 'directorate',
-                $this->conflictDirectorates($data['directorate'])
-            )
-            ->whereDate('event_date', $data['event_date']);
+                $this->conflictDirectorates(
+                    $data['directorate']
+                )
+            );
 
         if ($excludeId !== null) {
             $query->where('id', '!=', $excludeId);
         }
 
-        if ($lockForUpdate) {
-            $query->lockForUpdate();
-        }
-
-        if (!empty($data['all_day'])) {
-            return $query->first();
-        }
-
-        return $query
-            ->where(function ($q) use ($data) {
-                $q->where('all_day', true)
-                    ->orWhere(function ($times) use ($data) {
-                        $times->where('all_day', false)
-                            ->where(
-                                'start_time',
-                                '<',
-                                $data['end_time']
-                            )
-                            ->where(
-                                'end_time',
-                                '>',
-                                $data['start_time']
-                            );
-                    });
-            })
-            ->first();
+        return CalendarSpan::conflict(
+            $query,
+            $data,
+            $lockForUpdate
+        );
     }
 
     private function throwScheduleConflict(
@@ -720,8 +708,15 @@ class EventScheduleController extends Controller
         foreach (self::AUDITABLE_FIELDS as $field) {
             $value = $event->{$field};
 
-            if ($field === 'event_date' && $value) {
-                $value = $event->event_date->format('Y-m-d');
+            if (
+                in_array(
+                    $field,
+                    ['event_date', 'event_end_date'],
+                    true
+                ) &&
+                $value
+            ) {
+                $value = CalendarSpan::date($value);
             }
 
             if (
@@ -996,6 +991,11 @@ class EventScheduleController extends Controller
             'title' => $event->title,
             'description' => $event->description,
             'event_date' => $date,
+
+            'event_end_date' => CalendarSpan::date(
+                $event->event_end_date ??
+                $event->event_date
+            ),
             'start_time' => $startTime,
             'end_time' => $endTime,
             'all_day' => (bool) $event->all_day,
@@ -1004,12 +1004,9 @@ class EventScheduleController extends Controller
             'agenda_type' => $event->agenda_type,
             'color' => $event->color,
             'is_public' => (bool) $event->is_public,
-            'start' => $event->all_day
-                ? $date
-                : "{$date}T{$startTime}:00",
-            'end' => $event->all_day
-                ? null
-                : "{$date}T{$endTime}:00",
+            ...CalendarSpan::values(
+                $event->getAttributes()
+            ),
             'backgroundColor' => $event->color,
             'borderColor' => $event->color,
         ];

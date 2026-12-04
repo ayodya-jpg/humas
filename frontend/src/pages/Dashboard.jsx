@@ -79,7 +79,7 @@ const SERVICE_CONFIG = {
         color: 'info',
     },
     agenda: {
-        label: 'Agenda Direktorat',
+        label: 'Agenda Direktorat & Lainnya',
         icon: 'bi-calendar-event-fill',
         color: 'secondary',
     },

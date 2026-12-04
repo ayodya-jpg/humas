@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\CalendarSpan;
+
 use App\Http\Controllers\Controller;
 use App\Models\BorrowRequest;
 use App\Models\EventSchedule;
@@ -3102,6 +3104,15 @@ class DashboardController extends Controller
             'pic_name' => $item->pic_name ?? '-',
             'directorate' => $item->directorate,
             'event_date' => $this->dateValue($item->event_date),
+            'event_end_date' => CalendarSpan::date(
+                $item->event_end_date ??
+                $item->event_date
+            ),
+            'start_time' => $item->start_time,
+            'end_time' => $item->end_time,
+            'all_day' => (bool) $item->all_day,
+            'is_public' => (bool) $item->is_public,
+            'description' => $item->description,
             'agenda_type' => $item->agenda_type ?? '-',
             'location' => $item->location ?? '-',
             'status' => $item->status,
@@ -3126,50 +3137,36 @@ class DashboardController extends Controller
         Carbon $end
     ): Collection {
 
-        /*
-         * APPROVED AGENDA ONLY
-         *
-         * Sumber agenda adalah kalender resmi
-         * yang terhubung dengan pengajuan approved.
-         *
-         * Pengajuan pending dan rejected tidak dihitung.
-         */
+        $query = CalendarSpan::filter(
+            EventSchedule::query(),
+            $start->toDateString(),
+            $end->toDateString()
+        );
 
-        $approvedScheduleIds =
-            EventScheduleRequest::query()
-                ->where(
-                    'status',
-                    EventScheduleRequest::STATUS_APPROVED
-                )
-                ->whereNotNull('approved_schedule_id')
-                ->select('approved_schedule_id');
+        $canViewInternal =
+            $user->hasPermission('schedule.details.view');
 
-        $query = EventSchedule::query()
-            ->whereIn(
-                'id',
-                $approvedScheduleIds
-            )
-            ->whereBetween('event_date', [
-                $start->toDateString(),
-                $end->toDateString(),
-            ]);
-
-        if (
-            !in_array(
-                $user->role,
-                ['admin', 'superadmin'],
-                true
-            )
-        ) {
+        if (!$canViewInternal) {
             $query->where('is_public', true);
         }
 
-        return $query
+        $rows = $query
             ->orderBy('event_date')
+            ->orderBy('start_time')
             ->get();
 
-    }
+        if (!$canViewInternal) {
 
+            $rows->each(function ($agenda) {
+
+                $agenda->setAttribute('requester_unit', null);
+                $agenda->setAttribute('pic_name', null);
+
+            });
+        }
+
+        return $rows;
+    }
     private function buildAgendaSummary(
         Collection $agendas
     ): array {

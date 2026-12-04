@@ -1,3 +1,4 @@
+import { dateRangeLabel, validCalendarRange, calendarConflict } from '../../utils/calendarSpan';
 import { hasPermission as areaHasPermission, getStoredUser as getAreaUser } from '../../components/ProtectedRoute';
 import { useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ import {
 } from '../../utils/sweetAlert';
 
 const DIRECTORATES = [
+    { value: 'lainnya', label: 'Lainnya' },
     { value: 'direktorat', label: 'Direktorat' },
     { value: 'direktur', label: 'Direktur' },
     { value: 'wakil_direktur_1', label: 'Wakil Direktur I' },
@@ -85,7 +87,13 @@ const SOURCES = [
         icon: 'bi-box-seam-fill',
         color: '#047857',
     },
-    
+    {
+        key: 'other',
+        label: 'Lainnya',
+        short: 'Agenda TUS',
+        icon: 'bi-calendar2-week-fill',
+        color: '#D97706',
+    },
 ];
 
 const STATUSES = {
@@ -104,7 +112,10 @@ const AUDIT_FIELDS = {
     directorate: 'Agenda Untuk',
     title: 'Judul Agenda',
     description: 'Deskripsi',
-    event_date: 'Tanggal',
+    event_date: 'Tanggal Mulai',
+    event_end_date: 'Tanggal Selesai',
+    requester_unit: 'Penyelenggara',
+    pic_name: 'Nama PIC',
     start_time: 'Jam Mulai',
     end_time: 'Jam Selesai',
     all_day: 'Sepanjang Hari',
@@ -188,7 +199,10 @@ function getSource(event) {
     }
 
     if (props.source_type === 'official') {
-        return 'directorate';
+
+        return props.directorate === 'lainnya'
+            ? 'other'
+            : 'directorate';
     }
 
     return props.display_source ||
@@ -215,12 +229,15 @@ const blankForm = (date = '', directorate = '') => ({
     title: '',
     description: '',
     event_date: date,
+    event_end_date: date,
+    requester_unit: '',
+    pic_name: '',
     start_time: '09:00',
     end_time: '10:00',
     all_day: false,
     location: '',
     agenda_type: 'Rapat',
-    is_public: true,
+    is_public: false,
 });
 
 /*
@@ -230,47 +247,7 @@ const blankForm = (date = '', directorate = '') => ({
 */
 
 function findConflict(events, form, excluded = null) {
-    if (!form.directorate || !form.event_date) {
-        return null;
-    }
-
-    const owners = form.directorate === 'direktorat'
-        ? DIRECTORATES.map(item => item.value)
-        : ['direktorat', form.directorate];
-
-    const matches = events.filter(item =>
-        owners.includes(item.directorate) &&
-        dateOnly(item.event_date) === form.event_date &&
-        (
-            excluded === null ||
-            Number(item.id) !== Number(excluded)
-        )
-    );
-
-    if (form.all_day) {
-        return matches[0] || null;
-    }
-
-    const a = toMinutes(form.start_time);
-    const b = toMinutes(form.end_time);
-
-    if (a === null || b === null || b <= a) {
-        return null;
-    }
-
-    return matches.find(item => {
-        if (item.all_day || item.allDay) {
-            return true;
-        }
-
-        const c = toMinutes(item.start_time);
-        const d = toMinutes(item.end_time);
-
-        return c !== null &&
-            d !== null &&
-            a < d &&
-            b > c;
-    }) || null;
+    return calendarConflict(events, form, excluded);
 }
 
 /*
@@ -632,7 +609,7 @@ export default function DirectorSchedulePage() {
 
     const visibleOfficial = useMemo(() => {
         if (
-            !['all', 'directorate'].includes(sourceFilter)
+            !['all', 'directorate', 'other'].includes(sourceFilter)
         ) {
             return [];
         }
@@ -640,6 +617,15 @@ export default function DirectorSchedulePage() {
         const keyword = search.trim().toLowerCase();
 
         return officialEvents.filter(item =>
+
+            (
+                sourceFilter === 'all' ||
+                sourceFilter === (
+                    item.directorate === 'lainnya'
+                        ? 'other'
+                        : 'directorate'
+                )
+            ) &&
             (
                 ownerFilter === 'semua' ||
                 item.directorate === ownerFilter
@@ -655,6 +641,8 @@ export default function DirectorSchedulePage() {
                     item.description,
                     item.location,
                     ownerLabel(item.directorate),
+                    item.requester_unit,
+                    item.pic_name,
                 ]
                     .filter(Boolean)
                     .join(' ')
@@ -677,7 +665,7 @@ export default function DirectorSchedulePage() {
     */
 
     const visibleIntegrated = useMemo(() => {
-        if (sourceFilter === 'directorate') {
+        if (['directorate', 'other'].includes(sourceFilter)) {
             return [];
         }
 
@@ -688,7 +676,11 @@ export default function DirectorSchedulePage() {
             const source = getSource(event);
 
             // Jangan gandakan agenda resmi Direktorat
-            if (source === 'directorate') return false;
+            if (
+                source === 'directorate' ||
+                source === 'other' ||
+                props.record_type === 'approved_event'
+            ) return false;
 
             if (
                 sourceFilter !== 'all' &&
@@ -751,9 +743,9 @@ export default function DirectorSchedulePage() {
 
             const day = dateOnly(item.event_date);
 
-            const color =
-                item.color ||
-                agendaColor(item.agenda_type);
+            const color = item.directorate === 'lainnya'
+                ? '#D97706'
+                : item.color || agendaColor(item.agenda_type);
 
             return {
                 id: `official-${item.id}`,
@@ -787,6 +779,10 @@ export default function DirectorSchedulePage() {
                     source_type: 'official',
                     source_id: item.id,
                     event_date: day,
+                    event_end_date: item.event_end_date || day,
+                    requester_unit: item.requester_unit,
+                    pic_name: item.pic_name,
+                    is_public: Boolean(item.is_public),
                     start_time: item.start_time,
                     end_time: item.end_time,
                     all_day: allDay,
@@ -828,7 +824,13 @@ export default function DirectorSchedulePage() {
 
     const counts = useMemo(() => {
         const result = {
-            directorate: officialEvents.length,
+            directorate: officialEvents.filter(
+                item => item.directorate !== 'lainnya'
+            ).length,
+
+            other: officialEvents.filter(
+                item => item.directorate === 'lainnya'
+            ).length,
             humas: 0,
             merchandise: 0,
             asset_request: 0,
@@ -841,6 +843,8 @@ export default function DirectorSchedulePage() {
 
             if (
                 source !== 'directorate' &&
+                source !== 'other' &&
+                event.extendedProps?.record_type !== 'approved_event' &&
                 source in result
             ) {
                 result[source] += 1;
@@ -877,17 +881,15 @@ export default function DirectorSchedulePage() {
         ]
     );
 
-    const invalidTime =
-        !form.all_day &&
-        (
-            !form.start_time ||
-            !form.end_time ||
-            form.end_time <= form.start_time
-        );
+    const invalidTime = !validCalendarRange(form);
 
     const suggestions = useMemo(() => {
         if (
             !conflict ||
+            (
+                form.event_end_date &&
+                form.event_end_date !== form.event_date
+            ) ||
             form.all_day ||
             invalidTime
         ) {
@@ -1106,10 +1108,8 @@ export default function DirectorSchedulePage() {
 
         setForm(
             blankForm(
-                day,
-                ownerFilter === 'semua'
-                    ? ''
-                    : ownerFilter
+                day || dateKey(new Date()),
+                'lainnya'
             )
         );
 
@@ -1132,8 +1132,15 @@ export default function DirectorSchedulePage() {
                 item.directorate || 'direktur',
             title: item.title || '',
             description: item.description || '',
-            event_date:
-                dateOnly(item.event_date),
+            event_date: dateOnly(item.event_date),
+
+            event_end_date: dateOnly(
+                item.event_end_date ||
+                item.event_date
+            ),
+
+            requester_unit: item.requester_unit || '',
+            pic_name: item.pic_name || '',
             start_time:
                 timeOnly(item.start_time) || '09:00',
             end_time:
@@ -1248,6 +1255,22 @@ export default function DirectorSchedulePage() {
             return;
         }
 
+        if (
+            form.directorate === 'lainnya' &&
+            (
+                !form.requester_unit.trim() ||
+                !form.pic_name.trim()
+            )
+        ) {
+
+            await showWarningAlert(
+                'Data Belum Lengkap',
+                'Penyelenggara dan nama PIC wajib diisi.'
+            );
+
+            return;
+        }
+
         if (invalidTime || conflict) {
             await showWarningAlert(
                 conflict
@@ -1294,6 +1317,15 @@ export default function DirectorSchedulePage() {
 
             event_date: form.event_date,
 
+            event_end_date:
+                form.event_end_date || form.event_date,
+
+            requester_unit:
+                form.requester_unit.trim() || null,
+
+            pic_name:
+                form.pic_name.trim() || null,
+
             start_time: form.all_day
                 ? null
                 : timeOnly(form.start_time),
@@ -1309,10 +1341,14 @@ export default function DirectorSchedulePage() {
                 form.location.trim() || null,
 
             agenda_type:
-                form.agenda_type,
+                form.directorate === 'lainnya'
+                    ? 'Lainnya'
+                    : form.agenda_type,
 
             color:
-                agendaColor(form.agenda_type),
+                form.directorate === 'lainnya'
+                    ? '#D97706'
+                    : agendaColor(form.agenda_type),
 
             is_public:
                 Boolean(form.is_public),
@@ -1753,11 +1789,17 @@ export default function DirectorSchedulePage() {
 
                             onChange={e => {
                                 setOwnerFilter(e.target.value);
-                                setSourceFilter('directorate');
+                                setSourceFilter(
+                                    e.target.value === 'lainnya'
+                                        ? 'other'
+                                        : e.target.value === 'semua'
+                                            ? 'all'
+                                            : 'directorate'
+                                );
                             }}
                         >
                             <option value="semua">
-                                Semua Direktorat
+                                Semua Pemilik Agenda
                             </option>
 
                             {DIRECTORATES.map(item => (
@@ -2216,7 +2258,7 @@ export default function DirectorSchedulePage() {
                                     >
                                         <i className="bi bi-plus-lg me-2" />
 
-                                        Tambah Agenda Direktorat
+                                        Lainnya
                                     </button>
                                 )}
 
@@ -2440,10 +2482,10 @@ export default function DirectorSchedulePage() {
                             <div className="modal-header px-4 pt-4 border-0">
                                 <h5 className="fw-black mb-0">
                                     {detailMode
-                                        ? 'Detail Agenda Direktorat'
+                                        ? 'Detail Agenda'
                                         : form.id
-                                            ? 'Edit Agenda Direktorat'
-                                            : 'Tambah Agenda Direktorat'}
+                                            ? 'Edit Agenda'
+                                            : 'Tambah Agenda Lainnya'}
                                 </h5>
 
                                 <button
@@ -2478,15 +2520,21 @@ export default function DirectorSchedulePage() {
                                                 ],
                                                 [
                                                     'Tanggal',
-                                                    formatDate(
-                                                        form.event_date
-                                                    ),
+                                                    dateRangeLabel(form, formatDate),
                                                 ],
                                                 [
                                                     'Waktu',
                                                     form.all_day
                                                         ? 'Sepanjang Hari'
                                                         : `${form.start_time} - ${form.end_time}`,
+                                                ],
+                                                [
+                                                    'Penyelenggara',
+                                                    form.requester_unit,
+                                                ],
+                                                [
+                                                    'Nama PIC',
+                                                    form.pic_name,
                                                 ],
                                                 [
                                                     'Kategori',
@@ -2601,12 +2649,14 @@ export default function DirectorSchedulePage() {
 
                                             <div className="col-12">
                                                 <label className="form-label fw-bold">
-                                                    Agenda Untuk *
+                                                    Jenis / Pemilik Agenda *
                                                 </label>
 
                                                 <select
                                                     className="form-select"
                                                     value={form.directorate}
+
+                                                    disabled={!form.id}
 
                                                     onChange={e =>
                                                         setForm(old => ({
@@ -2653,29 +2703,97 @@ export default function DirectorSchedulePage() {
                                                 />
                                             </div>
 
-                                            {/* TANGGAL */}
+                                                                                        {/* PENYELENGGARA */}
 
                                             <div className="col-md-6">
                                                 <label className="form-label fw-bold">
-                                                    Tanggal *
+                                                    Penyelenggara {form.directorate === 'lainnya' && '*'}
+                                                </label>
+
+                                                <input
+                                                    className="form-control"
+                                                    maxLength={255}
+                                                    value={form.requester_unit}
+                                                    placeholder="Unit atau organisasi"
+                                                    onChange={e =>
+                                                        setForm(old => ({
+                                                            ...old,
+                                                            requester_unit: e.target.value,
+                                                        }))
+                                                    }
+                                                />
+                                            </div>
+
+                                            {/* PIC */}
+
+                                            <div className="col-md-6">
+                                                <label className="form-label fw-bold">
+                                                    Nama PIC {form.directorate === 'lainnya' && '*'}
+                                                </label>
+
+                                                <input
+                                                    className="form-control"
+                                                    maxLength={255}
+                                                    value={form.pic_name}
+                                                    placeholder="Nama penanggung jawab"
+                                                    onChange={e =>
+                                                        setForm(old => ({
+                                                            ...old,
+                                                            pic_name: e.target.value,
+                                                        }))
+                                                    }
+                                                />
+                                            </div>
+
+                                            {/* TANGGAL MULAI */}
+
+                                            <div className="col-md-6">
+                                                <label className="form-label fw-bold">
+                                                    Tanggal Mulai *
                                                 </label>
 
                                                 <input
                                                     type="date"
                                                     className="form-control"
                                                     value={form.event_date}
-
                                                     onChange={e =>
                                                         setForm(old => ({
                                                             ...old,
-                                                            event_date:
-                                                                e.target.value,
+                                                            event_date: e.target.value,
+                                                            event_end_date:
+                                                                !old.event_end_date ||
+                                                                old.event_end_date < e.target.value
+                                                                    ? e.target.value
+                                                                    : old.event_end_date,
                                                         }))
                                                     }
                                                 />
                                             </div>
 
-                                            {/* KATEGORI */}
+                                            {/* TANGGAL SELESAI */}
+
+                                            <div className="col-md-6">
+                                                <label className="form-label fw-bold">
+                                                    Tanggal Selesai *
+                                                </label>
+
+                                                <input
+                                                    type="date"
+                                                    className="form-control"
+                                                    min={form.event_date}
+                                                    value={
+                                                        form.event_end_date ||
+                                                        form.event_date
+                                                    }
+                                                    onChange={e =>
+                                                        setForm(old => ({
+                                                            ...old,
+                                                            event_end_date: e.target.value,
+                                                        }))
+                                                    }
+                                                />
+                                            </div>
+{/* KATEGORI */}
 
                                             <div className="col-md-6">
                                                 <label className="form-label fw-bold">
@@ -2786,6 +2904,7 @@ export default function DirectorSchedulePage() {
                                             {/* KETERSEDIAAN */}
 
                                             {form.directorate &&
+                                                form.directorate !== 'lainnya' &&
                                                 form.event_date && (
                                                     <div className="col-12">
                                                         <div
