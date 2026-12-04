@@ -1,3 +1,7 @@
+import {
+    selectMerchandiseHandover,
+} from '../../utils/merchandiseHandover';
+
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../api/axios';
 
@@ -167,7 +171,15 @@ export default function OrderApprovalPage() {
         setErrorMessage('');
 
         try {
-            const response = await api.put(`/orders/${orderId}/complete`);
+            const payload =
+                await selectMerchandiseHandover();
+
+            if (!payload) return;
+
+            const response = await api.post(
+                `/orders/${orderId}/complete`,
+                payload
+            );
             setMessage(response.data.message);
             await fetchOrders();
         } catch (error) {

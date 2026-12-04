@@ -237,6 +237,122 @@ class DashboardController extends Controller
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | SLA REPORT
+    |--------------------------------------------------------------------------
+    */
+
+    private function validateSlaFilters(
+        Request $request
+    ): array {
+        return $request->validate([
+            'area' => [
+                'required',
+                Rule::in(['admin']),
+            ],
+
+            'start_date' => [
+                'required',
+                'date_format:Y-m-d',
+            ],
+
+            'end_date' => [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:start_date',
+            ],
+
+            'service' => [
+                'nullable',
+                Rule::in([
+                    'all',
+                    'merchandise',
+                    'humas',
+                    'borrowing',
+                    'asset_request',
+                    'schedule_request',
+                ]),
+            ],
+
+            'unit_filter' => [
+                'nullable',
+                'string',
+                'regex:/^(all|unknown|id:[1-9][0-9]*)$/',
+            ],
+        ]);
+    }
+
+    public function slaReport(
+        Request $request,
+        \App\Services\SlaReportService $reportService
+    ): JsonResponse {
+
+        $user = $request->user();
+
+        abort_unless($user, 401);
+
+        abort_unless(
+            $user->hasPermission('dashboard.view') &&
+            $user->hasPermission('dashboard.sla.view'),
+            403,
+            'Anda tidak memiliki akses laporan SLA.'
+        );
+
+        $filters = $this->validateSlaFilters($request);
+
+        $tables = $reportService->buildFor(
+            $user,
+            $filters['start_date'],
+            $filters['end_date'],
+            $filters['service'] ?? 'all',
+            $filters['unit_filter'] ?? 'all'
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => $tables,
+        ])->header(
+            'Cache-Control',
+            'private, no-store'
+        );
+    }
+
+    public function exportSla(
+        Request $request,
+        \App\Services\SlaReportService $reportService,
+        DashboardExcelService $excelService
+    ): Response {
+
+        $user = $request->user();
+
+        abort_unless($user, 401);
+
+        abort_unless(
+            $user->hasPermission('dashboard.view') &&
+            $user->hasPermission('dashboard.sla.view') &&
+            $user->hasPermission('dashboard.sla.export'),
+            403,
+            'Anda tidak memiliki izin export SLA.'
+        );
+
+        $filters = $this->validateSlaFilters($request);
+
+        $tables = $reportService->buildFor(
+            $user,
+            $filters['start_date'],
+            $filters['end_date'],
+            $filters['service'] ?? 'all',
+            $filters['unit_filter'] ?? 'all'
+        );
+
+        return $excelService->downloadSla(
+            $tables,
+            $filters['start_date'],
+            $filters['end_date']
+        );
+    }
+
     private function dashboardActor(Request $request)
     {
         $user = $request->user();

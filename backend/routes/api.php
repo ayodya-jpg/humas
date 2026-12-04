@@ -192,6 +192,20 @@ Route::get('/admin/me', [
                 DashboardController::class,
                 'export',
             ]);
+
+            Route::get('/dashboard/sla', [
+                DashboardController::class,
+                'slaReport',
+            ])->middleware(
+                'permission:dashboard.sla.view'
+            );
+
+            Route::get('/dashboard/sla/export', [
+                DashboardController::class,
+                'exportSla',
+            ])->middleware(
+                'permission:dashboard.sla.export'
+            );
         });
 
     /*
@@ -452,6 +466,11 @@ Route::get('/admin/me', [
         Route::get('/orders/{id}', [
             OrderController::class,
             'show',
+        ])->whereNumber('id');
+
+        Route::get('/orders/{id}/handover-evidence', [
+            OrderController::class,
+            'downloadHandover',
         ])->whereNumber('id');
     });
 

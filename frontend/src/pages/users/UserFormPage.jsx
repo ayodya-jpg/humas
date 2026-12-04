@@ -357,6 +357,18 @@ const PERMISSION_GROUPS = [
                 description:
                     'Dapat membuka halaman dashboard.',
             },
+            {
+                value: 'dashboard.sla.view',
+                label: 'Lihat Laporan SLA',
+                description:
+                    'Melihat ringkasan dan detail durasi pelayanan.',
+            },
+            {
+                value: 'dashboard.sla.export',
+                label: 'Export Excel SLA',
+                description:
+                    'Mengunduh laporan SLA sesuai akses layanan.',
+            },
         ],
     },
 
@@ -676,6 +688,10 @@ const LOCAL_DEFAULT_PERMISSIONS = {
 };
 
 const LOCAL_IMPLIED_PERMISSIONS = {
+    'dashboard.sla.export': [
+        'dashboard.sla.view',
+    ],
+
     'schedule.manage': [
         'schedule.details.view',
     ],

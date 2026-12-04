@@ -179,6 +179,15 @@ const PERMISSION_LABELS = {
         label: 'Dashboard',
         icon: 'bi-speedometer2',
     },
+    'dashboard.sla.view': {
+        label: 'Lihat Laporan SLA',
+        icon: 'bi-clock-history',
+    },
+
+    'dashboard.sla.export': {
+        label: 'Export Excel SLA',
+        icon: 'bi-file-earmark-excel',
+    },
 
     'request.merchandise.create': {
         label: 'Ajukan Merchandise',
@@ -376,6 +385,8 @@ const PERMISSION_GROUPS = [
         icon: 'bi-grid-fill',
         permissions: [
             'dashboard.view',
+            'dashboard.sla.view',
+            'dashboard.sla.export',
         ],
     },
     {

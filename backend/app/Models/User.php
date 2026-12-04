@@ -14,6 +14,8 @@ class User extends Authenticatable
      * Daftar seluruh permission yang tersedia pada sistem.
      */
     public const AVAILABLE_PERMISSIONS = [
+        'dashboard.sla.view',
+        'dashboard.sla.export',
         'schedule.details.view',
         'schedule.manage',
         'schedule.integrated.view',
@@ -142,6 +144,10 @@ class User extends Authenticatable
      * products.manage otomatis mempunyai products.view.
      */
     public const IMPLIED_PERMISSIONS = [
+        'dashboard.sla.export' => [
+            'dashboard.sla.view',
+        ],
+
         'schedule.manage' => [
             'schedule.details.view',
         ],

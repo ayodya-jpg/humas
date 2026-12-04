@@ -170,27 +170,6 @@ class DashboardExcelService
             $report
         );
 
-        /*
-         * SLA REPORT
-         *
-         * Menggunakan data yang telah melewati
-         * filter dan pembatasan hak akses dashboard.
-         */
-
-        $slaTables = (
-            new DashboardSlaReportService()
-        )->build($requests);
-
-        foreach ($slaTables as $table) {
-
-            $this->addIntegratedTable(
-                $spreadsheet,
-                $table['name'],
-                $table['headers'],
-                $table['rows']
-            );
-
-        }
 
         $spreadsheet
             ->setActiveSheetIndex(
@@ -326,6 +305,98 @@ class DashboardExcelService
     | RINGKASAN
     |--------------------------------------------------------------------------
     */
+
+    public function downloadSla(
+        array $tables,
+        string $startDate,
+        string $endDate
+    ): Response {
+
+        $book = new Spreadsheet();
+
+        $temporaryFile = null;
+
+        try {
+
+            foreach ($tables as $table) {
+
+                $this->addIntegratedTable(
+                    $book,
+                    $table['name'],
+                    $table['headers'],
+                    $table['rows']
+                );
+            }
+
+            if (count($tables) > 0) {
+                $book->removeSheetByIndex(0);
+            }
+
+            $book->setActiveSheetIndex(0);
+
+            $temporaryFile = tempnam(
+                sys_get_temp_dir(),
+                'humas_sla_'
+            );
+
+            if ($temporaryFile === false) {
+                throw new \RuntimeException(
+                    'Gagal membuat file sementara SLA.'
+                );
+            }
+
+            $writer = new Xlsx($book);
+
+            $writer->save($temporaryFile);
+
+            clearstatcache(true, $temporaryFile);
+
+            if (
+                !is_file($temporaryFile) ||
+                filesize($temporaryFile) <= 0
+            ) {
+                throw new \RuntimeException(
+                    'File SLA gagal dibuat.'
+                );
+            }
+
+            $filename = sprintf(
+                'Laporan_SLA_HUMAS_SEKPIM_%s_sd_%s.xlsx',
+                $startDate,
+                $endDate
+            );
+
+            return response()->download(
+                $temporaryFile,
+                $filename,
+                [
+                    'Content-Type' =>
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+
+                    'Cache-Control' =>
+                        'private, no-cache, no-store, must-revalidate',
+
+                    'X-Content-Type-Options' =>
+                        'nosniff',
+                ]
+            )->deleteFileAfterSend(true);
+
+        } catch (\Throwable $error) {
+
+            if (
+                is_string($temporaryFile) &&
+                is_file($temporaryFile)
+            ) {
+                @unlink($temporaryFile);
+            }
+
+            throw $error;
+
+        } finally {
+
+            $book->disconnectWorksheets();
+        }
+    }
 
     private function buildSummarySheet(
         Worksheet $sheet,

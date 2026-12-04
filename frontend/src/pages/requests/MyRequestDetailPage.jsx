@@ -1,3 +1,7 @@
+import {
+    downloadMerchandiseHandover,
+} from '../../utils/merchandiseHandover';
+
 import { dateRangeLabel } from '../../utils/calendarSpan';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -1185,6 +1189,31 @@ export default function MyRequestDetailPage() {
                                             color="primary"
                                         />
                                     )}
+                                    {type === 'merchandise' &&
+                                        data.handover_evidence_name && (
+                                            <div className="col-md-6">
+                                                <div className="border rounded-3 p-3">
+                                                    <div className="fw-semibold mb-1">
+                                                        Bukti Penyerahan
+                                                    </div>
+
+                                                    <div className="small text-muted text-break mb-2">
+                                                        {data.handover_evidence_name}
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-success rounded-pill"
+                                                        onClick={() =>
+                                                            downloadMerchandiseHandover(data.id)
+                                                        }
+                                                    >
+                                                        <i className="bi bi-download me-1" />
+                                                        Unduh
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
                                     {type === 'humas' && (
                                         <FileCard
                                             label="Lampiran / Brief Kegiatan"

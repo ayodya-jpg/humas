@@ -33,6 +33,10 @@ const SUPERADMIN_ROLE =
     'superadmin';
 
 const IMPLIED_PERMISSIONS = {
+    'dashboard.sla.export': [
+        'dashboard.sla.view',
+    ],
+
     'schedule.manage': [
         'schedule.details.view',
     ],
