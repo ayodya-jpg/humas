@@ -57,7 +57,7 @@ class SystemMonitoringController extends Controller
                 'nullable',
                 'integer',
                 'min:0',
-                'max:299999',
+                'max:899999',
             ],
         ]);
 
@@ -66,7 +66,7 @@ class SystemMonitoringController extends Controller
             $now = now();
 
             $remainingMilliseconds =
-                300000 - (int) $activity['activity_age_ms'];
+                900000 - (int) $activity['activity_age_ms'];
 
             $remainingSeconds = (int) ceil(
                 $remainingMilliseconds / 1000
@@ -281,87 +281,44 @@ class SystemMonitoringController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function actionHistory(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        abort_unless(
-            $user instanceof User,
-            401,
-            'Silakan login terlebih dahulu.'
-        );
-
-        abort_unless(
-            $user->role === 'superadmin' ||
-            $user->hasPermission(
-                'monitoring.actions.view'
-            ),
-            403,
-            'Anda tidak memiliki izin melihat Riwayat Tindakan.'
-        );
+    public function actionHistory(
+        Request $request
+    ): JsonResponse {
 
         $validated = $request->validate([
-
-            'search' => 'nullable|string|max:100',
-
-            'service' => 'nullable|string|max:50',
-
+            'search' => 'nullable|string|max:200',
             'page' => 'nullable|integer|min:1',
-
             'per_page' => 'nullable|integer|min:10|max:100',
-
         ]);
 
-        $query = DB::table('system_action_logs');
+        $history = app(
+            \App\Services\ActivityHistoryService::class
+        );
 
-        $search = trim($validated['search'] ?? '');
-
-        if ($search !== '') {
-
-            $query->where(function ($query) use ($search) {
-
-                $query
-                    ->where('actor_name', 'like', "%{$search}%")
-
-                    ->orWhere('actor_username', 'like', "%{$search}%")
-
-                    ->orWhere('target_code', 'like', "%{$search}%")
-
-                    ->orWhere('target_id', 'like', "%{$search}%");
-
-            });
-
-        }
-
-        $service = $validated['service'] ?? 'all';
-
-        if ($service !== 'all') {
-
-            $query->where('service', $service);
-
-        }
+        $query = $history->query(
+            $request->user(),
+            $validated['search'] ?? ''
+        );
 
         $result = $query
-
             ->orderByDesc('created_at')
-
             ->orderByDesc('id')
-
             ->paginate(
                 $validated['per_page'] ?? 25
             );
 
         $result->through(
-            fn ($item) => $this->formatAction($item, true)
+            fn ($item) =>
+                $this->formatAction($item, true)
         );
 
         return response()->json([
-
             'success' => true,
-
             'data' => $result,
-
-        ]);
+        ])->header(
+            'Cache-Control',
+            'private, no-store'
+        );
     }
 
     /*

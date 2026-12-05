@@ -98,7 +98,7 @@ class AuthController extends Controller
             ->createToken(
                 $tokenName,
                 ['*'],
-                now()->addMinutes(5)
+                now()->addMinutes(15)
             )
             ->plainTextToken;
 
@@ -125,6 +125,19 @@ class AuthController extends Controller
         }
 
         $user->refresh();
+
+        try {
+
+            \App\Services\SystemActionLog::record(
+                actor: $user,
+                service: 'authentication',
+                action: 'login'
+            );
+
+        } catch (\Throwable $error) {
+
+            report($error);
+        }
 
         return response()->json([
             'success' => true,
@@ -195,6 +208,20 @@ class AuthController extends Controller
         }
 
         Auth::guard('web')->logout();
+
+        try {
+
+            \App\Services\SystemActionLog::record(
+                actor: $user,
+                service: 'authentication',
+                action: 'logout'
+            );
+
+        } catch (\Throwable $error) {
+
+            report($error);
+        }
+
 
         return response()->json([
             'success' => true,

@@ -166,7 +166,7 @@ const PERMISSION_LABELS = {
 
 
     'monitoring.actions.view': {
-        label: 'Lihat Riwayat Tindakan',
+        label: 'Lihat Riwayat Aktivitas',
         icon: 'bi-clock-history',
     },
 
@@ -371,7 +371,7 @@ const PERMISSION_GROUPS = [
 
 
     {
-        label: 'Riwayat Tindakan',
+        label: 'Riwayat Aktivitas',
 
         icon: 'bi-clock-history',
 

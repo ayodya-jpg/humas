@@ -506,7 +506,7 @@ export default function HumasServiceApprovalDetailPage() {
                     </Link>
 
                     <h2 className="fw-black mb-2">
-                        Detail Request Layanan HUMAS
+                        Detail Request Liputan HUMAS
                     </h2>
 
                     <div className="d-flex flex-wrap gap-2">

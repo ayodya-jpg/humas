@@ -193,7 +193,7 @@ const extractErrorMessage = (
 
     return (
         responseData?.message ||
-        'Request layanan Humas gagal dikirim. Silakan periksa kembali data yang diisi.'
+        'Request liputan Humas gagal dikirim. Silakan periksa kembali data yang diisi.'
     );
 };
 
@@ -833,13 +833,13 @@ export default function HumasServiceRequestPage() {
             if (
                 settingsLoading
             ) {
-                return 'Pengaturan layanan Humas masih dimuat. Silakan tunggu sebentar.';
+                return 'Pengaturan liputan Humas masih dimuat. Silakan tunggu sebentar.';
             }
 
             if (
                 settingsError
             ) {
-                return 'Pengaturan layanan Humas belum berhasil dimuat. Silakan refresh halaman.';
+                return 'Pengaturan liputan Humas belum berhasil dimuat. Silakan refresh halaman.';
             }
 
             if (
@@ -919,14 +919,14 @@ export default function HumasServiceRequestPage() {
             if (
                 !form.coverage_type
             ) {
-                return 'Jenis layanan Humas wajib dipilih.';
+                return 'Jenis liputan Humas wajib dipilih.';
             }
 
             if (
                 !selectedCoverage
                     ?.isActive
             ) {
-                return 'Jenis layanan Humas yang dipilih sedang ditutup.';
+                return 'Jenis liputan Humas yang dipilih sedang ditutup.';
             }
 
             if (
@@ -1128,7 +1128,7 @@ export default function HumasServiceRequestPage() {
                         'Kirim request Humas?',
 
                     text:
-                        'Pastikan data kegiatan, jenis layanan, link bahan, dan lampiran/brief kegiatan sudah benar.',
+                        'Pastikan data kegiatan, jenis liputan, link bahan, dan lampiran/brief kegiatan sudah benar.',
 
                     confirmButtonText:
                         'Ya, kirim request',
@@ -1179,7 +1179,7 @@ export default function HumasServiceRequestPage() {
                     response
                         ?.data
                         ?.message ||
-                        'Request layanan Humas berhasil dikirim.'
+                        'Request liputan Humas berhasil dikirim.'
                 );
 
                 resetForm();
@@ -1240,7 +1240,7 @@ export default function HumasServiceRequestPage() {
                             </span>
 
                             <h1 className="display-6 fw-bold mb-3">
-                                Form Request Layanan HUMAS TUS
+                                Form Request Liputan HUMAS TUS
                             </h1>
 
                             <p
@@ -1253,7 +1253,7 @@ export default function HumasServiceRequestPage() {
                                         1.8,
                                 }}
                             >
-                                Mohon melengkapi data kegiatan untuk kebutuhan layanan Humas. Pemohon dapat mencantumkan link bahan mentah, referensi, atau folder pendukung yang dibutuhkan oleh tim Humas.
+                                Mohon melengkapi data kegiatan untuk kebutuhan liputan Humas. Pemohon dapat mencantumkan link bahan mentah, referensi, atau folder pendukung yang dibutuhkan oleh tim Humas.
                             </p>
 
                             <div className="d-flex flex-wrap gap-2">
@@ -1277,7 +1277,7 @@ export default function HumasServiceRequestPage() {
                                 <span className="badge bg-white bg-opacity-10 border border-white border-opacity-25 rounded-pill px-3 py-2">
                                     <i className="bi bi-toggle-on me-2" />
 
-                                    Ketersediaan layanan mengikuti Admin Humas
+                                    Ketersediaan liputan mengikuti Admin Humas
                                 </span>
                             </div>
                         </div>
@@ -1550,7 +1550,7 @@ export default function HumasServiceRequestPage() {
                                 <SectionHeader
                                     icon="bi-calendar-event-fill"
                                     title="Detail Kegiatan"
-                                    description="Jelaskan kegiatan yang membutuhkan layanan Humas."
+                                    description="Jelaskan kegiatan yang membutuhkan liputan Humas."
                                 />
 
                                 <div className="row g-3">
@@ -1918,7 +1918,7 @@ export default function HumasServiceRequestPage() {
                                         </h6>
 
                                         <p className="small text-muted mb-1">
-                                            Wajib untuk seluruh jenis layanan Humas.
+                                            Wajib untuk seluruh jenis liputan Humas.
                                         </p>
 
                                         <p className="small text-muted mb-0">
@@ -2156,7 +2156,7 @@ export default function HumasServiceRequestPage() {
                                     </div>
 
                                     <div className="small text-muted">
-                                        Aturan dapat berubah sesuai kebijakan Super Administrator. Ketersediaan masing-masing layanan dapat dibuka atau ditutup oleh Admin.
+                                        Aturan dapat berubah sesuai kebijakan Administrator. Ketersediaan masing-masing layanan dapat dibuka atau ditutup oleh Admin.
                                     </div>
                                 </div>
                             </section>

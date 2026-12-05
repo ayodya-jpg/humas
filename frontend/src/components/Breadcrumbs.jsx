@@ -50,7 +50,7 @@ const createBreadcrumbMap = (basePath) => [
             path === '/admin/action-history',
 
         items: trail(
-            page('Riwayat Tindakan')
+            page('Riwayat Aktivitas')
         ),
     },
 

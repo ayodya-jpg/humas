@@ -21,6 +21,48 @@ class RecordAdministrativeAction
 
         $method = strtoupper($request->method());
 
+        /*
+         * Track successful export generation.
+         * Never log ordinary GET requests.
+         */
+
+        $exportServices = [
+            'api/dashboard/export' => 'dashboard',
+            'api/dashboard/sla/export' => 'sla',
+            'api/calendar/export' => 'calendar',
+            'api/admin/action-history/export' =>
+                'activity_history',
+        ];
+
+        $exportPath = trim(
+            $request->path(),
+            '/'
+        );
+
+        if (
+            $method === 'GET' &&
+            $response->isSuccessful() &&
+            isset($exportServices[$exportPath]) &&
+            $request->user() instanceof User
+        ) {
+            try {
+
+                SystemActionLog::record(
+                    actor: $request->user(),
+                    service: $exportServices[$exportPath],
+                    action: 'exported',
+                    targetCode: 'Excel'
+                );
+
+            } catch (Throwable $error) {
+
+                report($error);
+            }
+
+            return $response;
+        }
+
+
         if (!in_array($method, [
             'POST',
             'PUT',
@@ -67,7 +109,12 @@ class RecordAdministrativeAction
 
             $response->getStatusCode() !== 204 &&
 
-            ($payload['success'] ?? false) !== true
+            ($payload['success'] ?? false) !== true &&
+            !(
+                $event['service'] === 'calendar_content' &&
+                isset($payload['data']['id']) &&
+                !isset($payload['success'])
+            )
 
         ) {
 
@@ -196,6 +243,8 @@ class RecordAdministrativeAction
             'api/admin/service-contacts' => 'contacts',
 
             'api/event-schedules' => 'calendar',
+            'api/calendar-content' => 'calendar_content',
+            'api/users' => 'users',
 
         ];
 
