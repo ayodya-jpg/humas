@@ -332,6 +332,7 @@ class DashboardExcelService
                 $book->removeSheetByIndex(0);
             }
 
+            $this->applySlaFormulas($book, $tables);
             $book->setActiveSheetIndex(0);
 
             $temporaryFile = tempnam(
@@ -2895,79 +2896,6 @@ class DashboardExcelService
             $item['approved_schedule_id'] ?? '-',
         ])->all());
 
-        $agendas = collect($report['agendas'] ?? []);
-        foreach ([
-            'Agenda Direktorat' =>
-                $agendas->where('directorate', '!=', 'lainnya'),
-
-            'Agenda Lainnya' =>
-                $agendas->where('directorate', 'lainnya'),
-
-        ] as $sheetName => $items) {
-
-            $this->addIntegratedTable(
-                $book,
-                $sheetName,
-                [
-                    'No',
-                    'Judul Agenda',
-                    'Jenis / Pemilik Agenda',
-                    'Penyelenggara',
-                    'Nama PIC',
-                    'Tanggal Mulai',
-                    'Tanggal Selesai',
-                    'Jam Mulai',
-                    'Jam Selesai',
-                    'Tempat',
-                    'Kategori',
-                    'Deskripsi',
-                    'Visibilitas',
-                ],
-                $items->values()->map(fn ($item, $i) => [
-                    $i + 1,
-
-                    $item->title ?? '-',
-
-                    $item->directorate === 'lainnya'
-                        ? 'Agenda TUS'
-                        : ($item->directorate ?? '-'),
-
-                    $item->requester_unit ?? '-',
-                    $item->pic_name ?? '-',
-
-                    $item->event_date?->toDateString() ?? '-',
-
-                    ($item->event_end_date ?? $item->event_date)
-                        ?->toDateString() ?? '-',
-
-                    $item->all_day
-                        ? 'Sepanjang Hari'
-                        : ($item->start_time ?? '-'),
-
-                    $item->all_day
-                        ? '-'
-                        : ($item->end_time ?? '-'),
-
-                    $item->location ?? '-',
-                    $item->agenda_type ?? '-',
-                    $item->description ?? '-',
-
-                    $item->is_public
-                        ? 'Publik'
-                        : 'Internal',
-
-                ])->all()
-            );
-        }
-
-        $summary = $report['agenda_summary'] ?? [];
-        $directorates = collect($summary['by_directorate'] ?? []);
-        $this->addIntegratedTable($book, 'Rekap per Direktorat', [
-            'Direktorat', 'Jumlah Agenda'
-        ], $directorates->map(fn ($item) => [
-            $item['label'] ?? '-', $item['total'] ?? 0,
-        ])->all());
-
         $meetings = collect($report['meeting_records'] ?? []);
         if ($meetings->isNotEmpty()) {
             $this->addIntegratedTable($book, 'Realisasi Rapat', [
@@ -3061,8 +2989,6 @@ class DashboardExcelService
 
         $trendSheets = [
 
-            'daily' => 'Tren Unit Harian',
-
             'monthly' => 'Tren Unit Bulanan',
 
         ];
@@ -3117,7 +3043,177 @@ class DashboardExcelService
             $item['difference'], $item['growth_percent'] ?? 'N/A',
         ])->all());
 
+        $this->applyDashboardFormulas($book, $requests, $filters, $report);
+
         // Catatan realisasi rapat hanya ditambahkan bila tabel telah tersedia.
         // Bagian ini tidak menarik isi notulensi tanpa hak akses terpisah.
+    }
+
+    private function durationFormula(string $cell): string
+    {
+        $parts = [];
+        foreach ([
+            ["INT($cell/86400)", 'hari'],
+            ["INT(MOD($cell,86400)/3600)", 'jam'],
+            ["INT(MOD($cell,3600)/60)", 'menit'],
+            ["MOD($cell,60)", 'detik'],
+        ] as [$number, $unit]) {
+            $parts[] = "IF($number>0,$number&\" $unit \",\"\")";
+        }
+        $text = implode('&', $parts);
+        return "=IF(ISNUMBER($cell),IF($cell=0,\"0 menit\",TRIM($text)),\"-\")";
+    }
+
+    private function hiddenColumns(Worksheet $sheet, array $labels): void
+    {
+        foreach ($labels as $column => $label) {
+            $sheet->setCellValue($column . '1', $label);
+            $sheet->getColumnDimension($column)->setVisible(false);
+        }
+    }
+
+    private function applySlaFormulas(Spreadsheet $book, array $tables): void
+    {
+        $detail = $book->getSheetByName('Detail SLA');
+        $summary = $book->getSheetByName('Ringkasan SLA');
+        $this->hiddenColumns($detail, [
+            'K' => 'Detik approval', 'L' => 'Detik pelayanan',
+            'M' => 'Approval valid dalam periode', 'N' => 'Pelayanan valid dalam periode',
+            'O' => 'ID kelompok laporan',
+        ]);
+        $this->hiddenColumns($summary, [
+            'E' => 'Rata-rata approval (detik)', 'F' => 'Rata-rata pelayanan (detik)',
+            'G' => 'ID kelompok laporan',
+        ]);
+        foreach ($tables[1]['metrics'] as $index => [$approval, $service, $inApproval, $inService, $group]) {
+            $r = $index + 2;
+            if ($approval !== null) {
+                $detail->setCellValue("K$r", $approval);
+            }
+            if ($service !== null) {
+                $detail->setCellValue("L$r", $service);
+            }
+            $detail->setCellValue("M$r", (int) ($approval !== null && $inApproval));
+            $detail->setCellValue("N$r", (int) ($service !== null && $inService));
+            $detail->setCellValue("O$r", $group);
+            $detail->setCellValue("G$r", $this->durationFormula("K$r"));
+            $detail->setCellValue("J$r", $this->durationFormula("L$r"));
+        }
+        $last = max(2, count($tables[1]['metrics']) + 1);
+        $range = static fn ($col) => "'Detail SLA'!{$col}2:{$col}{$last}";
+        foreach ($tables[0]['groups'] as $index => $group) {
+            $r = $index + 2;
+            $summary->setCellValue("G$r", $group);
+            $summary->setCellValue("B$r", "=COUNTIF({$range('O')},G$r)");
+            foreach ([['C','E','K','M'], ['D','F','L','N']] as [$visible,$helper,$seconds,$flag]) {
+                $summary->setCellValue("$helper$r",
+                    "=IFERROR(ROUND(AVERAGEIFS({$range($seconds)},{$range('O')},G$r,{$range($flag)},1),0),\"\")");
+                $summary->setCellValue("$visible$r", $this->durationFormula("$helper$r"));
+            }
+        }
+        foreach (['C','D'] as $col) {
+            $summary->getColumnDimension($col)->setWidth(43);
+        }
+        foreach (['G','H','I','J'] as $col) {
+            $detail->getColumnDimension($col)->setWidth(36);
+        }
+        $detail->getStyle("E2:E$last")->getAlignment()->setWrapText(true);
+    }
+
+    private function applyDashboardFormulas(
+        Spreadsheet $book, Collection $requests, array $filters, array $report
+    ): void {
+        $all = $book->getSheetByName('Semua Layanan');
+        $summary = $book->getSheetByName('Ringkasan');
+        $this->hiddenColumns($all, [
+            'AD'=>'ID unit', 'AE'=>'Kode layanan', 'AF'=>'Bulan dalam periode',
+            'AG'=>'Ada lampiran user', 'AH'=>'Ada bukti admin',
+        ]);
+        $from = Carbon::parse($filters['start_date'] ?? now()->subDays(29))->startOfDay();
+        $to = Carbon::parse($filters['end_date'] ?? now())->endOfDay();
+        foreach ($requests->values() as $index => $item) {
+            $r = $index + 2;
+            $id = (int) ($item['unit_id'] ?? 0);
+            $all->setCellValue("AD$r", $id > 0 ? $id : '-');
+            $all->setCellValue("AE$r", $item['service']);
+            if (!empty($item['submitted_at'])) {
+                try {
+                    $date = Carbon::parse($item['submitted_at'])->setTimezone($from->getTimezone());
+                } catch (\Exception) {
+                    $date = null;
+                }
+                if ($date && $date->betweenIncluded($from, $to)) {
+                    $all->setCellValue("AF$r", 'm:' . $date->format('Y-m'));
+                }
+            }
+            $all->setCellValue("AG$r", "=IF(COUNTIF(W$r:X$r,\"Buka*\")>0,1,0)");
+            $all->setCellValue("AH$r", "=IF(COUNTIF(Y$r:AB$r,\"Buka*\")>0,1,0)");
+        }
+        $last = max(2, $requests->count() + 1);
+        $range = static fn ($col) => "'Semua Layanan'!{$col}2:{$col}{$last}";
+        $services = ['merchandise','humas','borrowing','asset_request','schedule_request'];
+        $statuses = ['pending','revision','approved','rejected','borrowed','returned','completed'];
+        foreach ($statuses as $i => $status) {
+            $r = 9 + $i;
+            $summary->setCellValue("B$r", "=COUNTIF({$range('L')},A$r)");
+        }
+        $summary->setCellValue('B8', "=COUNT({$range('A')})");
+        $summary->setCellValue('B16', '=SUM(B14:B15)');
+        $summary->setCellValue('B17', "=SUM({$range('M')})");
+        $summary->setCellValue('B20', '=IFERROR(B12/B8,0)');
+        $summary->setCellValue('B21', '=IFERROR(B10/B8,0)');
+        $summary->getStyle('B20:B21')->getNumberFormat()->setFormatCode('0.00%');
+        $summary->setCellValue('B22', "=SUM({$range('AG')})");
+        $summary->setCellValue('B23', "=SUM({$range('AH')})");
+        foreach ($services as $i => $key) {
+            $summary->setCellValue('B' . (27 + $i), "=COUNTIF({$range('AE')},\"$key\")");
+        }
+
+        $unitSheet = $book->getSheetByName('Rekap per Unit');
+        foreach (array_values($report['unit_analysis']['rows'] ?? []) as $i => $unit) {
+            $r = $i + 2;
+            if (str_starts_with($unit['key'], 'id:')) {
+                $unitSheet->setCellValue("A$r", (int) substr($unit['key'], 3));
+            }
+            $criteria = "{$range('AD')},A$r";
+            foreach ($services as $j => $key) {
+                $col = Coordinate::stringFromColumnIndex(3 + $j);
+                $unitSheet->setCellValue("$col$r", "=COUNTIFS($criteria,{$range('AE')},\"$key\")");
+            }
+            $unitSheet->setCellValue("H$r", "=COUNTIF($criteria)");
+            foreach ($statuses as $j => $key) {
+                $col = Coordinate::stringFromColumnIndex(9 + $j);
+                $label = $this->statusLabel($key);
+                $unitSheet->setCellValue("$col$r", "=COUNTIFS($criteria,{$range('L')},\"$label\")");
+            }
+        }
+
+        $trend = $book->getSheetByName('Tren Unit Bulanan');
+        $units = array_values($report['unit_trend']['units'] ?? []);
+        foreach (array_values($report['unit_trend']['monthly'] ?? []) as $i => $point) {
+            $r = $i + 2;
+            foreach ($units as $j => $unit) {
+                $col = Coordinate::stringFromColumnIndex(3 + $j);
+                $id = str_starts_with($unit['key'], 'id:') ? (int) substr($unit['key'], 3) : '"-"';
+                $trend->setCellValue("$col$r", "=COUNTIFS({$range('AF')},\"m:\"&A$r,{$range('AD')},$id)");
+            }
+            $end = Coordinate::stringFromColumnIndex(max(3, 2 + count($units)));
+            $trend->setCellValue("B$r", "=SUM(C$r:$end$r)");
+        }
+
+        $yoy = $book->getSheetByName('Year on Year');
+        foreach (array_values($report['year_on_year']['items'] ?? []) as $i => $item) {
+            $r = $i + 2;
+            $key = $item['service'];
+            if (in_array($key, $services, true)) {
+                $yoy->setCellValue("C$r", "=COUNTIF({$range('AE')},\"$key\")");
+            } else {
+                // Agenda details are exported in the calendar workbook.
+                $yoy->setCellValue("C$r", (int) $item['current']);
+            }
+            $yoy->setCellValue("D$r", "=C$r-B$r");
+            $yoy->setCellValue("E$r", "=IF(B$r=0,\"N/A\",D$r/B$r)");
+            $yoy->getStyle("E$r")->getNumberFormat()->setFormatCode('0.00%');
+        }
     }
 }

@@ -290,7 +290,7 @@ class ServiceSlaCalculator
 
         if ($seconds === null || $seconds < 0) {
 
-            return 'Tidak tersedia';
+            return '-';
 
         }
 
@@ -300,8 +300,9 @@ class ServiceSlaCalculator
 
         }
 
+        $days = intdiv($seconds, 86400);
         $hours = intdiv(
-            $seconds,
+            $seconds % 86400,
             3600
         );
 
@@ -313,7 +314,7 @@ class ServiceSlaCalculator
         $remaining =
             $seconds % 60;
 
-        $parts = [];
+        $parts = $days ? [$days . ' hari'] : [];
 
         if ($hours > 0) {
 

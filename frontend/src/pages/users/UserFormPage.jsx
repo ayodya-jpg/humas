@@ -83,6 +83,10 @@ const PERMISSION_GROUPS = [
         icon: 'bi-calendar3',
 
         permissions: [
+            { value: 'schedule.content.view', label: 'Lihat Calendar of Content', description: 'Lihat Calendar of Content' },
+            { value: 'schedule.content.manage', label: 'Kelola Calendar of Content', description: 'Kelola Calendar of Content' },
+            { value: 'schedule.content.export', label: 'Export Calendar of Content', description: 'Export Calendar of Content' },
+            { value: 'schedule.export', label: 'Export Agenda Kalender', description: 'Export Agenda Kalender' },
 
             {
                 value: 'schedule.details.view',
@@ -692,6 +696,8 @@ const LOCAL_IMPLIED_PERMISSIONS = {
         'dashboard.sla.view',
     ],
 
+    'schedule.content.manage': ['schedule.content.view'],
+    'schedule.content.export': ['schedule.content.view'],
     'schedule.manage': [
         'schedule.details.view',
     ],

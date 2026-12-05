@@ -329,6 +329,8 @@ function App() {
                                     'schedule.details.view',
                                     'schedule.manage',
                                     'schedule.integrated.view',
+                                    'schedule.content.view',
+                                    'schedule.export',
                                 ]}
                             >
                                 <DirectorSchedulePage />

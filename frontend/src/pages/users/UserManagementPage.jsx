@@ -51,6 +51,11 @@ const ROLE_OPTIONS = [
 ];
 
 const PERMISSION_LABELS = {
+    'schedule.content.view': { label: 'Lihat Calendar of Content', icon: 'bi-calendar3' },
+    'schedule.content.manage': { label: 'Kelola Calendar of Content', icon: 'bi-calendar3' },
+    'schedule.content.export': { label: 'Export Calendar of Content', icon: 'bi-calendar3' },
+    'schedule.export': { label: 'Export Agenda Kalender', icon: 'bi-calendar3' },
+
     'schedule.details.view': {
         label: 'Lihat Detail Jadwal Internal',
         icon: 'bi-calendar-event',
@@ -277,6 +282,10 @@ const PERMISSION_GROUPS = [
         icon: 'bi-calendar3',
 
         permissions: [
+            'schedule.content.view',
+            'schedule.content.manage',
+            'schedule.content.export',
+            'schedule.export',
             'schedule.details.view',
             'schedule.manage',
             'schedule.integrated.view',

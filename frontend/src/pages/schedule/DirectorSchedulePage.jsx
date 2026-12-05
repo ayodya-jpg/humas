@@ -1,3 +1,4 @@
+import CalendarContentTools from '../../components/CalendarContentTools';
 import { dateRangeLabel, validCalendarRange, calendarConflict } from '../../utils/calendarSpan';
 import { hasPermission as areaHasPermission, getStoredUser as getAreaUser } from '../../components/ProtectedRoute';
 import { useLocation } from 'react-router-dom';
@@ -87,6 +88,7 @@ const SOURCES = [
         icon: 'bi-box-seam-fill',
         color: '#047857',
     },
+    { key: 'content', label: 'Calendar of Content', short: 'Konten', icon: 'bi-calendar2-week', color: '#0F766E' },
     {
         key: 'other',
         label: 'Lainnya',
@@ -372,6 +374,11 @@ export default function DirectorSchedulePage() {
     const [canManage, setCanManage] = useState(false);
 
     const currentUser = getStoredUser();
+    const [contentEvents, setContentEvents] = useState([]);
+    const [contentSelected, setContentSelected] = useState(null);
+    const [contentRevision, setContentRevision] = useState(0);
+    const canViewContent = hasPermission(currentUser, 'schedule.content.view');
+    const availableSources = SOURCES.filter(item => item.key !== 'content' || canViewContent);
 
     const location = useLocation();
 
@@ -572,11 +579,13 @@ export default function DirectorSchedulePage() {
         loadIntegrated();
     }, [loadIntegrated]);
 
-    const refresh = async () =>
-        Promise.all([
+    const refresh = async () => {
+        setContentRevision(value => value + 1);
+        return Promise.all([
             loadOfficial(false),
             loadIntegrated(),
         ]);
+    };
 
     /*
     |--------------------------------------------------------------------------
@@ -671,7 +680,7 @@ export default function DirectorSchedulePage() {
 
         const keyword = search.trim().toLowerCase();
 
-        return integratedEvents.filter(event => {
+        return [...integratedEvents, ...contentEvents].filter(event => {
             const props = event.extendedProps || {};
             const source = getSource(event);
 
@@ -723,6 +732,7 @@ export default function DirectorSchedulePage() {
     }, [
         canViewIntegrated,
         integratedEvents,
+        contentEvents,
         sourceFilter,
         ownerFilter,
         typeFilter,
@@ -836,9 +846,10 @@ export default function DirectorSchedulePage() {
             asset_request: 0,
             borrowing: 0,
             pending_schedule: 0,
+            content: 0,
         };
 
-        integratedEvents.forEach(event => {
+        [...integratedEvents, ...contentEvents].forEach(event => {
             const source = getSource(event);
 
             if (
@@ -857,7 +868,7 @@ export default function DirectorSchedulePage() {
         );
 
         return result;
-    }, [officialEvents, integratedEvents]);
+    }, [officialEvents, integratedEvents, contentEvents]);
 
     /*
     |--------------------------------------------------------------------------
@@ -1206,6 +1217,12 @@ export default function DirectorSchedulePage() {
     */
 
     const openEventDetail = event => {
+        if (event.extendedProps?.source_type === 'content') {
+            setSelectedDay(null);
+            setSelectedIntegrated(null);
+            setContentSelected(event.extendedProps.source_id);
+            return;
+        }
         const props =
             event.extendedProps || {};
 
@@ -1605,7 +1622,9 @@ export default function DirectorSchedulePage() {
                     </p>
                 </div>
 
-                <div className="d-flex gap-2">
+                <div className="d-flex gap-2 flex-wrap">
+                    <CalendarContentTools range={calendarRange} onEvents={setContentEvents}
+                        selected={contentSelected} onClose={() => setContentSelected(null)} revision={contentRevision} />
                     <button
                         className="btn btn-outline-danger rounded-pill"
                         type="button"
@@ -1660,7 +1679,7 @@ export default function DirectorSchedulePage() {
 
 
                         <div className="schedule-source-list">
-                            {SOURCES.map((item) => {
+                            {availableSources.map((item) => {
                                 const active = sourceFilter === item.key;
 
                                 return (
@@ -1859,7 +1878,7 @@ export default function DirectorSchedulePage() {
                             Keterangan Warna
                         </strong>
 
-                        {SOURCES.filter(
+                        {availableSources.filter(
                             item => item.key !== 'all'
                         ).map(item => (
                             <div

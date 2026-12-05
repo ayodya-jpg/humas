@@ -343,7 +343,8 @@ class DashboardController extends Controller
             $filters['start_date'],
             $filters['end_date'],
             $filters['service'] ?? 'all',
-            $filters['unit_filter'] ?? 'all'
+            $filters['unit_filter'] ?? 'all',
+            true
         );
 
         return $excelService->downloadSla(

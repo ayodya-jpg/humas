@@ -730,7 +730,8 @@ class SlaReportService
         string $from,
         string $to,
         string $service = 'all',
-        string $unitFilter = 'all'
+        string $unitFilter = 'all',
+        bool $forExcel = false
     ): array {
 
         $this->validateAccess($actor);
@@ -765,7 +766,8 @@ class SlaReportService
             ),
             $start,
             $end,
-            $unitFilter
+            $unitFilter,
+            $forExcel
         );
     }
 
@@ -855,7 +857,8 @@ class SlaReportService
         iterable $items,
         DateTimeImmutable $start,
         DateTimeImmutable $end,
-        string $unitFilter
+        string $unitFilter,
+        bool $forExcel = false
     ): array {
 
         $summary = [];
@@ -961,34 +964,10 @@ class SlaReportService
                 self::LABELS[$type]
             );
 
-            /*
-             * Tanggal pengajuan pertama.
-             *
-             * SLA Approval tetap menggunakan
-             * pengajuan terakhir dari calculator.
-             */
-
-            $initialSubmitted =
-                $result['initial_submitted_at']
-                ?? null;
-
-            if (
-                !$initialSubmitted &&
-                empty($item['revision_requested_at']) &&
-                empty($item['revision_dates'])
-            ) {
-                $initialSubmitted =
-                    $this->stamp(
-                        $item['submitted_at'] ?? null
-                    );
-            }
-
-            [
-                $revisionDates,
-                $resubmissionDates,
-            ] = $this->revisionDateColumns(
-                $item
-            );
+            $finalSubmitted = $result['latest_submitted_at'];
+            [$revisionDates] = $this->revisionDateColumns($item);
+            $groupKey = $type . ':' . $label;
+            $groupId = $groups[$groupKey]['excel_id'] ?? count($groups) + 1;
 
             $approvalSeconds =
                 $result['approval_seconds'];
@@ -1009,11 +988,9 @@ class SlaReportService
 
                 $label,
 
-                $initialSubmitted ?: '-',
+                $finalSubmitted ?: '-',
 
                 $revisionDates,
-
-                $resubmissionDates,
 
                 $result['approved_at'] ?: '-',
 
@@ -1049,12 +1026,17 @@ class SlaReportService
              * internal sebagai pembagi rata-rata.
              */
 
-            $groupKey =
-                $type . ':' . $label;
+            if ($forExcel) {
+                $detail[array_key_last($detail)][] = [
+                    $approvalSeconds, $serviceSeconds,
+                    (int) $approvalInPeriod, (int) $serviceInPeriod, $groupId,
+                ];
+            }
 
             $groups[$groupKey] ??= [
 
                 'label' => $label,
+                'excel_id' => $groupId,
 
                 'request_count' => 0,
 
@@ -1119,6 +1101,9 @@ class SlaReportService
                     )
                     : '-',
             ];
+            if ($forExcel) {
+                $summary[array_key_last($summary)][] = $group['excel_id'];
+            }
         }
 
         /*
@@ -1160,7 +1145,8 @@ class SlaReportService
                     'Rata-rata Durasi Pelayanan / Pekerjaan',
                 ],
 
-                'rows' => $summary,
+                'rows' => $forExcel ? array_map(fn ($r) => array_slice($r, 0, 4), $summary) : $summary,
+                ...($forExcel ? ['groups' => array_column($summary, 4)] : []),
             ],
 
             [
@@ -1177,8 +1163,6 @@ class SlaReportService
 
                     'Tanggal Revisi',
 
-                    'Tanggal Pengajuan Ulang',
-
                     'Tanggal Approve',
 
                     'Durasi Pengajuan - Approve',
@@ -1190,7 +1174,8 @@ class SlaReportService
                     'Durasi Pelayanan / Pekerjaan',
                 ],
 
-                'rows' => $detail,
+                'rows' => $forExcel ? array_map(fn ($r) => array_slice($r, 0, 10), $detail) : $detail,
+                ...($forExcel ? ['metrics' => array_column($detail, 10)] : []),
             ],
         ];
     }

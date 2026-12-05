@@ -37,6 +37,8 @@ const IMPLIED_PERMISSIONS = {
         'dashboard.sla.view',
     ],
 
+    'schedule.content.manage': ['schedule.content.view'],
+    'schedule.content.export': ['schedule.content.view'],
     'schedule.manage': [
         'schedule.details.view',
     ],
@@ -580,6 +582,8 @@ const ADMIN_AREA_ENTRIES = [
             'schedule.details.view',
             'schedule.manage',
             'schedule.integrated.view',
+                                    'schedule.content.view',
+                                    'schedule.export',
         ],
     },
     {
