@@ -12,7 +12,10 @@ class EventSchedule extends Model
         'directorate',
         'title',
         'description',
+        'pic_name',
+        'requester_unit',
         'event_date',
+        'event_end_date',
         'start_time',
         'end_time',
         'all_day',
@@ -26,6 +29,7 @@ class EventSchedule extends Model
 
     protected $casts = [
         'event_date' => 'date:Y-m-d',
+        'event_end_date' => 'date:Y-m-d',
         'all_day' => 'boolean',
         'is_public' => 'boolean',
     ];

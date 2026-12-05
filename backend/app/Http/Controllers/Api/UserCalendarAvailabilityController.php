@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\CalendarSpan;
+
 use App\Http\Controllers\Controller;
 use App\Models\BorrowRequest;
 use App\Models\EventScheduleRequest;
@@ -405,11 +407,12 @@ class UserCalendarAvailabilityController extends Controller
         |
         */
 
-        $scheduleRequests = EventScheduleRequest::query()
-            ->where('status', 'pending')
-            ->whereDate('event_date', '>=', $start)
-            ->whereDate('event_date', '<=', $end)
-            ->get();
+        $scheduleRequests = CalendarSpan::filter(
+            EventScheduleRequest::query()
+                ->where('status', 'pending'),
+            $start,
+            $end
+        )->get();
 
         foreach ($scheduleRequests as $item) {
             $own = (int) $item->requested_by === $userId;
@@ -422,7 +425,10 @@ class UserCalendarAvailabilityController extends Controller
                 'pending_schedule',
                 (int) $item->id,
                 $date,
-                $date,
+                CalendarSpan::date(
+                    $item->event_end_date ??
+                    $item->event_date
+                ),
 
                 '[Pengajuan] ' . $item->title,
 
@@ -445,7 +451,11 @@ class UserCalendarAvailabilityController extends Controller
             );
 
             if ($event) {
-                $events->push($event);
+                $events->push(
+                    $own
+                        ? CalendarSpan::apply($event, $item)
+                        : $event
+                );
             }
         }
 

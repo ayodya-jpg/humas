@@ -1183,118 +1183,237 @@ class OrderController extends Controller
         Request $request,
         int $id
     ): JsonResponse {
-        if (
-            !$this->canProcessOrder(
-                $request
-            )
-        ) {
+        if (!$this->canProcessOrder($request)) {
             return $this->forbiddenResponse(
                 'Kamu tidak memiliki izin menyelesaikan pengajuan merchandise.'
             );
         }
 
-        $validated =
-            $request->validate([
-                'admin_note' => [
-                    'nullable',
-                    'string',
-                    'max:2000',
-                ],
-            ]);
+        $validated = $request->validate([
+            'handover_evidence' => [
+                'required',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'extensions:pdf,jpg,jpeg,png',
+                'max:5120',
+            ],
+            'admin_note' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+        ], [
+            'handover_evidence.required' =>
+                'Bukti penyerahan wajib diunggah.',
+
+            'handover_evidence.mimes' =>
+                'Bukti penyerahan harus berupa PDF, JPG, JPEG, atau PNG.',
+
+            'handover_evidence.extensions' =>
+                'Ekstensi file bukti penyerahan tidak valid.',
+
+            'handover_evidence.max' =>
+                'Ukuran bukti penyerahan maksimal 5 MB.',
+        ]);
+
+        $file = $request->file('handover_evidence');
+
+        $actorId = $request->user()->id;
+
+        $storedPath = null;
 
         try {
-            $order =
-                DB::transaction(
-                    function () use (
-                        $id,
-                        $validated
-                    ): Order {
-                        $lockedOrder =
-                            Order::query()
-                                ->lockForUpdate()
-                                ->findOrFail(
-                                    $id
-                                );
 
-                        if (
-                            $lockedOrder
-                                ->status !==
-                            'approved'
-                        ) {
-                            $this->abortJson(
-                                'Pengajuan hanya dapat diselesaikan setelah disetujui.',
-                                422
-                            );
-                        }
+            $order = DB::transaction(
+                function () use (
+                    $id,
+                    $validated,
+                    $file,
+                    $actorId,
+                    &$storedPath
+                ): Order {
 
-                        $adminNote =
-                            isset(
-                                $validated[
-                                    'admin_note'
-                                ]
-                            )
-                                ? trim(
-                                    $validated[
-                                        'admin_note'
-                                    ]
-                                )
-                                : $lockedOrder
-                                    ->admin_note;
+                    $lockedOrder = Order::query()
+                        ->lockForUpdate()
+                        ->findOrFail($id);
 
-                        $lockedOrder
-                            ->update([
-                                'status' =>
-                                    'completed',
-
-                                'admin_note' =>
-                                    $adminNote
-                                        ?: null,
-
-                                'completed_at' =>
-                                    now(),
-                            ]);
-
-                        return $lockedOrder
-                            ->fresh([
-                                'user',
-                                'items.product.category',
-                                'revisionHistories.requestedBy',
-                            ]);
+                    if ($lockedOrder->status !== 'approved') {
+                        $this->abortJson(
+                            'Pengajuan hanya dapat diselesaikan setelah disetujui.',
+                            422
+                        );
                     }
-                );
 
-            return response()->json([
-                'success' => true,
+                    /*
+                     * File disimpan secara privat.
+                     * Tidak menggunakan public disk.
+                     */
 
-                'message' =>
-                    'Pengajuan merchandise berhasil ditandai selesai.',
+                    $storedPath = $file->store(
+                        'merchandise-handover',
+                        'local'
+                    );
 
-                'data' =>
-                    $order,
-            ]);
-        } catch (
-            HttpResponseException $error
-        ) {
-            throw $error;
-        } catch (
-            Throwable $error
-        ) {
-            report(
-                $error
+                    if (!$storedPath) {
+                        throw new \RuntimeException(
+                            'Bukti penyerahan gagal disimpan.'
+                        );
+                    }
+
+                    $originalName = basename(
+                        str_replace(
+                            '\\',
+                            '/',
+                            $file->getClientOriginalName()
+                        )
+                    );
+
+                    $adminNote = trim(
+                        $validated['admin_note'] ?? ''
+                    );
+
+                    $lockedOrder->forceFill([
+                        'handover_evidence_path' =>
+                            $storedPath,
+
+                        'handover_evidence_name' =>
+                            Str::limit(
+                                $originalName,
+                                240,
+                                ''
+                            ),
+
+                        'handover_evidence_mime' =>
+                            $file->getMimeType(),
+
+                        'handover_evidence_uploaded_by' =>
+                            $actorId,
+
+                        'admin_note' =>
+                            $adminNote !== ''
+                                ? $adminNote
+                                : $lockedOrder->admin_note,
+
+                        'status' =>
+                            'completed',
+
+                        /*
+                         * Timestamp akhir SLA pelayanan.
+                         * Dicatat setelah bukti tersimpan.
+                         */
+
+                        'completed_at' =>
+                            now(),
+
+                    ])->save();
+
+                    return $lockedOrder->fresh([
+                        'user',
+                        'items.product.category',
+                        'revisionHistories.requestedBy',
+                    ]);
+                }
             );
+
+        } catch (Throwable $error) {
+
+            /*
+             * Hapus file jika transaksi gagal.
+             */
+
+            if (is_string($storedPath) && $storedPath !== '') {
+                try {
+                    Storage::disk('local')->delete(
+                        $storedPath
+                    );
+                } catch (Throwable $cleanupError) {
+                    report($cleanupError);
+                }
+            }
+
+            if ($error instanceof HttpResponseException) {
+                throw $error;
+            }
+
+            if ($error instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                throw $error;
+            }
+
+            report($error);
 
             return response()->json([
                 'success' => false,
-
                 'message' =>
-                    app()->isLocal()
-                        ? $error->getMessage()
-                        : 'Penyelesaian pengajuan gagal diproses.',
-
-                'data' =>
-                    null,
+                    'Bukti penyerahan atau penyelesaian pengajuan gagal disimpan.',
+                'data' => null,
             ], 500);
         }
+
+        return response()->json([
+            'success' => true,
+            'message' =>
+                'Bukti penyerahan berhasil disimpan. Pengajuan selesai.',
+            'data' => $order,
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | DOWNLOAD BUKTI PENYERAHAN
+    |--------------------------------------------------------------------------
+    */
+
+    public function downloadHandover(
+        Request $request,
+        int $id
+    ) {
+        $order = Order::query()->findOrFail($id);
+
+        if (!$this->canAccessOrder($request, $order)) {
+            return $this->forbiddenResponse(
+                'Kamu tidak memiliki izin mengakses bukti penyerahan ini.'
+            );
+        }
+
+        $path = $order->handover_evidence_path;
+
+        if (
+            !$path ||
+            !str_starts_with(
+                $path,
+                'merchandise-handover/'
+            ) ||
+            !Storage::disk('local')->exists($path)
+        ) {
+            abort(404, 'Bukti penyerahan tidak tersedia.');
+        }
+
+        $extension = strtolower(
+            pathinfo($path, PATHINFO_EXTENSION)
+        );
+
+        if (!in_array(
+            $extension,
+            ['pdf', 'jpg', 'jpeg', 'png'],
+            true
+        )) {
+            $extension = 'bin';
+        }
+
+        return Storage::disk('local')->download(
+            $path,
+            'bukti-penyerahan-' . $order->id . '.' . $extension,
+            [
+                'Content-Type' =>
+                    'application/octet-stream',
+
+                'Cache-Control' =>
+                    'private, no-store',
+
+                'X-Content-Type-Options' =>
+                    'nosniff',
+            ]
+        );
     }
 
     private function validateOrderRequest(

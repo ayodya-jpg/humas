@@ -1,3 +1,5 @@
+import DashboardSlaActions from '../components/DashboardSlaActions';
+
 import { getAreaHome } from '../components/ProtectedRoute';
 import { useLocation } from 'react-router-dom';
 import {
@@ -79,7 +81,7 @@ const SERVICE_CONFIG = {
         color: 'info',
     },
     agenda: {
-        label: 'Agenda Direktorat',
+        label: 'Agenda Direktorat & Lainnya',
         icon: 'bi-calendar-event-fill',
         color: 'secondary',
     },
@@ -1546,7 +1548,19 @@ export default function Dashboard() {
     };
 
     const handleExport =
-        async () => {
+        async (kind = 'dashboard') => {
+            const isSla = kind === 'sla';
+
+            if (
+                isSla &&
+                (
+                    isUser ||
+                    !hasPermission(currentUser, 'dashboard.sla.export') ||
+                    appliedFilters.service === 'agenda'
+                )
+            ) {
+                return;
+            }
             if (
                 exporting
             ) {
@@ -1574,7 +1588,9 @@ export default function Dashboard() {
             try {
                 const response =
                     await api.get(
-                        '/dashboard/export',
+                        isSla
+                            ? '/dashboard/sla/export'
+                            : '/dashboard/export',
                         {
                             params: {
                                 area: isUser ? 'user' : 'admin',
@@ -1660,8 +1676,9 @@ export default function Dashboard() {
                             blob
                         );
 
-                const fallbackFilename =
-                    `Laporan_Dashboard_HUMAS_SEKPIM_${appliedFilters.startDate}_sd_${appliedFilters.endDate}.xlsx`;
+                const fallbackFilename = isSla
+                    ? `Laporan_SLA_HUMAS_SEKPIM_${appliedFilters.startDate}_sd_${appliedFilters.endDate}.xlsx`
+                    : `Laporan_Dashboard_HUMAS_SEKPIM_${appliedFilters.startDate}_sd_${appliedFilters.endDate}.xlsx`;
 
                 const filename =
                     getDownloadFilename(
@@ -2263,6 +2280,22 @@ export default function Dashboard() {
                                     </>
                                 )}
                             </button>
+
+                            {!isUser &&
+                                hasPermission(
+                                    currentUser,
+                                    'dashboard.sla.view'
+                                ) && (
+                                    <DashboardSlaActions
+                                        filters={appliedFilters}
+                                        canExport={hasPermission(
+                                            currentUser,
+                                            'dashboard.sla.export'
+                                        )}
+                                        exporting={exporting || refreshing}
+                                        onExport={handleExport}
+                                    />
+                                )}
                         </div>
                     </div>
 

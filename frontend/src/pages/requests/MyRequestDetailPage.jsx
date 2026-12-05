@@ -1,3 +1,8 @@
+import {
+    downloadMerchandiseHandover,
+} from '../../utils/merchandiseHandover';
+
+import { dateRangeLabel } from '../../utils/calendarSpan';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/axios';
@@ -903,7 +908,7 @@ export default function MyRequestDetailPage() {
                                         />
                                         <InfoItem
                                             label="Tanggal Agenda"
-                                            value={formatDate(data.event_date)}
+                                            value={dateRangeLabel(data, formatDate)}
                                             icon="bi-calendar-date-fill"
                                         />
                                         <InfoItem
@@ -1050,7 +1055,7 @@ export default function MyRequestDetailPage() {
                                         />
                                         <InfoItem
                                             label="Tanggal Kegiatan"
-                                            value={formatDate(data.event_date)}
+                                            value={dateRangeLabel(data, formatDate)}
                                             icon="bi-calendar-date-fill"
                                         />
                                         <InfoItem
@@ -1184,6 +1189,31 @@ export default function MyRequestDetailPage() {
                                             color="primary"
                                         />
                                     )}
+                                    {type === 'merchandise' &&
+                                        data.handover_evidence_name && (
+                                            <div className="col-md-6">
+                                                <div className="border rounded-3 p-3">
+                                                    <div className="fw-semibold mb-1">
+                                                        Bukti Penyerahan
+                                                    </div>
+
+                                                    <div className="small text-muted text-break mb-2">
+                                                        {data.handover_evidence_name}
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-success rounded-pill"
+                                                        onClick={() =>
+                                                            downloadMerchandiseHandover(data.id)
+                                                        }
+                                                    >
+                                                        <i className="bi bi-download me-1" />
+                                                        Unduh
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
                                     {type === 'humas' && (
                                         <FileCard
                                             label="Lampiran / Brief Kegiatan"
@@ -1257,7 +1287,7 @@ export default function MyRequestDetailPage() {
                                         Jadwal yang Diajukan
                                     </small>
                                     <strong className="text-danger">
-                                        {formatDate(data.event_date)}
+                                        {dateRangeLabel(data, formatDate)}
                                     </strong>
                                     <div className="small mt-2">
                                         {data.all_day

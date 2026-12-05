@@ -33,6 +33,12 @@ const SUPERADMIN_ROLE =
     'superadmin';
 
 const IMPLIED_PERMISSIONS = {
+    'dashboard.sla.export': [
+        'dashboard.sla.view',
+    ],
+
+    'schedule.content.manage': ['schedule.content.view'],
+    'schedule.content.export': ['schedule.content.view'],
     'schedule.manage': [
         'schedule.details.view',
     ],
@@ -417,7 +423,7 @@ const DELEGATED_ADMIN_ROUTES = [
     },
 
     {
-        pattern: /^\/admin\/director-schedule\/requests\/?$/,
+        pattern: /^\/admin\/director-schedule\/requests(?:\/[1-9]\d*)?\/?$/,
         permission: 'approval.directorate.view',
         path: '/admin/director-schedule/requests',
     },
@@ -576,6 +582,8 @@ const ADMIN_AREA_ENTRIES = [
             'schedule.details.view',
             'schedule.manage',
             'schedule.integrated.view',
+                                    'schedule.content.view',
+                                    'schedule.export',
         ],
     },
     {

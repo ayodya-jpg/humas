@@ -83,6 +83,10 @@ const PERMISSION_GROUPS = [
         icon: 'bi-calendar3',
 
         permissions: [
+            { value: 'schedule.content.view', label: 'Lihat Calendar of Content', description: 'Lihat Calendar of Content' },
+            { value: 'schedule.content.manage', label: 'Kelola Calendar of Content', description: 'Kelola Calendar of Content' },
+            { value: 'schedule.content.export', label: 'Export Calendar of Content', description: 'Export Calendar of Content' },
+            { value: 'schedule.export', label: 'Export Agenda Kalender', description: 'Export Agenda Kalender' },
 
             {
                 value: 'schedule.details.view',
@@ -356,6 +360,18 @@ const PERMISSION_GROUPS = [
                 label: 'Lihat Dashboard',
                 description:
                     'Dapat membuka halaman dashboard.',
+            },
+            {
+                value: 'dashboard.sla.view',
+                label: 'Lihat Laporan SLA',
+                description:
+                    'Melihat ringkasan dan detail durasi pelayanan.',
+            },
+            {
+                value: 'dashboard.sla.export',
+                label: 'Export Excel SLA',
+                description:
+                    'Mengunduh laporan SLA sesuai akses layanan.',
             },
         ],
     },
@@ -676,6 +692,12 @@ const LOCAL_DEFAULT_PERMISSIONS = {
 };
 
 const LOCAL_IMPLIED_PERMISSIONS = {
+    'dashboard.sla.export': [
+        'dashboard.sla.view',
+    ],
+
+    'schedule.content.manage': ['schedule.content.view'],
+    'schedule.content.export': ['schedule.content.view'],
     'schedule.manage': [
         'schedule.details.view',
     ],

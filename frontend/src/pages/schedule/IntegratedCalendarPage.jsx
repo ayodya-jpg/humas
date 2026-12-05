@@ -19,6 +19,12 @@ import api from '../../api/axios';
 
 const SOURCES = [
     {
+        value: 'other',
+        label: 'Lainnya',
+        color: '#D97706',
+        icon: 'bi-calendar2-week',
+    },
+    {
         value: 'directorate',
         label: 'Jadwal Direktorat',
         color: '#7F1D1D',
@@ -48,6 +54,7 @@ const STATUS_LABELS = {
 
 const DIRECTORATE_LABELS = {
     direktorat: 'Direktorat',
+    lainnya: 'Lainnya',
     direktur: 'Direktur',
     wakil_direktur_1: 'Wakil Direktur I',
     wakil_direktur_2: 'Wakil Direktur II',
@@ -99,6 +106,7 @@ export default function IntegratedCalendarPage() {
 
     const [filters, setFilters] = useState({
         directorate: true,
+        other: true,
         humas: true,
         borrowing: true,
     });

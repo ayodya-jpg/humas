@@ -1,3 +1,5 @@
+import { dateRangeLabel } from '../../utils/calendarSpan';
+import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
@@ -406,7 +408,7 @@ function normalizeDirectorateSchedule(item) {
         requestMeta: [
             directorate,
             item.event_date
-                ? `Tanggal: ${formatDate(item.event_date)}`
+                ? `Tanggal: ${dateRangeLabel(item, formatDate)}`
                 : null,
             item.all_day
                 ? 'Sepanjang hari'
@@ -892,53 +894,41 @@ export default function MyRequestsPage() {
 
             {/* DAFTAR PENGAJUAN */}
 
-            <section className="card border-0 shadow-sm rounded-5 overflow-hidden">
-                <div className="card-header bg-white border-0 p-3 p-lg-4">
-                    <div className="d-flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            className={`btn rounded-pill ${
-                                activeType === 'all'
-                                    ? 'btn-dark'
-                                    : 'btn-light border'
-                            }`}
-                            onClick={() => setActiveType('all')}
-                        >
-                            <i className="bi bi-grid-fill me-2" />
-                            Semua
-                            <span className="badge bg-white text-dark ms-2">
-                                {requestCounts.all}
+            <section className="card border shadow-sm rounded-3 overflow-hidden">
+                <div className="card-header bg-white border-0 p-3">
+                    <div className="row align-items-center g-2">
+                        <div className="col-md">
+                            <span className="fw-semibold">
+                                Daftar Pengajuan
                             </span>
-                        </button>
 
-                        {Object.entries(SERVICE_TYPES).map(
-                            ([key, config]) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    className={`btn rounded-pill ${
-                                        activeType === key
-                                            ? `btn-${config.color}`
-                                            : 'btn-light border'
-                                    }`}
-                                    onClick={() => setActiveType(key)}
-                                >
-                                    <i className={`bi ${config.icon} me-2`} />
+                            <div className="small text-muted">
+                                {filteredRequests.length} pengajuan ditemukan
+                            </div>
+                        </div>
 
-                                    {config.label}
+                        <div className="col-md-4">
+                            <select
+                                className="form-select"
+                                aria-label="Filter jenis layanan"
+                                value={activeType}
+                                onChange={event =>
+                                    setActiveType(event.target.value)
+                                }
+                            >
+                                <option value="all">
+                                    Semua Layanan ({requestCounts.all})
+                                </option>
 
-                                    <span
-                                        className={`badge ms-2 ${
-                                            activeType === key
-                                                ? 'bg-white text-dark'
-                                                : 'text-bg-secondary'
-                                        }`}
-                                    >
-                                        {requestCounts[key] || 0}
-                                    </span>
-                                </button>
-                            )
-                        )}
+                                {Object.entries(SERVICE_TYPES).map(
+                                    ([key, config]) => (
+                                        <option key={key} value={key}>
+                                            {config.label} ({requestCounts[key] || 0})
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -972,293 +962,173 @@ export default function MyRequestsPage() {
                             </button>
                         </div>
                     ) : (
-                        <div className="table-responsive">
-                            <table className="table align-middle mb-0">
-                                <thead className="table-light">
-                                    <tr>
-                                        <th className="ps-4 py-3">
-                                            Pengajuan
-                                        </th>
-                                        <th className="py-3">
-                                            Jenis Layanan
-                                        </th>
-                                        <th className="py-3">
-                                            Tanggal
-                                        </th>
-                                        <th className="py-3">
-                                            Status
-                                        </th>
-                                        <th className="text-end pe-4 py-3">
-                                            Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
+                        <CompactListTable
+                            rows={filteredRequests}
+                            standalone={false}
+                            caption="Riwayat pengajuan pribadi"
+                            minWidth={1050}
+                            keyFor={item =>
+                                `${item.requestType}-${item.id}`
+                            }
+                            columns={[
+                                'Kode',
+                                'Pengajuan',
+                                'Jenis Layanan',
+                                'Unit',
+                                'Tanggal',
+                                'Status',
+                                'Aksi',
+                            ]}
+                            renderCells={item => {
+                                const status =
+                                    STATUS_CONFIG[item.status] || {
+                                        label: item.status || 'Tidak diketahui',
+                                    };
 
-                                <tbody>
-                                    {filteredRequests.map((item) => {
-                                        const service =
-                                            SERVICE_TYPES[item.filterType] || {
-                                                label: item.serviceLabel || '-',
-                                                icon: item.serviceIcon ||
-                                                    'bi-grid-fill',
-                                                color: item.serviceColor ||
-                                                    'secondary',
-                                            };
+                                const hasHumasResult =
+                                    item.requestType === 'humas' &&
+                                    item.status === 'completed' &&
+                                    Boolean(item.resultUrl);
 
-                                        const status =
-                                            STATUS_CONFIG[item.status] || {
-                                                label: item.status ||
-                                                    'Tidak diketahui',
-                                                className:
-                                                    'text-bg-secondary',
-                                                icon:
-                                                    'bi-info-circle-fill',
-                                            };
+                                const merchandiseRevision =
+                                    item.requestType === 'merchandise' &&
+                                    item.status === 'revision';
 
-                                        const hasHumasResult =
-                                            item.requestType === 'humas' &&
-                                            item.status === 'completed' &&
-                                            Boolean(item.resultUrl);
+                                const rejectionReason =
+                                    item.requestType === 'directorate_schedule'
+                                        ? item.rejection_reason
+                                        : item.admin_note;
 
-                                        const merchandiseRevision =
-                                            item.requestType === 'merchandise' &&
-                                            item.status === 'revision';
+                                const unit =
+                                    item.resolved_unit_name ||
+                                    (
+                                        item.unit_name === 'Lainnya'
+                                            ? item.other_unit_name || 'Lainnya'
+                                            : item.unit_name
+                                    ) ||
+                                    item.requester_unit ||
+                                    'Belum tercatat';
 
-                                        const rejectionReason =
-                                            item.requestType ===
-                                            'directorate_schedule'
-                                                ? item.rejection_reason
-                                                : item.admin_note;
+                                return [
+                                    <span className="fw-semibold text-nowrap">
+                                        {item.requestCode || '-'}
+                                    </span>,
 
-                                        return (
-                                            <tr
-                                                key={`${item.requestType}-${item.id}`}
+                                    <CompactPrimary
+                                        title={item.requestTitle}
+                                        subtitle={item.requestDescription}
+                                    >
+                                        {item.requestMeta && (
+                                            <div className="humas-compact-secondary">
+                                                {item.requestMeta}
+                                            </div>
+                                        )}
+                                    </CompactPrimary>,
+
+                                    <div>
+                                        {item.serviceLabel || '-'}
+
+                                        {item.requestType === 'borrowing' && (
+                                            <div className="humas-compact-secondary">
+                                                {item.sekpimRequestType === 'asset_request'
+                                                    ? 'Tidak perlu dikembalikan'
+                                                    : 'Barang wajib dikembalikan'}
+                                            </div>
+                                        )}
+                                    </div>,
+
+                                    unit,
+
+                                    <CompactPrimary
+                                        title={formatDate(item.requestDate)}
+                                        subtitle={`Diperbarui: ${formatDateTime(
+                                            item.updatedDate
+                                        )}`}
+                                    />,
+
+                                    <div>
+                                        <CompactStatus
+                                            status={item.status}
+                                            label={status.label}
+                                        />
+
+                                        {hasHumasResult && (
+                                            <div className="small text-success">
+                                                Hasil tersedia
+                                            </div>
+                                        )}
+
+                                        {item.status === 'rejected' &&
+                                            rejectionReason && (
+                                                <CompactNote label="Alasan penolakan">
+                                                    {rejectionReason}
+                                                </CompactNote>
+                                            )}
+
+                                        {merchandiseRevision && (
+                                            <CompactNote label="Catatan revisi">
+                                                {item.admin_note ||
+                                                    'Pengajuan perlu diperbaiki.'}
+                                            </CompactNote>
+                                        )}
+
+                                        {item.filterType === 'sekpim_borrow' &&
+                                            item.status === 'borrowed' && (
+                                                <div className="humas-compact-secondary">
+                                                    Menunggu pengembalian
+                                                </div>
+                                            )}
+
+                                        {item.filterType === 'sekpim_borrow' &&
+                                            item.status === 'returned' && (
+                                                <div className="small text-success">
+                                                    Peminjaman selesai
+                                                </div>
+                                            )}
+
+                                        {item.filterType === 'sekpim_asset_request' &&
+                                            item.status === 'completed' && (
+                                                <div className="small text-success">
+                                                    Barang telah diserahkan
+                                                </div>
+                                            )}
+                                    </div>,
+
+                                    <div className="humas-compact-actions">
+                                        {hasHumasResult && (
+                                            <a
+                                                href={item.resultUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="btn btn-sm btn-outline-success"
                                             >
-                                                <td className="ps-4 py-3">
-                                                    <div className="d-flex align-items-center gap-3">
-                                                        <div
-                                                            className={`icon-box bg-${service.color}-subtle text-${service.color}`}
-                                                        >
-                                                            <i
-                                                                className={`bi ${
-                                                                    item.serviceIcon ||
-                                                                    service.icon
-                                                                }`}
-                                                            />
-                                                        </div>
+                                                <i className="bi bi-box-arrow-up-right me-1" />
+                                                Buka Hasil
+                                            </a>
+                                        )}
 
-                                                        <div className="min-w-0">
-                                                            <div className="fw-black text-dark mb-1">
-                                                                {item.requestTitle}
-                                                            </div>
+                                        <Link
+                                            to={getDetailPath(item)}
+                                            className={`btn btn-sm ${
+                                                merchandiseRevision
+                                                    ? 'btn-outline-warning'
+                                                    : 'btn-outline-primary'
+                                            }`}
+                                        >
+                                            <i className={`bi ${
+                                                merchandiseRevision
+                                                    ? 'bi-pencil'
+                                                    : 'bi-eye'
+                                            } me-1`} />
 
-                                                            <div
-                                                                className="small text-muted text-truncate"
-                                                                style={{
-                                                                    maxWidth: 340,
-                                                                }}
-                                                                title={
-                                                                    item.requestDescription
-                                                                }
-                                                            >
-                                                                {item.requestDescription}
-                                                            </div>
-
-                                                                                                                        {/* ALL SERVICE UNIT HISTORY */}
-
-                                                            <div className="small text-muted mt-1">
-
-                                                                <i className="bi bi-building me-1" />
-
-                                                                Unit: <span className="fw-semibold">
-                                                                    {
-                                                                        item.resolved_unit_name ||
-                                                                        (
-                                                                            item.unit_name === 'Lainnya'
-                                                                                ? item.other_unit_name || 'Lainnya'
-                                                                                : item.unit_name
-                                                                        ) ||
-                                                                        item.requester_unit ||
-                                                                        'Belum tercatat'
-                                                                    }
-                                                                </span>
-
-                                                            </div>
-
-
-                                                            {item.requestMeta && (
-                                                                <div className="small text-muted mt-1">
-                                                                    <i className="bi bi-info-circle me-1" />
-                                                                    {item.requestMeta}
-                                                                </div>
-                                                            )}
-
-                                                            <div className="small text-danger fw-bold mt-1">
-                                                                {item.requestCode}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-
-                                                <td className="py-3">
-                                                    <span
-                                                        className={`badge rounded-pill bg-${service.color}-subtle text-${service.color} px-3 py-2`}
-                                                    >
-                                                        <i
-                                                            className={`bi ${
-                                                                item.serviceIcon ||
-                                                                service.icon
-                                                            } me-2`}
-                                                        />
-
-                                                        {item.serviceLabel}
-                                                    </span>
-
-                                                    {item.requestType ===
-                                                        'borrowing' && (
-                                                        <div className="small text-muted mt-2">
-                                                            <i
-                                                                className={`bi ${
-                                                                    item.sekpimRequestType ===
-                                                                    'asset_request'
-                                                                        ? 'bi-box2-heart-fill'
-                                                                        : 'bi-arrow-return-left'
-                                                                } me-1`}
-                                                            />
-
-                                                            {item.sekpimRequestType ===
-                                                            'asset_request'
-                                                                ? 'Tidak perlu dikembalikan'
-                                                                : 'Barang wajib dikembalikan'}
-                                                        </div>
-                                                    )}
-                                                </td>
-
-                                                <td className="py-3">
-                                                    <div className="fw-bold">
-                                                        {formatDate(item.requestDate)}
-                                                    </div>
-
-                                                    <div className="small text-muted">
-                                                        Diperbarui:{' '}
-                                                        {formatDateTime(
-                                                            item.updatedDate
-                                                        )}
-                                                    </div>
-                                                </td>
-
-                                                <td className="py-3">
-                                                    <span
-                                                        className={`badge rounded-pill ${status.className} px-3 py-2`}
-                                                    >
-                                                        <i
-                                                            className={`bi ${status.icon} me-2`}
-                                                        />
-                                                        {status.label}
-                                                    </span>
-
-                                                    {hasHumasResult && (
-                                                        <div className="mt-2">
-                                                            <span className="badge rounded-pill bg-success-subtle text-success px-3 py-2">
-                                                                <i className="bi bi-cloud-check-fill me-2" />
-                                                                Hasil Tersedia
-                                                            </span>
-                                                        </div>
-                                                    )}
-
-                                                    {item.status === 'rejected' &&
-                                                        rejectionReason && (
-                                                            <div
-                                                                className="small text-danger mt-2 text-truncate"
-                                                                style={{
-                                                                    maxWidth: 220,
-                                                                }}
-                                                                title={rejectionReason}
-                                                            >
-                                                                {rejectionReason}
-                                                            </div>
-                                                        )}
-
-                                                    {merchandiseRevision && (
-                                                        <div className="small text-info-emphasis mt-2">
-                                                            {item.admin_note ||
-                                                                'Pengajuan perlu diperbaiki.'}
-                                                        </div>
-                                                    )}
-
-                                                    {item.filterType ===
-                                                        'sekpim_borrow' &&
-                                                        item.status ===
-                                                            'borrowed' && (
-                                                            <div className="small text-info-emphasis mt-2">
-                                                                <i className="bi bi-clock-history me-1" />
-                                                                Menunggu pengembalian barang
-                                                            </div>
-                                                        )}
-
-                                                    {item.filterType ===
-                                                        'sekpim_borrow' &&
-                                                        item.status ===
-                                                            'returned' && (
-                                                            <div className="small text-success mt-2">
-                                                                <i className="bi bi-check-circle-fill me-1" />
-                                                                Peminjaman telah selesai
-                                                            </div>
-                                                        )}
-
-                                                    {item.filterType ===
-                                                        'sekpim_asset_request' &&
-                                                        item.status ===
-                                                            'completed' && (
-                                                            <div className="small text-success mt-2">
-                                                                <i className="bi bi-check-circle-fill me-1" />
-                                                                Barang telah diserahkan
-                                                            </div>
-                                                        )}
-                                                </td>
-
-                                                <td className="text-end pe-4 py-3">
-                                                    <div className="d-inline-flex flex-wrap justify-content-end gap-2">
-                                                        {hasHumasResult && (
-                                                            <a
-                                                                href={item.resultUrl}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="btn btn-sm btn-success rounded-pill px-3"
-                                                            >
-                                                                <i className="bi bi-box-arrow-up-right me-2" />
-                                                                Buka Hasil
-                                                            </a>
-                                                        )}
-
-                                                        <Link
-                                                            to={getDetailPath(item)}
-                                                            className={`btn btn-sm rounded-pill px-3 ${
-                                                                merchandiseRevision
-                                                                    ? 'btn-info text-white'
-                                                                    : 'btn-outline-danger'
-                                                            }`}
-                                                        >
-                                                            <i
-                                                                className={`bi ${
-                                                                    merchandiseRevision
-                                                                        ? 'bi-pencil-square'
-                                                                        : 'bi-eye-fill'
-                                                                } me-2`}
-                                                            />
-
-                                                            {merchandiseRevision
-                                                                ? 'Perbaiki'
-                                                                : 'Detail'}
-                                                        </Link>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                                            {merchandiseRevision
+                                                ? 'Perbaiki'
+                                                : 'Detail'}
+                                        </Link>
+                                    </div>,
+                                ];
+                            }}
+                        />
                     )}
                 </div>
 

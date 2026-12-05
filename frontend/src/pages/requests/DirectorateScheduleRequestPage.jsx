@@ -1,3 +1,4 @@
+import { validCalendarRange } from '../../utils/calendarSpan';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -55,6 +56,7 @@ const INITIAL_FORM = {
     title: '',
     description: '',
     event_date: '',
+    event_end_date: '',
     start_time: '09:00',
     end_time: '10:00',
     all_day: false,
@@ -415,14 +417,7 @@ export default function DirectorateScheduleRequestPage() {
             return false;
         }
 
-        if (
-            !form.all_day &&
-            (
-                !form.start_time ||
-                !form.end_time ||
-                form.end_time <= form.start_time
-            )
-        ) {
+        if (!validCalendarRange(form)) {
             await showWarningAlert(
                 'Jam Tidak Valid',
                 'Jam selesai harus setelah jam mulai.'
@@ -448,14 +443,7 @@ export default function DirectorateScheduleRequestPage() {
         form.title.trim() &&
         form.event_date &&
         rundown &&
-        (
-            form.all_day ||
-            (
-                form.start_time &&
-                form.end_time &&
-                form.end_time > form.start_time
-            )
-        )
+        validCalendarRange(form)
     );
 
     const handleSubmit = async (event) => {
@@ -486,6 +474,11 @@ export default function DirectorateScheduleRequestPage() {
         data.append('directorate', form.directorate);
         data.append('title', form.title.trim());
         data.append('event_date', form.event_date);
+
+        data.append(
+            'event_end_date',
+            form.event_end_date || form.event_date
+        );
         data.append('agenda_type', form.agenda_type);
         data.append('all_day', form.all_day ? '1' : '0');
         data.append('is_public', form.is_public ? '1' : '0');
@@ -712,7 +705,7 @@ export default function DirectorateScheduleRequestPage() {
 
                                 <div className="row g-3">
                                     <div className="col-md-6">
-                                        <FormField label="Tanggal Kegiatan" required>
+                                        <FormField label="Tanggal Mulai" required>
                                             <input
                                                 type="date"
                                                 className="form-control"
@@ -725,6 +718,29 @@ export default function DirectorateScheduleRequestPage() {
                                                 }
                                                 required
                                             />
+                                        </FormField>
+                                    </div>
+
+                                    <div className="col-md-6">
+                                        <FormField label="Tanggal Selesai" required>
+
+                                            <input
+                                                type="date"
+                                                className="form-control"
+                                                min={form.event_date}
+                                                value={
+                                                    form.event_end_date ||
+                                                    form.event_date
+                                                }
+                                                onChange={e =>
+                                                    changeField(
+                                                        'event_end_date',
+                                                        e.target.value
+                                                    )
+                                                }
+                                                required
+                                            />
+
                                         </FormField>
                                     </div>
 

@@ -329,6 +329,8 @@ function App() {
                                     'schedule.details.view',
                                     'schedule.manage',
                                     'schedule.integrated.view',
+                                    'schedule.content.view',
+                                    'schedule.export',
                                 ]}
                             >
                                 <DirectorSchedulePage />
@@ -375,6 +377,18 @@ function App() {
 
                     <Route
                         path="director-schedule/requests"
+                        element={
+                            <ProtectedRoute
+                                allowedRoles={ADMIN_ROLES}
+                                requiredPermission="approval.directorate.view"
+                            >
+                                <DirectorateScheduleApprovalPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="director-schedule/requests/:id"
                         element={
                             <ProtectedRoute
                                 allowedRoles={ADMIN_ROLES}

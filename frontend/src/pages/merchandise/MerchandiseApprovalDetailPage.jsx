@@ -1,4 +1,9 @@
 import {
+    selectMerchandiseHandover,
+    downloadMerchandiseHandover,
+} from '../../utils/merchandiseHandover';
+
+import {
     hasPermission as sharedHasPermission,
 } from '../../components/ProtectedRoute';
 
@@ -324,10 +329,15 @@ export default function MerchandiseApprovalDetailPage() {
                 'Permintaan sedang diproses.'
             );
 
-            const response = await api.put(
-                `/orders/${id}/${action}`,
-                payload
-            );
+            const response = payload instanceof FormData
+                ? await api.post(
+                    `/orders/${id}/${action}`,
+                    payload
+                )
+                : await api.put(
+                    `/orders/${id}/${action}`,
+                    payload
+                );
 
             closeAlert();
 
@@ -425,22 +435,22 @@ export default function MerchandiseApprovalDetailPage() {
     };
 
     const handleComplete = async () => {
-        if (order?.status !== 'approved') return;
+        if (
+            !canProcess ||
+            processing ||
+            order?.status !== 'approved'
+        ) {
+            return;
+        }
 
-        const confirmation = await showConfirmAlert({
-            title: 'Selesaikan Pengajuan Merchandise?',
-            text: 'Pastikan merchandise sudah diserahkan dan administrasi selesai.',
-            confirmButtonText: 'Ya, Selesaikan',
-            cancelButtonText: 'Batal',
-            icon: 'question',
-            confirmButtonColor: '#16a34a',
-        });
+        const payload =
+            await selectMerchandiseHandover();
 
-        if (!confirmation.isConfirmed) return;
+        if (!payload) return;
 
         await processAction(
             'complete',
-            {},
+            payload,
             'Pengajuan Selesai'
         );
     };
@@ -798,6 +808,30 @@ export default function MerchandiseApprovalDetailPage() {
                         )}
                     </SectionCard>
 
+                    {order.handover_evidence_name && (
+                        <SectionCard
+                            title="Bukti Penyerahan"
+                            subtitle="Bukti serah terima merchandise."
+                            icon="bi-file-earmark-check"
+                        >
+                            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <div className="small text-break">
+                                    {order.handover_evidence_name}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-success rounded-pill"
+                                    onClick={() =>
+                                        downloadMerchandiseHandover(order.id)
+                                    }
+                                >
+                                    <i className="bi bi-download me-1" />
+                                    Unduh
+                                </button>
+                            </div>
+                        </SectionCard>
+                    )}
                     {(order.admin_note || revisionHistories.length > 0) && (
                         <SectionCard
                             title="Catatan dan Riwayat Revisi"

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\CalendarSpan;
+
 use App\Http\Controllers\Controller;
 use App\Models\BorrowRequest;
 use App\Models\EventSchedule;
@@ -22,6 +24,7 @@ class IntegratedCalendarController extends Controller
 
     private const COLORS = [
         'directorate' => '#7F1D1D',
+        'other' => '#D97706',
         'humas' => '#2563EB',
         'merchandise' => '#9333EA',
         'asset_request' => '#0891B2',
@@ -169,14 +172,15 @@ class IntegratedCalendarController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $scheduleItems = EventSchedule::query()
-            ->whereDate('event_date', '>=', $start)
-            ->whereDate('event_date', '<=', $end)
-            ->get();
+        $scheduleItems = CalendarSpan::filter(
+            EventSchedule::query(),
+            $start,
+            $end
+        )->get();
 
         foreach ($scheduleItems as $item) {
             $event = $this->event(
-                'directorate',
+                $item->directorate === 'lainnya' ? 'other' : 'directorate',
                 (int) $item->id,
                 $item->title,
                 $this->date($item->event_date),
@@ -197,7 +201,7 @@ class IntegratedCalendarController extends Controller
             );
 
             if ($event) {
-                $events->push($event);
+                $events->push(CalendarSpan::apply($event, $item));
             }
         }
 
@@ -207,11 +211,12 @@ class IntegratedCalendarController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $scheduleRequests = EventScheduleRequest::query()
-            ->where('status', 'pending')
-            ->whereDate('event_date', '>=', $start)
-            ->whereDate('event_date', '<=', $end)
-            ->get();
+        $scheduleRequests = CalendarSpan::filter(
+            EventScheduleRequest::query()
+                ->where('status', 'pending'),
+            $start,
+            $end
+        )->get();
 
         foreach ($scheduleRequests as $item) {
             $event = $this->event(
@@ -238,7 +243,7 @@ class IntegratedCalendarController extends Controller
                 $event['id'] =
                     'directorate-request-' . $item->id;
 
-                $events->push($event);
+                $events->push(CalendarSpan::apply($event, $item));
             }
         }
 

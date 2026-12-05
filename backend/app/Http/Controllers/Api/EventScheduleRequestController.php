@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\CalendarSpan;
+
 use App\Http\Controllers\Controller;
 use App\Models\EventSchedule;
 use App\Models\EventScheduleHistory;
@@ -111,6 +113,12 @@ class EventScheduleRequestController extends Controller
             'event_date' => [
                 'required', 'date_format:Y-m-d',
             ],
+
+            'event_end_date' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:event_date',
+            ],
             'start_time' => [
                 'nullable', 'date_format:H:i',
             ],
@@ -209,32 +217,7 @@ class EventScheduleRequestController extends Controller
             FILTER_VALIDATE_BOOLEAN
         );
 
-        if ($validated['all_day']) {
-            $validated['start_time'] = null;
-            $validated['end_time'] = null;
-        } else {
-            if (
-                empty($validated['start_time']) ||
-                empty($validated['end_time'])
-            ) {
-                throw ValidationException::withMessages([
-                    'start_time' =>
-                        'Jam mulai dan selesai wajib diisi.',
-                ]);
-            }
-
-            if (
-                $validated['end_time'] <=
-                $validated['start_time']
-            ) {
-                throw ValidationException::withMessages([
-                    'end_time' =>
-                        'Jam selesai harus setelah jam mulai.',
-                ]);
-            }
-        }
-
-        return $validated;
+        return CalendarSpan::normalize($validated);
     }
 
     private function validateDocuments(
@@ -296,6 +279,11 @@ class EventScheduleRequestController extends Controller
 
             'event_date' => $scheduleRequest->event_date
                 ?->format('Y-m-d'),
+
+            'event_end_date' => CalendarSpan::date(
+                $scheduleRequest->event_end_date ??
+                $scheduleRequest->event_date
+            ),
 
             'start_time' => $scheduleRequest->start_time
                 ? substr($scheduleRequest->start_time, 0, 5)
@@ -766,11 +754,8 @@ private function serveDocument(
     private function findConflict(
         EventScheduleRequest $scheduleRequest
     ): ?EventSchedule {
+
         $query = EventSchedule::query()
-            ->whereDate(
-                'event_date',
-                $scheduleRequest->event_date->format('Y-m-d')
-            )
             ->whereIn(
                 'directorate',
                 $this->conflictingDirectorates(
@@ -778,30 +763,11 @@ private function serveDocument(
                 )
             );
 
-        if ($scheduleRequest->all_day) {
-            return $query->first();
-        }
-
-        return $query
-            ->where(function ($query) use ($scheduleRequest) {
-                $query
-                    ->where('all_day', true)
-                    ->orWhere(function ($timeQuery) use ($scheduleRequest) {
-                        $timeQuery
-                            ->where('all_day', false)
-                            ->where(
-                                'start_time',
-                                '<',
-                                $scheduleRequest->end_time
-                            )
-                            ->where(
-                                'end_time',
-                                '>',
-                                $scheduleRequest->start_time
-                            );
-                    });
-            })
-            ->first();
+        return CalendarSpan::conflict(
+            $query,
+            $scheduleRequest->getAttributes(),
+            true
+        );
     }
 
     public function approve(
@@ -840,6 +806,12 @@ private function serveDocument(
                 $event = EventSchedule::create([
                     'directorate' => $locked->directorate,
                     'title' => $locked->title,
+                    'requester_unit' => $locked->requester_unit,
+                    'pic_name' => $locked->pic_name,
+                    'event_end_date' => CalendarSpan::date(
+                        $locked->event_end_date ??
+                        $locked->event_date
+                    ),
                     'description' => $locked->description,
                     'event_date' =>
                         $locked->event_date->format('Y-m-d'),
@@ -870,6 +842,14 @@ private function serveDocument(
                         'description' => $event->description,
                         'event_date' =>
                             $event->event_date->format('Y-m-d'),
+
+                        'event_end_date' => CalendarSpan::date(
+                            $event->event_end_date ??
+                            $event->event_date
+                        ),
+
+                        'requester_unit' => $event->requester_unit,
+                        'pic_name' => $event->pic_name,
                         'start_time' => $event->start_time
                             ? substr($event->start_time, 0, 5)
                             : null,

@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Storage;
 
 class Order extends Model
 {
+    protected $hidden = [
+        'handover_evidence_path',
+    ];
     protected $fillable = [
         'work_started_at',
         'user_id',
@@ -32,6 +35,10 @@ class Order extends Model
         'proof_file_path',
         'proof_file_name',
         'proof_file_mime',
+        'handover_evidence_path',
+        'handover_evidence_name',
+        'handover_evidence_mime',
+        'handover_evidence_uploaded_by',
 
         'status',
 

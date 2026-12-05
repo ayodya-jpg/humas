@@ -1,3 +1,4 @@
+import CompactListTable, { CompactStatus, CompactPrimary, CompactNote } from '../../components/CompactListTable';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -297,26 +298,21 @@ export default function HumasServiceApprovalPage() {
                                 Status Pengajuan
                             </label>
                             <div className="d-flex flex-wrap gap-2">
-                                {STATUSES.map((status) => (
-                                    <button
-                                        key={status.key}
-                                        type="button"
-                                        className={`btn rounded-pill ${
-                                            selectedStatus === status.key
-                                                ? 'btn-danger'
-                                                : 'btn-outline-danger'
-                                        }`}
-                                        onClick={() =>
-                                            setSelectedStatus(status.key)
-                                        }
-                                    >
-                                        <i className={`bi ${status.icon} me-2`} />
-                                        {status.label}
-                                        <span className="badge rounded-pill bg-light text-dark ms-2">
-                                            {countStatus(status.key)}
-                                        </span>
-                                    </button>
-                                ))}
+                                <select
+    className="form-select"
+    style={{ width: 'auto', minWidth: 210 }}
+    aria-label="Filter status pengajuan"
+    value={selectedStatus}
+    onChange={event =>
+        setSelectedStatus(event.target.value)
+    }
+>
+    {STATUSES.map(item => (
+        <option key={item.key} value={item.key}>
+            {item.label} ({countStatus(item.key)})
+        </option>
+    ))}
+</select>
                                 <button
                                     type="button"
                                     className="btn btn-light border rounded-pill"
@@ -377,109 +373,79 @@ export default function HumasServiceApprovalPage() {
                     </div>
                 </div>
             ) : (
-                <div className="row g-3">
-                    {filteredRequests.map((request) => {
+                <CompactListTable
+                    rows={filteredRequests}
+                    caption="Daftar approval layanan HUMAS"
+                    minWidth={1100}
+                    columns={[
+                        'Kode',
+                        'Kegiatan / Layanan',
+                        'Pemohon',
+                        'Unit',
+                        'Tanggal',
+                        'Lokasi',
+                        'Status',
+                        'Aksi',
+                    ]}
+                    renderCells={request => {
                         const unit =
                             request.resolved_unit_name ||
-                            (request.unit_name === 'Lainnya'
-                                ? request.other_unit_name
-                                : request.unit_name) ||
+                            (
+                                request.unit_name === 'Lainnya'
+                                    ? request.other_unit_name
+                                    : request.unit_name
+                            ) ||
                             '-';
 
-                        return (
-                            <div className="col-12" key={request.id}>
-                                <div className="card border-0 shadow-sm rounded-5">
-                                    <div className="card-body p-4">
-                                        <div className="row align-items-center g-4">
-                                            <div className="col-lg-6">
-                                                <div className="d-flex align-items-start gap-3">
-                                                    <div
-                                                        className="rounded-4 bg-danger-subtle text-danger d-grid flex-shrink-0"
-                                                        style={{
-                                                            width: 55,
-                                                            height: 55,
-                                                            placeItems: 'center',
-                                                        }}
-                                                    >
-                                                        <i className="bi bi-camera-reels-fill fs-4" />
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <div className="d-flex flex-wrap gap-2 mb-2">
-                                                            <span className="badge bg-danger-subtle text-danger rounded-pill px-3 py-2">
-                                                                {serviceLabel(
-                                                                    request.coverage_type
-                                                                )}
-                                                            </span>
-                                                            <StatusBadge
-                                                                status={
-                                                                    request.status
-                                                                }
-                                                            />
-                                                        </div>
-                                                        <div className="small text-muted">
-                                                            {request.service_code ||
-                                                                `HMS-${request.id}`}
-                                                        </div>
-                                                        <h5 className="fw-black mt-2 mb-2">
-                                                            {request.activity_detail
-                                                                ? String(request.activity_detail).slice(0, 95)
-                                                                : serviceLabel(request.coverage_type)}
-                                                        </h5>
-                                                        <div className="small text-muted">
-                                                            Pemohon:{' '}
-                                                            <strong>
-                                                                {request.applicant_name ||
-                                                                    request.user?.name ||
-                                                                    '-'}
-                                                            </strong>
-                                                        </div>
-                                                        <div className="small text-muted">
-                                                            Unit: {unit}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                        return [
+                            <span className="fw-semibold text-nowrap">
+                                {request.service_code || `HMS-${request.id}`}
+                            </span>,
 
-                                            <div className="col-md-4 col-lg-2">
-                                                <div className="small text-muted mb-1">
-                                                    Tanggal Kegiatan
-                                                </div>
-                                                <strong>
-                                                    {formatDate(request.event_date)}
-                                                </strong>
-                                            </div>
-
-                                            <div className="col-md-4 col-lg-2">
-                                                <div className="small text-muted mb-1">
-                                                    Lokasi
-                                                </div>
-                                                <strong>
-                                                    {request.event_location || '-'}
-                                                </strong>
-                                            </div>
-
-                                            <div className="col-md-4 col-lg-2 text-lg-end">
-                                                <div className="small text-muted mb-2">
-                                                    {formatDateTime(
-                                                        request.submitted_at ||
-                                                            request.created_at
-                                                    )}
-                                                </div>
-                                                <Link
-                                                    to={`/admin/humas-services/${request.id}`}
-                                                    className="btn btn-danger rounded-pill px-4"
-                                                >
-                                                    <i className="bi bi-eye-fill me-2" />
-                                                    Detail
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    </div>
+                            <CompactPrimary
+                                title={
+                                    request.activity_detail ||
+                                    serviceLabel(request.coverage_type)
+                                }
+                                subtitle={
+                                    serviceLabel(request.coverage_type)
+                                }
+                            >
+                                <div className="humas-compact-secondary">
+                                    Diajukan: {formatDateTime(
+                                        request.submitted_at ||
+                                        request.created_at
+                                    )}
                                 </div>
-                            </div>
-                        );
-                    })}
-                </div>
+                            </CompactPrimary>,
+
+                            request.applicant_name ||
+                            request.user?.name ||
+                            '-',
+
+                            unit,
+
+                            <span className="text-nowrap">
+                                {formatDate(request.event_date)}
+                            </span>,
+
+                            request.event_location || '-',
+
+                            <CompactStatus
+                                status={request.status}
+                                label={STATUS_CONFIG[request.status]?.[0]}
+                            />,
+
+                            <Link
+                                to={`/admin/humas-services/${request.id}`}
+                                className="btn btn-sm btn-outline-primary"
+                            >
+                                <i className="bi bi-eye me-1" />
+                                Detail
+                            </Link>,
+                        ];
+                    }}
+                />
             )}
 
             <style>{`

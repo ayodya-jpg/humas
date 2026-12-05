@@ -192,6 +192,20 @@ Route::get('/admin/me', [
                 DashboardController::class,
                 'export',
             ]);
+
+            Route::get('/dashboard/sla', [
+                DashboardController::class,
+                'slaReport',
+            ])->middleware(
+                'permission:dashboard.sla.view'
+            );
+
+            Route::get('/dashboard/sla/export', [
+                DashboardController::class,
+                'exportSla',
+            ])->middleware(
+                'permission:dashboard.sla.export'
+            );
         });
 
     /*
@@ -210,6 +224,12 @@ Route::get('/admin/me', [
     | JADWAL DIREKTORAT - KALENDER
     |--------------------------------------------------------------------------
     */
+
+    Route::get('/calendar-content', [\App\Http\Controllers\Api\CalendarContentController::class, 'index']);
+    Route::get('/calendar-content/{id}', [\App\Http\Controllers\Api\CalendarContentController::class, 'show'])->whereNumber('id');
+    Route::post('/calendar-content', [\App\Http\Controllers\Api\CalendarContentController::class, 'store']);
+    Route::put('/calendar-content/{id}', [\App\Http\Controllers\Api\CalendarContentController::class, 'update'])->whereNumber('id');
+    Route::get('/calendar/export', [\App\Http\Controllers\Api\CalendarExportController::class, 'download']);
 
     Route::get('/event-schedules', [
         EventScheduleController::class,
@@ -452,6 +472,11 @@ Route::get('/admin/me', [
         Route::get('/orders/{id}', [
             OrderController::class,
             'show',
+        ])->whereNumber('id');
+
+        Route::get('/orders/{id}/handover-evidence', [
+            OrderController::class,
+            'downloadHandover',
         ])->whereNumber('id');
     });
 

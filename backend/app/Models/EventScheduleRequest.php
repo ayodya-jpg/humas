@@ -21,6 +21,7 @@ class EventScheduleRequest extends Model
         'title',
         'description',
         'event_date',
+        'event_end_date',
         'start_time',
         'end_time',
         'all_day',
@@ -45,6 +46,7 @@ class EventScheduleRequest extends Model
     protected $casts = [
         'unit_id' => 'integer',
         'event_date' => 'date:Y-m-d',
+        'event_end_date' => 'date:Y-m-d',
         'all_day' => 'boolean',
         'is_public' => 'boolean',
         'reviewed_at' => 'datetime',
