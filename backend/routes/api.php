@@ -85,6 +85,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
         'onlineDevices',
     ]);
 
+    Route::get('/admin/action-history/export', [
+        \App\Http\Controllers\Api\ActivityHistoryExportController::class,
+        'download',
+    ])->middleware(
+        'permission:monitoring.actions.view'
+    );
+
     Route::get('/admin/action-history', [
         \App\Http\Controllers\Api\SystemMonitoringController::class,
         'actionHistory',

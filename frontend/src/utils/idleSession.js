@@ -3,14 +3,14 @@
 | HUMAS - Silent Idle Session
 |--------------------------------------------------------------------------
 |
-| Logout otomatis setelah 5 menit tanpa aktivitas.
+| Logout otomatis setelah 15 menit tanpa aktivitas.
 |
 | Tidak menampilkan countdown, timer,
 | progress bar, popup, atau indikator waktu.
 |
 */
 
-export const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+export const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 
 const STORAGE_PREFIX = 'humas:idle:';
 
@@ -236,7 +236,7 @@ export function startIdleSession({
 
         /*
          * Jangan mengaktifkan kembali sesi
-         * yang sudah melewati batas 5 menit.
+         * yang sudah melewati batas 15 menit.
          */
 
         if (!check()) {

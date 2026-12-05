@@ -70,7 +70,7 @@ const createPageMap = (basePath) => [
         match: (path) =>
             path === '/admin/action-history',
 
-        title: 'Riwayat Tindakan',
+        title: 'Riwayat Aktivitas',
 
         subtitle:
             'Riwayat tindakan pengguna pada sistem.',

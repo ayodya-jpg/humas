@@ -8,7 +8,15 @@ const empty = day => ({ title: '', event_date: day, event_end_date: day, all_day
     start_time: '09:00', end_time: '10:00', requester_unit: '', pic_name: '',
     description: '', evidence_link: '' });
 
-export default function CalendarContentTools({ range, onEvents, selected, onClose, revision }) {
+export default function CalendarContentTools({
+    range,
+    onEvents,
+    selected,
+    onClose,
+    revision,
+    createRequest,
+    onCreateHandled,
+}) {
     const actor = getStoredUser();
     const canView = hasPermission(actor, 'schedule.content.view');
     const canManage = hasPermission(actor, 'schedule.content.manage');
@@ -47,9 +55,53 @@ export default function CalendarContentTools({ range, onEvents, selected, onClos
         return () => controller.abort();
     }, [selected, canView]);
 
+    /*
+     * Create content through the unified
+     * Tambah Kegiatan button.
+     */
+
+    useEffect(() => {
+        if (!createRequest) return;
+
+        if (canView && canManage) {
+            setForm(empty(createRequest.day));
+            setEditing(true);
+            setError('');
+            setExportDates(null);
+            onClose();
+        }
+
+        onCreateHandled?.();
+
+    }, [
+        createRequest,
+        canView,
+        canManage,
+        onCreateHandled,
+        onClose,
+    ]);
+
+    /*
+     * Clear private content state immediately
+     * when viewing permission is unavailable.
+     */
+
+    useEffect(() => {
+        if (!canView) {
+            setForm(null);
+            setEditing(false);
+            onEvents([]);
+        }
+    }, [canView, onEvents]);
+
     const close = () => { setForm(null); setExportDates(null); setError(''); onClose(); };
     const change = (key, value) => setForm(old => ({ ...old, [key]: value }));
     const save = async event => {
+        if (!canView || !canManage) {
+            event.preventDefault();
+            setError('Anda tidak memiliki izin mengelola konten.');
+            return;
+        }
         event.preventDefault();
         setBusy(true); setError('');
         try {
@@ -86,15 +138,11 @@ export default function CalendarContentTools({ range, onEvents, selected, onClos
         ['pic_name','PIC','text',false], ['evidence_link','Link Evidence','url',false],
     ];
     return <>
-        {canManage && <button type="button" className="btn btn-outline-success rounded-pill" onClick={() => {
-            const now = new Date();
-            const day = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
-            setForm(empty(day)); setEditing(true); setError(''); onClose();
-        }}>Tambah Konten</button>}
+
         {canExport && <button type="button" className="btn btn-outline-danger rounded-pill" disabled={!range || busy}
             onClick={() => { setExportDates({ ...range }); setError(''); }}>Export Kalender</button>}
         {error && !form && !exportDates && <span role="alert" className="text-danger small">{error}</span>}
-        {(form || exportDates) && <div className="modal d-block" role="dialog" aria-modal="true"
+                {((canView && form) || (canExport && exportDates)) && <div className="modal d-block" role="dialog" aria-modal="true"
             aria-label={form ? 'Calendar of Content' : 'Export Kalender'} style={{ background: '#0008', zIndex: 1060 }}>
             <div className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div className="modal-content">
                 <div className="modal-header"><h5 className="modal-title">{form ? 'Calendar of Content' : 'Export Kalender'}</h5>

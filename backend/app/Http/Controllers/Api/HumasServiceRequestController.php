@@ -148,7 +148,7 @@ class HumasServiceRequestController extends Controller
                 true,
 
             'message' =>
-                'Detail request layanan Humas berhasil diambil.',
+                'Detail request liputan Humas berhasil diambil.',
 
             'data' =>
                 $serviceRequest,

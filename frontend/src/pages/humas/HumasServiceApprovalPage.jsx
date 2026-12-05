@@ -221,7 +221,7 @@ export default function HumasServiceApprovalPage() {
                                 LAYANAN HUBUNGAN MASYARAKAT
                             </span>
                             <h1 className="display-6 fw-black mb-3">
-                                Approval Layanan HUMAS
+                                Approval Liputan HUMAS
                             </h1>
                             <p className="text-white-50 mb-0">
                                 Kelola pengajuan dokumentasi, desain
@@ -375,7 +375,7 @@ export default function HumasServiceApprovalPage() {
             ) : (
                 <CompactListTable
                     rows={filteredRequests}
-                    caption="Daftar approval layanan HUMAS"
+                    caption="Daftar approval liputan HUMAS"
                     minWidth={1100}
                     columns={[
                         'Kode',

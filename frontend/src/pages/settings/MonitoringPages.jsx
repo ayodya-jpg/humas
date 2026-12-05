@@ -18,6 +18,11 @@ import {
 } from '../../utils/accessSession';
 
 const SERVICES = {
+    calendar_content: 'Calendar of Content',
+    authentication: 'Autentikasi Akun',
+    dashboard: 'Dashboard',
+    sla: 'Laporan SLA',
+    activity_history: 'Riwayat Aktivitas',
     devices: 'Perangkat Online',
     merchandise: 'Merchandise',
     humas: 'Layanan HUMAS',
@@ -36,6 +41,9 @@ const SERVICES = {
 };
 
 const ACTIONS = {
+    login: 'Login',
+    logout: 'Logout',
+    exported: 'Export Excel',
     permissions_updated: 'Mengubah Hak Akses User',
     device_force_logout: 'Logout Paksa Perangkat',
     submitted: 'Mengajukan',
@@ -628,13 +636,14 @@ export function ActionHistoryPage() {
 
     const [search, setSearch] = useState('');
 
-    const [service, setService] = useState('all');
-
     const [page, setPage] = useState(1);
 
     const [version, setVersion] = useState(0);
 
     const [loading, setLoading] = useState(true);
+
+    const [exporting, setExporting] =
+        useState(false);
 
     const [error, setError] = useState('');
 
@@ -651,12 +660,12 @@ export function ActionHistoryPage() {
 
         let active = true;
 
-        const controller = new AbortController();
+        const controller =
+            new AbortController();
 
         const load = async () => {
 
             setLoading(true);
-
             setError('');
 
             try {
@@ -665,9 +674,9 @@ export function ActionHistoryPage() {
                     '/admin/action-history',
                     {
                         signal: controller.signal,
+
                         params: {
                             search,
-                            service,
                             page,
                             per_page: 25,
                         },
@@ -676,23 +685,24 @@ export function ActionHistoryPage() {
 
                 if (!active) return;
 
-                const data = response?.data?.data;
+                const data =
+                    response?.data?.data;
 
-                if (!Array.isArray(data?.data)) {
-
+                if (
+                    !Array.isArray(data?.data)
+                ) {
                     throw new Error(
-                        'Format riwayat tindakan tidak valid.'
+                        'Format riwayat aktivitas tidak valid.'
                     );
-
                 }
 
                 setResult(data);
 
-            } catch (error) {
+            } catch (err) {
 
                 if (!active) return;
 
-                setError(getError(error));
+                setError(getError(err));
 
                 setResult({
                     data: [],
@@ -706,12 +716,9 @@ export function ActionHistoryPage() {
             } finally {
 
                 if (active) {
-
                     setLoading(false);
-
                 }
             }
-
         };
 
         load();
@@ -721,10 +728,113 @@ export function ActionHistoryPage() {
             active = false;
 
             controller.abort();
-
         };
 
-    }, [search, service, page, version]);
+    }, [search, page, version]);
+
+    const exportExcel = async () => {
+
+        if (exporting) return;
+
+        setExporting(true);
+        setError('');
+
+        let url = null;
+
+        try {
+
+            const response = await api.get(
+                '/admin/action-history/export',
+                {
+                    params: { search },
+
+                    responseType: 'blob',
+
+                    timeout: 120000,
+                }
+            );
+
+            url = URL.createObjectURL(
+                response.data
+            );
+
+            const link =
+                document.createElement('a');
+
+            link.href = url;
+
+            link.download =
+                'Riwayat_Aktivitas_' +
+                new Date()
+                    .toISOString()
+                    .slice(0, 10) +
+                '.xlsx';
+
+            document.body.appendChild(link);
+
+            link.click();
+
+            link.remove();
+
+            setTimeout(
+                () => URL.revokeObjectURL(url),
+                1000
+            );
+
+        } catch (err) {
+
+            let message = getError(err);
+
+            if (
+                err.response?.data instanceof Blob
+            ) {
+                try {
+
+                    const data = JSON.parse(
+                        await err.response.data.text()
+                    );
+
+                    message =
+                        data.message || message;
+
+                } catch {
+                    // Keep original error.
+                }
+            }
+
+            setError(message);
+
+            if (url) {
+                URL.revokeObjectURL(url);
+            }
+
+        } finally {
+
+            setExporting(false);
+        }
+    };
+
+    const handleSearch = event => {
+
+        event.preventDefault();
+
+        setPage(1);
+
+        setSearch(draft.trim());
+
+        setVersion(old => old + 1);
+    };
+
+    const resetSearch = () => {
+
+        setDraft('');
+
+        setSearch('');
+
+        setPage(1);
+
+        setVersion(old => old + 1);
+    };
 
     return (
 
@@ -735,32 +845,59 @@ export function ActionHistoryPage() {
                 <div>
 
                     <h2 className="h5 fw-semibold mb-1">
-                        Riwayat Tindakan
+                        Riwayat Aktivitas
                     </h2>
 
                     <p className="small text-muted mb-0">
-
-                        Riwayat perubahan dan tindakan pengguna
-                        pada sistem HUMAS dan SEKPiM.
-
+                        Riwayat aktivitas pengguna pada sistem
+                        HUMAS dan SEKPiM.
                     </p>
 
                 </div>
 
-                <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary"
-                    disabled={loading}
-                    onClick={() =>
-                        setVersion((previous) => previous + 1)
-                    }
-                >
+                <div className="d-flex gap-2">
 
-                    <i className="bi bi-arrow-clockwise me-2" />
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary"
+                        disabled={loading}
+                        onClick={() =>
+                            setVersion(old => old + 1)
+                        }
+                    >
 
-                    Perbarui
+                        <i className="bi bi-arrow-clockwise me-2" />
 
-                </button>
+                        Perbarui
+
+                    </button>
+
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-success"
+                        disabled={loading || exporting}
+                        onClick={exportExcel}
+                    >
+
+                        {exporting ? (
+
+                            <>
+                                <span className="spinner-border spinner-border-sm me-2" />
+                                Memproses...
+                            </>
+
+                        ) : (
+
+                            <>
+                                <i className="bi bi-file-earmark-excel me-2" />
+                                Export Excel
+                            </>
+
+                        )}
+
+                    </button>
+
+                </div>
 
             </div>
 
@@ -770,73 +907,44 @@ export function ActionHistoryPage() {
 
                     <form
                         className="row g-2"
-                        onSubmit={(event) => {
-
-                            event.preventDefault();
-
-                            setPage(1);
-
-                            setSearch(draft.trim());
-
-                            setVersion(
-                                (previous) => previous + 1
-                            );
-
-                        }}
+                        onSubmit={handleSearch}
                     >
 
-                        <div className="col-lg-6">
+                        <div className="col-md">
 
                             <input
                                 className="form-control"
-                                aria-label="Cari riwayat tindakan"
-                                placeholder="Cari nama, username, atau kode pengajuan..."
-                                maxLength={100}
+                                aria-label="Cari aktivitas"
+                                placeholder="Cari nama, username, layanan, aktivitas, kode, atau waktu..."
+                                maxLength={200}
                                 value={draft}
-                                onChange={(event) =>
-                                    setDraft(event.target.value)
+                                onChange={event =>
+                                    setDraft(
+                                        event.target.value
+                                    )
                                 }
                             />
 
                         </div>
 
-                        <div className="col-lg-4">
+                        {draft && (
 
-                            <select
-                                className="form-select"
-                                aria-label="Filter layanan"
-                                value={service}
-                                onChange={(event) => {
+                            <div className="col-auto">
 
-                                    setService(event.target.value);
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary"
+                                    onClick={resetSearch}
+                                    aria-label="Reset pencarian"
+                                >
+                                    <i className="bi bi-x-lg" />
+                                </button>
 
-                                    setPage(1);
+                            </div>
 
-                                }}
-                            >
+                        )}
 
-                                <option value="all">
-                                    Semua Layanan
-                                </option>
-
-                                {Object.entries(SERVICES).map(
-                                    ([key, label]) => (
-
-                                        <option
-                                            key={key}
-                                            value={key}
-                                        >
-                                            {label}
-                                        </option>
-
-                                    )
-                                )}
-
-                            </select>
-
-                        </div>
-
-                        <div className="col-lg-2 d-grid">
+                        <div className="col-md-2 d-grid">
 
                             <button
                                 type="submit"
@@ -877,14 +985,12 @@ export function ActionHistoryPage() {
                             <thead className="table-light">
 
                                 <tr>
-
                                     <th>No.</th>
                                     <th>Waktu</th>
                                     <th>Pelaksana</th>
                                     <th>Layanan</th>
-                                    <th>Tindakan</th>
+                                    <th>Aktivitas</th>
                                     <th>Kode / Referensi</th>
-
                                 </tr>
 
                             </thead>
@@ -899,70 +1005,70 @@ export function ActionHistoryPage() {
 
                                     <EmptyRow
                                         columns={6}
-                                        message="Belum ada riwayat tindakan."
+                                        message="Tidak ada aktivitas yang ditemukan."
                                     />
 
-                                ) : result.data.map((item, index) => (
+                                ) : result.data.map(
+                                    (item, index) => (
 
-                                    <tr key={item.id}>
+                                        <tr key={item.id}>
 
-                                        <td>
-                                            {(result.from || 1) + index}
-                                        </td>
+                                            <td>
+                                                {(result.from || 1) + index}
+                                            </td>
 
-                                        <td
-                                            className="small"
-                                            style={{ whiteSpace: 'nowrap' }}
-                                        >
-                                            {formatDate(item.created_at)}
-                                        </td>
+                                            <td
+                                                className="small"
+                                                style={{
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                            >
+                                                {formatDate(
+                                                    item.created_at
+                                                )}
+                                            </td>
 
-                                        <td>
+                                            <td>
 
-                                            <div className="fw-semibold">
-                                                {item.actor_name}
-                                            </div>
+                                                <div className="fw-semibold">
+                                                    {item.actor_name}
+                                                </div>
 
-                                            <div className="small text-muted">
+                                                <div className="small text-muted">
+                                                    {item.actor_username
+                                                        ? '@' + item.actor_username + ' - '
+                                                        : ''}
 
-                                                {ROLES[item.actor_role] ||
-                                                    item.actor_role ||
-                                                    '-'}
+                                                    {ROLES[item.actor_role] ||
+                                                        item.actor_role ||
+                                                        '-'}
+                                                </div>
 
-                                            </div>
+                                            </td>
 
-                                        </td>
+                                            <td>
 
-                                        <td>
-                                            {SERVICES[item.service] ||
-                                                item.service}
-                                        </td>
+                                                {SERVICES[item.service] ||
+                                                    item.service}
 
-                                        <td>
+                                            </td>
 
-                                            <span className={
-                                                item.action === 'approved' ||
-                                                item.action === 'completed'
-                                                    ? 'text-success fw-semibold'
-                                                    : item.action === 'rejected'
-                                                        ? 'text-danger fw-semibold'
-                                                        : 'fw-medium'
-                                            }>
+                                            <td>
 
                                                 {ACTIONS[item.action] ||
                                                     item.action}
 
-                                            </span>
+                                            </td>
 
-                                        </td>
+                                            <td className="small">
 
-                                        <td className="small">
-                                            {item.target_code || '-'}
-                                        </td>
+                                                {item.target_code || '-'}
 
-                                    </tr>
+                                            </td>
 
-                                ))}
+                                        </tr>
+                                    )
+                                )}
 
                             </tbody>
 
@@ -978,7 +1084,8 @@ export function ActionHistoryPage() {
                             {' - '}
                             {result.to || 0}
                             {' dari '}
-                            {result.total} data
+                            {result.total || 0}
+                            {' aktivitas'}
 
                         </span>
 
@@ -989,19 +1096,17 @@ export function ActionHistoryPage() {
                                 className="btn btn-sm btn-outline-secondary"
                                 disabled={loading || page <= 1}
                                 onClick={() =>
-                                    setPage((previous) => previous - 1)
+                                    setPage(old =>
+                                        Math.max(1, old - 1)
+                                    )
                                 }
                             >
-
-                                <i className="bi bi-chevron-left" />
-
+                                Sebelumnya
                             </button>
 
                             <span className="small">
 
-                                {result.current_page}
-                                {' / '}
-                                {result.last_page}
+                                {page} / {result.last_page || 1}
 
                             </span>
 
@@ -1013,12 +1118,10 @@ export function ActionHistoryPage() {
                                     page >= result.last_page
                                 }
                                 onClick={() =>
-                                    setPage((previous) => previous + 1)
+                                    setPage(old => old + 1)
                                 }
                             >
-
-                                <i className="bi bi-chevron-right" />
-
+                                Berikutnya
                             </button>
 
                         </div>
@@ -1030,9 +1133,9 @@ export function ActionHistoryPage() {
             </div>
 
         </div>
-
     );
 }
+
 
 /*
 |--------------------------------------------------------------------------
@@ -1158,7 +1261,7 @@ export function RequestActionHistory({
 
                         <i className="bi bi-clock-history me-2" />
 
-                        Riwayat Tindakan
+                        Riwayat Aktivitas
 
                     </h6>
 

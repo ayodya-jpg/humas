@@ -1,7 +1,7 @@
 import CalendarContentTools from '../../components/CalendarContentTools';
 import { dateRangeLabel, validCalendarRange, calendarConflict } from '../../utils/calendarSpan';
 import { hasPermission as areaHasPermission, getStoredUser as getAreaUser } from '../../components/ProtectedRoute';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
@@ -338,16 +338,45 @@ function createDayBackground(colors) {
 }
 
 function InfoBox({ label, value }) {
+
+    const displayValue =
+        value === undefined ||
+        value === null ||
+        value === ''
+            ? ''
+            : String(value);
+
+    const multiline =
+        label === 'Deskripsi' ||
+        displayValue.length > 100;
+
     return (
-        <div className="schedule-info">
-            <small>{label}</small>
-            <strong>
-                {value === undefined ||
-                    value === null ||
-                    value === ''
-                    ? '-'
-                    : String(value)}
-            </strong>
+        <div>
+
+            <label className="form-label">
+                {label}
+            </label>
+
+            {multiline ? (
+
+                <textarea
+                    className="form-control"
+                    value={displayValue}
+                    rows={3}
+                    disabled
+                />
+
+            ) : (
+
+                <input
+                    type="text"
+                    className="form-control"
+                    value={displayValue}
+                    disabled
+                />
+
+            )}
+
         </div>
     );
 }
@@ -377,10 +406,85 @@ export default function DirectorSchedulePage() {
     const [contentEvents, setContentEvents] = useState([]);
     const [contentSelected, setContentSelected] = useState(null);
     const [contentRevision, setContentRevision] = useState(0);
+
+    const [activityPickerOpen, setActivityPickerOpen] =
+        useState(false);
+
+    const [activityCategory, setActivityCategory] =
+        useState('');
+
+    const [activityDay, setActivityDay] =
+        useState('');
+
+    const [contentCreateRequest, setContentCreateRequest] =
+        useState(null);
+
+    const clearContentCreateRequest = useCallback(() => {
+        setContentCreateRequest(null);
+    }, []);
+
+    const closeContentDetail = useCallback(() => {
+        setContentSelected(null);
+    }, []);
+
     const canViewContent = hasPermission(currentUser, 'schedule.content.view');
     const availableSources = SOURCES.filter(item => item.key !== 'content' || canViewContent);
 
+    const canManageContent =
+        canViewContent &&
+        hasPermission(
+            currentUser,
+            'schedule.content.manage'
+        );
+
+    /*
+     * All existing service categories continue
+     * to use their original submission workflows.
+     */
+
+    const activityCategories = SOURCES
+        .filter(item => item.key !== 'all')
+        .filter(item => {
+            switch (item.key) {
+                case 'directorate':
+                    return Boolean(currentUser);
+
+                case 'humas':
+                    return hasPermission(
+                        currentUser,
+                        'request.humas.create'
+                    );
+
+                case 'merchandise':
+                    return hasPermission(
+                        currentUser,
+                        'request.merchandise.create'
+                    );
+
+                case 'asset_request':
+                case 'borrowing':
+                    return hasPermission(
+                        currentUser,
+                        'request.borrowing.create'
+                    );
+
+                case 'content':
+                    return canManageContent;
+
+                case 'other':
+                    return canManage;
+
+                default:
+                    return false;
+            }
+        });
+
+    const canCreateActivity =
+        activityCategories.length > 0;
+
+
     const location = useLocation();
+    const navigate = useNavigate();
 
     const areaAdmin =
         location.pathname.startsWith('/admin');
@@ -1106,7 +1210,7 @@ export default function DirectorSchedulePage() {
     |--------------------------------------------------------------------------
     */
 
-    const openCreate = (day = '') => {
+    const openOtherAgenda = (day = '') => {
 
         if (!canManage) {
             return;
@@ -1125,6 +1229,96 @@ export default function DirectorSchedulePage() {
         );
 
         setModalOpen(true);
+    };
+
+    const openCreate = (day = '') => {
+
+        if (!canCreateActivity) return;
+
+        setSelectedDay(null);
+        setSelectedIntegrated(null);
+        setContentSelected(null);
+
+        const preferred =
+            activityCategories.some(
+                item => item.key === sourceFilter
+            )
+                ? sourceFilter
+                : activityCategories.some(
+                    item => item.key === 'other'
+                )
+                    ? 'other'
+                    : activityCategories[0]?.key || '';
+
+        setActivityCategory(preferred);
+
+        setActivityDay(
+            day || dateKey(new Date())
+        );
+
+        setActivityPickerOpen(true);
+    };
+
+    const closeActivityPicker = () => {
+        setActivityPickerOpen(false);
+        setActivityCategory('');
+    };
+
+    const continueActivity = () => {
+
+        const chosen = activityCategories.find(
+            item => item.key === activityCategory
+        );
+
+        if (!chosen) return;
+
+        const day =
+            activityDay || dateKey(new Date());
+
+        closeActivityPicker();
+
+        if (chosen.key === 'content') {
+
+            if (!canManageContent) return;
+
+            setContentCreateRequest({
+                day,
+            });
+
+            return;
+        }
+
+        if (chosen.key === 'other') {
+
+            if (!canManage) return;
+
+            openOtherAgenda(day);
+
+            return;
+        }
+
+        const paths = {
+            directorate:
+                '/user/request/directorate-schedule',
+
+            humas:
+                '/user/request/humas-service',
+
+            merchandise:
+                '/user/request/merchandise',
+
+            asset_request:
+                '/user/request/sekpim-borrowing',
+
+            borrowing:
+                '/user/request/sekpim-borrowing',
+        };
+
+        const path = paths[chosen.key];
+
+        if (path) {
+            navigate(path);
+        }
     };
 
     const closeModal = () => {
@@ -1623,8 +1817,15 @@ export default function DirectorSchedulePage() {
                 </div>
 
                 <div className="d-flex gap-2 flex-wrap">
-                    <CalendarContentTools range={calendarRange} onEvents={setContentEvents}
-                        selected={contentSelected} onClose={() => setContentSelected(null)} revision={contentRevision} />
+                                        <CalendarContentTools
+                        range={calendarRange}
+                        onEvents={setContentEvents}
+                        selected={contentSelected}
+                        onClose={closeContentDetail}
+                        revision={contentRevision}
+                        createRequest={contentCreateRequest}
+                        onCreateHandled={clearContentCreateRequest}
+                    />
                     <button
                         className="btn btn-outline-danger rounded-pill"
                         type="button"
@@ -1635,18 +1836,141 @@ export default function DirectorSchedulePage() {
                         Refresh
                     </button>
 
-                    {canManage && (
+                                        {canCreateActivity && (
                         <button
                             className="btn btn-danger rounded-pill"
                             type="button"
                             onClick={() => openCreate()}
                         >
                             <i className="bi bi-plus-lg me-2" />
-                            Tambah Agenda
+                            Tambah Kegiatan
                         </button>
                     )}
                 </div>
             </header>
+
+            {activityPickerOpen && (
+                <div
+                    className="modal d-block"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="activity-picker-title"
+                    style={{
+                        background: '#0008',
+                        zIndex: 1060,
+                    }}
+                >
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content border-0 rounded-4 shadow">
+
+                            <div className="modal-header">
+
+                                <h5
+                                    id="activity-picker-title"
+                                    className="modal-title fw-bold"
+                                >
+                                    Tambah Kegiatan
+                                </h5>
+
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    aria-label="Tutup"
+                                    onClick={closeActivityPicker}
+                                />
+
+                            </div>
+
+                            <div className="modal-body">
+
+                                <label
+                                    className="form-label fw-semibold"
+                                    htmlFor="activity-category"
+                                >
+                                    Jenis Kegiatan
+                                    <span className="text-danger">
+                                        {' *'}
+                                    </span>
+                                </label>
+
+                                <select
+                                    id="activity-category"
+                                    className="form-select rounded-3"
+                                    value={activityCategory}
+                                    onChange={event =>
+                                        setActivityCategory(
+                                            event.target.value
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        Pilih Jenis Kegiatan
+                                    </option>
+
+                                    {activityCategories.map(item => (
+                                        <option
+                                            key={item.key}
+                                            value={item.key}
+                                        >
+                                            {item.label}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                {activityCategory === 'content' && (
+                                    <div className="small text-muted mt-2">
+                                        Kegiatan konten hanya dapat
+                                        dilihat oleh akun yang memiliki
+                                        hak akses Calendar of Content.
+                                    </div>
+                                )}
+
+                                {activityCategory === 'other' && (
+                                    <div className="small text-muted mt-2">
+                                        Tambahkan agenda atau
+                                        kegiatan umum TUS.
+                                    </div>
+                                )}
+
+                                {activityCategory &&
+                                    !['content', 'other'].includes(
+                                        activityCategory
+                                    ) && (
+                                        <div className="small text-muted mt-2">
+                                            Lanjutkan melalui form
+                                            pengajuan layanan terkait.
+                                        </div>
+                                    )}
+
+                            </div>
+
+                            <div className="modal-footer">
+
+                                <button
+                                    type="button"
+                                    className="btn btn-light rounded-pill"
+                                    onClick={closeActivityPicker}
+                                >
+                                    Batal
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-danger rounded-pill"
+                                    disabled={!activityCategory}
+                                    onClick={continueActivity}
+                                >
+                                    Lanjutkan
+                                    <i className="bi bi-arrow-right ms-2" />
+                                </button>
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            )}
+
 
             {officialError && (
                 <div className="alert alert-danger">
@@ -2065,11 +2389,10 @@ export default function DirectorSchedulePage() {
                     aria-modal="true"
                 >
                     <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-                        <div className="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+                        <div className="modal-content">
 
-                            <div className="calendar-modal-accent" />
 
-                            <div className="modal-header border-0 pb-2 px-4 pt-4 align-items-start">
+                            <div className="modal-header">
                                 <div>
                                     <span className="badge bg-danger-subtle text-danger rounded-pill mb-2">
                                         DAFTAR KEGIATAN
@@ -2097,7 +2420,7 @@ export default function DirectorSchedulePage() {
                                 />
                             </div>
 
-                            <div className="modal-body px-4 py-3">
+                            <div className="modal-body">
 
                                 {/* RINGKASAN JENIS LAYANAN */}
 
@@ -2263,21 +2586,15 @@ export default function DirectorSchedulePage() {
                                 )}
                             </div>
 
-                            <div className="modal-footer border-0 px-4 pb-4">
-                                {canManage && (
+                            <div className="modal-footer">
+                                                                {canCreateActivity && (
                                     <button
                                         type="button"
                                         className="btn btn-danger rounded-pill"
-
-                                        onClick={() =>
-                                            openCreate(
-                                                selectedDay
-                                            )
-                                        }
+                                        onClick={() => openCreate(selectedDay)}
                                     >
                                         <i className="bi bi-plus-lg me-2" />
-
-                                        Lainnya
+                                        Tambah Kegiatan
                                     </button>
                                 )}
 
@@ -2310,17 +2627,11 @@ export default function DirectorSchedulePage() {
                     aria-modal="true"
                 >
                     <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-                        <div className="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+                        <div className="modal-content">
 
-                            <div
-                                style={{
-                                    height: 7,
-                                    background:
-                                        selectedConfig.color,
-                                }}
-                            />
+                            
 
-                            <div className="modal-header border-0 px-4 pt-4">
+                            <div className="modal-header">
                                 <div>
                                     <span
                                         className="badge rounded-pill mb-2"
@@ -2333,7 +2644,7 @@ export default function DirectorSchedulePage() {
                                         {selectedConfig.label}
                                     </span>
 
-                                    <h5 className="fw-black mb-0">
+                                    <h5 className="modal-title">
                                         {selectedIntegrated.title}
                                     </h5>
                                 </div>
@@ -2349,7 +2660,7 @@ export default function DirectorSchedulePage() {
                                 />
                             </div>
 
-                            <div className="modal-body px-4">
+                            <div className="modal-body">
                                 <div className="row g-3">
                                     {[
                                         [
@@ -2449,7 +2760,7 @@ export default function DirectorSchedulePage() {
                                 </div>
                             </div>
 
-                            <div className="modal-footer border-0 px-4 pb-4">
+                            <div className="modal-footer">
                                 {detailUrl && (
                                     <Link
                                         className="btn btn-danger rounded-pill"
@@ -2494,17 +2805,16 @@ export default function DirectorSchedulePage() {
                     aria-modal="true"
                 >
                     <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-                        <div className="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+                        <div className="modal-content">
 
-                            <div className="calendar-modal-accent" />
 
-                            <div className="modal-header px-4 pt-4 border-0">
-                                <h5 className="fw-black mb-0">
+                            <div className="modal-header">
+                                <h5 className="modal-title">
                                     {detailMode
-                                        ? 'Detail Agenda'
+                                        ? 'Detail Kegiatan'
                                         : form.id
-                                            ? 'Edit Agenda'
-                                            : 'Tambah Agenda Lainnya'}
+                                            ? 'Edit Kegiatan'
+                                            : 'Tambah Kegiatan'}
                                 </h5>
 
                                 <button
@@ -2516,7 +2826,7 @@ export default function DirectorSchedulePage() {
                                 />
                             </div>
 
-                            <div className="modal-body px-4">
+                            <div className="modal-body">
                                 <div className="row g-3">
                                     {detailMode ? (
                                         <>
@@ -3046,7 +3356,7 @@ export default function DirectorSchedulePage() {
 
                             {/* FOOTER AGENDA DIREKTORAT */}
 
-                            <div className="modal-footer border-0 px-4 pb-4">
+                            <div className="modal-footer">
                                 {detailMode ? (
                                     <>
                                         {canManage && (
@@ -3520,6 +3830,103 @@ export default function DirectorSchedulePage() {
                         height: 5px;
                     }
                 }
+
+                /* Standard calendar modal appearance */
+
+                .integrated-schedule-page .schedule-modal {
+                    background: rgba(0, 0, 0, .5) !important;
+                    backdrop-filter: none !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .modal-content {
+                    border: 1px solid rgba(0, 0, 0, .175) !important;
+                    border-radius: .5rem !important;
+                    background: #fff !important;
+                    box-shadow: none !important;
+                    overflow: hidden !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .modal-header {
+                    padding: 1rem !important;
+                    border-bottom: 1px solid #dee2e6 !important;
+                    background: #fff !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .modal-title {
+                    font-size: 1.25rem !important;
+                    font-weight: 500 !important;
+                    margin: 0 !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .modal-body {
+                    padding: 1rem !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .modal-footer {
+                    padding: 1rem !important;
+                    border-top: 1px solid #dee2e6 !important;
+                    background: #fff !important;
+                    gap: .25rem !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .form-label {
+                    font-size: .95rem !important;
+                    font-weight: 400 !important;
+                    color: #212529 !important;
+                    margin-bottom: .5rem !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .form-control,
+                .integrated-schedule-page .schedule-modal .form-select {
+                    border: 1px solid #ced4da !important;
+                    border-radius: .375rem !important;
+                    font-size: 1rem !important;
+                    font-weight: 400 !important;
+                    min-height: 38px !important;
+                    box-shadow: none !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .form-control:disabled,
+                .integrated-schedule-page .schedule-modal .form-select:disabled {
+                    background-color: #e9ecef !important;
+                    color: #212529 !important;
+                    opacity: 1 !important;
+                    cursor: default !important;
+                }
+
+                .integrated-schedule-page .schedule-modal textarea.form-control {
+                    min-height: 85px !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .modal-footer .btn {
+                    border-radius: .375rem !important;
+                    padding: .375rem .75rem !important;
+                    font-size: .875rem !important;
+                    font-weight: 600 !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .calendar-modal-accent {
+                    display: none !important;
+                }
+
+                .integrated-schedule-page .schedule-modal .schedule-info {
+                    padding: 0 !important;
+                    background: transparent !important;
+                    border: 0 !important;
+                    border-radius: 0 !important;
+                }
+
+                @media (max-width: 575.98px) {
+
+                    .integrated-schedule-page .schedule-modal .modal-dialog {
+                        margin: .5rem !important;
+                    }
+
+                    .integrated-schedule-page .schedule-modal .modal-body {
+                        padding: .85rem !important;
+                    }
+                }
+
             `}</style>
         </div>
     );

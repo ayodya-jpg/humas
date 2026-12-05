@@ -326,7 +326,7 @@ const PERMISSION_GROUPS = [
     {
         key: 'action-monitoring',
 
-        label: 'Riwayat Tindakan',
+        label: 'Riwayat Aktivitas',
 
         description:
             'Hak akses monitoring aktivitas pengguna dalam sistem.',
@@ -339,7 +339,7 @@ const PERMISSION_GROUPS = [
                     'monitoring.actions.view',
 
                 label:
-                    'Lihat Riwayat Tindakan',
+                    'Lihat Riwayat Aktivitas',
 
                 description:
                     'Dapat melihat riwayat perubahan dan tindakan seluruh pengguna. Berlaku untuk role Admin.',

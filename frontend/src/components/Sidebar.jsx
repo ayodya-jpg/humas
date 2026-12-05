@@ -1116,7 +1116,7 @@ export default function Sidebar({
         hasPermission(currentUser, 'monitoring.actions.view') &&
         renderSettingsLink(
             '/admin/action-history',
-            'Riwayat Tindakan',
+            'Riwayat Aktivitas',
             pathname === '/admin/action-history'
         )}
 
