@@ -1,3 +1,4 @@
+import HumasResultRevisionPanel from '../../components/HumasResultRevisionPanel';
 import {
     downloadMerchandiseHandover,
 } from '../../utils/merchandiseHandover';
@@ -38,6 +39,7 @@ const TYPES = {
 };
 
 const STATUSES = {
+    result_revision: ['Revisi Hasil', 'warning', 'bi-pencil-square'],
     processing: [
         'Sedang Diproses',
         'info',
@@ -423,7 +425,9 @@ export default function MyRequestDetailPage() {
         : config;
 
     const status = STATUSES[
-        type === 'humas' &&
+        type === 'humas' && data?.has_pending_result_revision
+            ? 'result_revision'
+            : type === 'humas' &&
         data?.status === 'approved' &&
         data?.work_started_at
             ? 'processing'
@@ -821,6 +825,16 @@ export default function MyRequestDetailPage() {
                         </div>
                     </div>
                 </section>
+            )}
+
+
+            {type === 'humas' && data.status === 'completed' && (
+                <HumasResultRevisionPanel
+                    key={`user-revision-${id}`}
+                    requestId={id}
+                    mode="user"
+                    onChanged={fetchDetail}
+                />
             )}
 
             {/* BUKTI SEKPiM */}

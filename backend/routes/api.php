@@ -69,6 +69,32 @@ Route::get('/event-schedules/public', [
 
 Route::middleware('auth:sanctum')->group(function (): void {
 
+    Route::get('/humas-service-requests/{id}/result-revisions', [
+        \App\Http\Controllers\Api\HumasResultRevisionController::class,
+        'index',
+    ])->whereNumber('id');
+
+    Route::post('/humas-service-requests/{id}/result-revisions', [
+        \App\Http\Controllers\Api\HumasResultRevisionController::class,
+        'store',
+    ])->whereNumber('id')
+        ->middleware('permission:request.history.view');
+
+    Route::post('/humas-service-requests/{id}/result-revisions/{revisionId}/resolve', [
+        \App\Http\Controllers\Api\HumasResultRevisionController::class,
+        'resolve',
+    ])->whereNumber('id')
+        ->whereNumber('revisionId')
+        ->middleware('permission:approval.humas.process');
+
+    Route::get('/humas-service-requests/{id}/result-revisions/{revisionId}/file/{version}', [
+        \App\Http\Controllers\Api\HumasResultRevisionController::class,
+        'download',
+    ])->whereNumber('id')
+        ->whereNumber('revisionId')
+        ->whereIn('version', ['previous', 'result']);
+
+
     /*
     |--------------------------------------------------------------------------
     | SYSTEM MONITORING

@@ -24,11 +24,16 @@ const STATUSES = [
     { key: 'all', label: 'Semua', icon: 'bi-grid-fill' },
     { key: 'pending', label: 'Menunggu', icon: 'bi-hourglass-split' },
     { key: 'approved', label: 'Disetujui', icon: 'bi-check-circle-fill' },
+    { key: 'result_revision', label: 'Revisi Hasil', icon: 'bi-pencil-square' },
     { key: 'completed', label: 'Selesai', icon: 'bi-check2-all' },
     { key: 'rejected', label: 'Ditolak', icon: 'bi-x-circle-fill' },
 ];
 
 const STATUS_CONFIG = {
+    result_revision: [
+        'Revisi Hasil',
+        'bg-warning-subtle text-warning-emphasis'
+    ],
     processing: [
         'Sedang Diproses',
         'bg-info-subtle text-info-emphasis',
@@ -163,7 +168,9 @@ export default function HumasServiceApprovalPage() {
         return requests.filter((request) => {
             if (
                 selectedStatus !== 'all' &&
-                request.status !== selectedStatus
+                (request.has_pending_result_revision
+                    ? 'result_revision'
+                    : request.status) !== selectedStatus
             ) {
                 return false;
             }
@@ -203,7 +210,11 @@ export default function HumasServiceApprovalPage() {
     const countStatus = (status) =>
         status === 'all'
             ? requests.length
-            : requests.filter((item) => item.status === status).length;
+            : requests.filter(item =>
+                (item.has_pending_result_revision
+                    ? 'result_revision'
+                    : item.status) === status
+            ).length;
 
     return (
         <div className="container-fluid px-0">
@@ -432,7 +443,11 @@ export default function HumasServiceApprovalPage() {
                             request.event_location || '-',
 
                             <CompactStatus
-                                status={request.status}
+                                status={
+                                    request.has_pending_result_revision
+                                        ? 'result_revision'
+                                        : request.status
+                                }
                                 label={STATUS_CONFIG[request.status]?.[0]}
                             />,
 

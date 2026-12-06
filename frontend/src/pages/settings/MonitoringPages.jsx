@@ -41,6 +41,8 @@ const SERVICES = {
 };
 
 const ACTIONS = {
+    result_revision_requested: 'Meminta Revisi Hasil HUMAS',
+    result_revision_completed: 'Mengirim Hasil Revisi HUMAS',
     login: 'Login',
     logout: 'Logout',
     exported: 'Export Excel',
@@ -67,6 +69,8 @@ const ACTIONS = {
 };
 
 const DETAIL_ACTIONS = {
+    result_revision_requested: 'Revisi hasil diminta oleh',
+    result_revision_completed: 'Hasil revisi dikirim oleh',
     submitted: 'Diajukan oleh',
     approved: 'Disetujui oleh',
     rejected: 'Ditolak oleh',
