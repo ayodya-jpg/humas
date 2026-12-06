@@ -51,6 +51,20 @@ class HumasServiceRequest extends Model
         'completed_at',
     ];
 
+    public function resultRevisions()
+    {
+        return $this->hasMany(
+            HumasResultRevision::class,
+            'humas_service_request_id'
+        );
+    }
+
+    public function pendingResultRevisions()
+    {
+        return $this->resultRevisions()
+            ->whereNull('resolved_at');
+    }
+
     protected $casts = [
         'work_started_at' => 'datetime',
         'unit_id' => 'integer',

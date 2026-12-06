@@ -32,6 +32,8 @@ class ActivityHistoryService
     ];
 
     public const ACTIONS = [
+        'result_revision_requested' => 'Meminta Revisi Hasil HUMAS',
+        'result_revision_completed' => 'Mengirim Hasil Revisi HUMAS',
         'permissions_updated' => 'Mengubah Hak Akses User',
         'device_force_logout' => 'Logout Paksa Perangkat',
         'submitted' => 'Mengajukan',

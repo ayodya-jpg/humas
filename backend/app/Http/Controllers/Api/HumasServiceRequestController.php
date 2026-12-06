@@ -51,7 +51,7 @@ class HumasServiceRequestController extends Controller
             HumasServiceRequest::query()
                 ->with(
                     'user'
-                )
+                )->withExists('pendingResultRevisions as has_pending_result_revision')
                 ->latest(
                     'submitted_at'
                 )
@@ -94,7 +94,7 @@ class HumasServiceRequestController extends Controller
             HumasServiceRequest::query()
                 ->with(
                     'user'
-                )
+                )->withExists('pendingResultRevisions as has_pending_result_revision')
                 ->where(
                     'user_id',
                     $user->id
@@ -127,7 +127,7 @@ class HumasServiceRequestController extends Controller
             HumasServiceRequest::query()
                 ->with(
                     'user'
-                )
+                )->withExists('pendingResultRevisions as has_pending_result_revision')
                 ->findOrFail(
                     $id
                 );
@@ -908,7 +908,7 @@ class HumasServiceRequestController extends Controller
                     'nullable',
                     'file',
                     'mimes:pdf,doc,docx,jpg,jpeg,png,zip',
-                    'max:20480',
+                    'max:5120',
                     'required_without:result_link',
                 ],
 

@@ -1,3 +1,4 @@
+import HumasResultRevisionPanel from '../../components/HumasResultRevisionPanel';
 import {
     hasPermission as sharedHasPermission,
 } from '../../components/ProtectedRoute';
@@ -343,7 +344,7 @@ export default function HumasServiceApprovalDetailPage() {
             return;
         }
 
-        if (file.size > 20 * 1024 * 1024) {
+        if (file.size > 5 * 1024 * 1024) {
             event.target.value = '';
             setResultFile(null);
 
@@ -661,6 +662,16 @@ export default function HumasServiceApprovalDetailPage() {
                             </div>
                         )}
                     </Section>
+
+
+                    {requestData.status === 'completed' && (
+                        <HumasResultRevisionPanel
+                            key={`admin-revision-${id}`}
+                            requestId={id}
+                            mode="admin"
+                            onChanged={loadDetail}
+                        />
+                    )}
 
                     {requestData.status === 'completed' && (
                         <Section
