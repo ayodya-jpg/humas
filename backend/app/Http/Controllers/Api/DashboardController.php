@@ -861,17 +861,18 @@ class DashboardController extends Controller
                 self::SERVICE_SCHEDULE_REQUEST
                     => 'approval.directorate.view',
 
-                self::SERVICE_AGENDA
-                    => 'schedule.activity.view',
             ];
 
             $availableServices = array_values(
                 array_filter(
                     $availableServices,
                     fn ($service) =>
-                        isset($servicePermissions[$service]) &&
-                        $user->hasPermission(
-                            $servicePermissions[$service]
+                        $service === self::SERVICE_AGENDA ||
+                        (
+                            isset($servicePermissions[$service]) &&
+                            $user->hasPermission(
+                                $servicePermissions[$service]
+                            )
                         )
                 )
             );
@@ -1902,7 +1903,7 @@ class DashboardController extends Controller
 
             'service_label' =>
                 $item->request_type === 'asset_request'
-                    ? 'Request Aset SEKPiM'
+                    ? 'Request Kop, Amplop & Map'
                     : 'Peminjaman SEKPiM',
 
             'code' =>
@@ -2240,7 +2241,7 @@ class DashboardController extends Controller
                     self::SERVICE_ASSET_REQUEST
                 ) {
                     $item['label'] =
-                        'Kop, Map & Amplop Tel-U';
+                        'Request Kop, Amplop & Map';
                 }
 
                 return $item;
@@ -2395,7 +2396,7 @@ class DashboardController extends Controller
             self::SERVICE_BORROWING =>
                 'Peminjaman SEKPiM',
             self::SERVICE_ASSET_REQUEST =>
-                'Request Aset SEKPiM',
+                'Request Kop, Amplop & Map',
             self::SERVICE_SCHEDULE_REQUEST =>
                 'Pengajuan Jadwal Direktorat',
             self::SERVICE_AGENDA =>
@@ -2845,14 +2846,9 @@ class DashboardController extends Controller
             $services[] = self::SERVICE_SCHEDULE_REQUEST;
         }
 
-        if (
-            $this->userHasPermission(
-                $user,
-                'schedule.activity.view'
-            )
-        ) {
-            $services[] = self::SERVICE_AGENDA;
-        }
+        // Agenda resmi dapat dilihat oleh setiap pengguna Dashboard.
+        // Permission riwayat aktivitas tetap terpisah.
+        $services[] = self::SERVICE_AGENDA;
 
         return array_values(
             array_unique(
@@ -3263,9 +3259,8 @@ class DashboardController extends Controller
         $canViewInternal =
             $user->hasPermission('schedule.details.view');
 
-        if (!$canViewInternal) {
-            $query->where('is_public', true);
-        }
+        // Dashboard terautentikasi mencakup agenda publik dan internal.
+        // Pembatasan field laporan tetap dipertahankan di bawah.
 
         $rows = $query
             ->orderBy('event_date')
@@ -3429,7 +3424,7 @@ class DashboardController extends Controller
             self::SERVICE_MERCHANDISE => 'Merchandise',
             self::SERVICE_HUMAS => 'Liputan Humas',
             self::SERVICE_BORROWING => 'Peminjaman SEKPiM',
-            self::SERVICE_ASSET_REQUEST => 'Request Aset SEKPiM',
+            self::SERVICE_ASSET_REQUEST => 'Request Kop, Amplop & Map',
             self::SERVICE_SCHEDULE_REQUEST => 'Pengajuan Jadwal Direktorat',
             self::SERVICE_AGENDA => 'Agenda Direktorat (terjadwal)',
         ];

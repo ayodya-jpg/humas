@@ -13,7 +13,7 @@ class DashboardSlaReportService
         'merchandise' => 'Merchandise',
         'humas' => 'Layanan HUMAS',
         'borrowing' => 'Peminjaman SEKPiM',
-        'asset_request' => 'Kop, Map & Amplop Tel-U',
+        'asset_request' => 'Request Kop, Amplop & Map',
         'schedule_request' => 'Jadwal Direktorat',
     ];
 

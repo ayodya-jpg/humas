@@ -13,7 +13,7 @@ class ActivityHistoryService
         'merchandise' => 'Merchandise',
         'humas' => 'Layanan HUMAS',
         'borrowing' => 'Peminjaman Barang',
-        'asset_request' => 'Request Barang Kop Map Amplop Tel-U',
+        'asset_request' => 'Request Kop, Amplop & Map Kop Map Amplop Tel-U',
         'directorate_schedule' => 'Jadwal Direktorat',
         'products' => 'Master Barang',
         'categories' => 'Master Kategori',

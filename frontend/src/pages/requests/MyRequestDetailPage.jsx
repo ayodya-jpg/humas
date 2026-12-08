@@ -149,7 +149,8 @@ function fileUrl(value) {
     if (/^https?:\/\//i.test(path)) return path;
 
     const base = (
-        import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
+        // import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
+        import.meta.env.VITE_API_URL || '/api'
     ).replace(/\/api\/?$/, '');
 
     if (path.startsWith('/storage/')) return base + path;
@@ -416,7 +417,7 @@ export default function MyRequestDetailPage() {
     const displayConfig = isBorrowing
         ? {
             ...config,
-            label: isAsset ? 'Request Barang' : 'Peminjaman Barang',
+            label: isAsset ? 'Request Kop, Amplop & Map' : 'Peminjaman Barang',
             icon: isAsset
                 ? 'bi-box2-heart-fill'
                 : 'bi-box-arrow-up-right',
@@ -1126,7 +1127,7 @@ export default function MyRequestDetailPage() {
                                         <InfoItem
                                             label="Jenis Pengajuan"
                                             value={isAsset
-                                                ? 'Request Barang'
+                                                ? 'Request Kop, Amplop & Map'
                                                 : 'Peminjaman Barang'}
                                             icon={isAsset
                                                 ? 'bi-box2-heart-fill'
@@ -1161,7 +1162,7 @@ export default function MyRequestDetailPage() {
                                         )}
                                         <InfoItem
                                             label={isAsset
-                                                ? 'Keperluan Request Barang'
+                                                ? 'Keperluan Request Kop, Amplop & Map'
                                                 : 'Keperluan Peminjaman'}
                                             value={data.purpose}
                                             icon="bi-chat-left-text-fill"

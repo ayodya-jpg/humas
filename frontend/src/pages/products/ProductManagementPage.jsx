@@ -41,7 +41,7 @@ const SERVICE_FILTERS = [
     },
     {
         value: 'asset_request',
-        label: 'Request Aset SEKPiM',
+        label: 'Request Kop, Amplop & Map',
     },
 ];
 
@@ -479,7 +479,7 @@ export default function ProductManagementPage() {
 
                             <p className="mb-0 opacity-75 small">
                                 Kelola Merchandise HUMAS, Peminjaman SEKPiM,
-                                dan Request Aset dalam satu tempat.
+                                dan Request Kop, Amplop & Map dalam satu tempat.
                                 Periksa galeri dan detail produk sebelum digunakan.
                             </p>
                         </div>

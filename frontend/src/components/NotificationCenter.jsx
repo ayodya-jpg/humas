@@ -88,7 +88,7 @@ const getResultInfo = (kind, item) => {
         : kind === 'merchandise'
           ? 'Merchandise'
           : item.request_type === 'asset_request'
-            ? 'Request Aset'
+            ? 'Request Kop, Amplop & Map'
             : 'Peminjaman';
 
     const statuses = {
@@ -238,7 +238,7 @@ const buildPendingNotifications = (
             results.push({
                 id: `borrowing-pending-${item.id}`,
                 title: isAsset
-                    ? 'Request Aset Menunggu Approval'
+                    ? 'Request Kop, Amplop & Map Menunggu Approval'
                     : 'Peminjaman Menunggu Approval',
                 description:
                     item.purpose ||
@@ -390,7 +390,7 @@ function getNotificationLabel(item) {
         }
 
         // Pengambilan Merchandise,
-        // Peminjaman, dan Request Barang.
+        // Peminjaman, dan Request Kop, Amplop & Map.
 
         return {
             text: 'Menunggu pengambilan',

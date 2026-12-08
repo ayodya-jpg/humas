@@ -44,7 +44,7 @@ const SERVICE_OPTIONS = [
     },
     {
         value: 'asset_request',
-        label: 'Request Aset SEKPiM',
+        label: 'Request Kop, Amplop & Map',
         description:
             'Barang diberikan kepada penerima dan tidak dikembalikan.',
         icon: 'bi-box-seam',
@@ -1578,7 +1578,7 @@ export default function ProductFormPage() {
                                 <div className="alert alert-light border small mt-3 mb-0">
                                     <i className="bi bi-info-circle me-2" />
 
-                                    Untuk Request Aset, stok berkurang
+                                    Untuk Request Kop, Amplop & Map, stok berkurang
                                     setelah serah terima selesai.
                                     Untuk Peminjaman, stok kembali
                                     saat barang dikembalikan.

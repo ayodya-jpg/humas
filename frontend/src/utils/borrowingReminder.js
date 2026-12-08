@@ -97,7 +97,7 @@ const CONFIG = {
     ],
 
     asset_pickup: [
-        'Pengambilan Kop, Map & Amplop Tel-U',
+        'Pengambilan Request Kop, Amplop & Map',
         'Tanggal Pengambilan',
         'bi-folder-fill',
         'pickup',
@@ -325,7 +325,7 @@ export function getMerchandiseReminder(
 
 /*
 |--------------------------------------------------------------------------
-| PENGAMBILAN PEMINJAMAN DAN REQUEST BARANG
+| PENGAMBILAN PEMINJAMAN DAN Request Kop, Amplop & Map
 |--------------------------------------------------------------------------
 */
 

@@ -76,8 +76,8 @@ const SOURCES = [
     },
     {
         key: 'asset_request',
-        label: 'Request Barang',
-        short: 'Request Barang',
+        label: 'Request Kop, Amplop & Map',
+        short: 'Request Kop, Amplop & Map',
         icon: 'bi-box2-heart-fill',
         color: '#0891B2',
     },

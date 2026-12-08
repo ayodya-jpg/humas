@@ -143,9 +143,9 @@ const createPageMap = (basePath) => [
         match: (path) =>
             path === `${basePath}/request/sekpim-borrowing`,
 
-        title: 'Peminjaman & Request Aset',
+        title: 'Peminjaman & Request kop, amplop, map',
         subtitle:
-            'Ajukan peminjaman atau permintaan barang.',
+            'Ajukan peminjaman atau Request Kop, Amplop & Map.',
         icon: 'bi-box-seam-fill',
     },
 
@@ -229,7 +229,7 @@ const createPageMap = (basePath) => [
         match: (path) =>
             path === '/admin/borrow-requests',
 
-        title: 'Approval Peminjaman & Request Aset',
+        title: 'Approval Peminjaman & Request Kop, Amplop & Map',
         subtitle:
             'Periksa pengajuan barang.',
         icon: 'bi-clipboard-check-fill',

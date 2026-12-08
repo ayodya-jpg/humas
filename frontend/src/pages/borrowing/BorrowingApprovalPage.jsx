@@ -94,7 +94,7 @@ export default function BorrowingApprovalPage() {
                     style={{ background: 'linear-gradient(115deg,#047857,#0f172a)' }}
                 >
                     <span className="badge bg-white text-success rounded-pill mb-2">ADMIN SEKPiM</span>
-                    <h2 className="fw-bold mb-1">Peminjaman &amp; Request Aset</h2>
+                    <h2 className="fw-bold mb-1">Peminjaman &amp; Request Kop, Amplop & Map</h2>
                     <p className="mb-0 opacity-75 small">
                         Tinjau pengajuan, proses persetujuan, dan catat serah terima barang.
                     </p>
@@ -152,7 +152,7 @@ export default function BorrowingApprovalPage() {
             ) : (
                 <CompactListTable
                     rows={filteredRequests}
-                    caption="Daftar approval SEKPiM"
+                    caption="Daftar approval Peminjaman & Request Kop, Amplop & Map"
                     minWidth={1100}
                     columns={[
                         'Kode',
@@ -173,7 +173,7 @@ export default function BorrowingApprovalPage() {
                         <CompactPrimary
                             title={
                                 request.purpose ||
-                                'Pengajuan Barang SEKPiM'
+                                (request.request_type === 'asset_request' ? 'Request Kop, Amplop & Map' : 'Peminjaman Barang')
                             }
                         >
                             <CompactNote label="Catatan admin">
@@ -182,7 +182,7 @@ export default function BorrowingApprovalPage() {
                         </CompactPrimary>,
 
                         request.request_type === 'asset_request'
-                            ? 'Request Aset'
+                            ? 'Request Kop, Amplop & Map'
                             : 'Peminjaman',
 
                         request.user?.name ||

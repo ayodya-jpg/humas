@@ -408,7 +408,7 @@ const getRequestTypeLabel =
             requestType ===
             TYPE_ASSET_REQUEST
         ) {
-            return 'Request Barang';
+            return 'Request Kop, Amplop & Map';
         }
 
         return 'Peminjaman Barang';
@@ -881,7 +881,7 @@ export default function BorrowingApprovalDetailPage() {
                     title:
                         isBorrow
                             ? 'Setujui Peminjaman Barang?'
-                            : 'Setujui Request Barang?',
+                            : 'Setujui Request Kop, Amplop & Map?',
 
                     text:
                         isBorrow
@@ -933,7 +933,7 @@ export default function BorrowingApprovalDetailPage() {
                         (
                             isBorrow
                                 ? 'Peminjaman Barang berhasil disetujui.'
-                                : 'Request Barang berhasil disetujui.'
+                                : 'Request Kop, Amplop & Map berhasil disetujui.'
                         )
                 );
 
@@ -1003,7 +1003,7 @@ export default function BorrowingApprovalDetailPage() {
                     title:
                         isBorrow
                             ? 'Tolak Peminjaman Barang?'
-                            : 'Tolak Request Barang?',
+                            : 'Tolak Request Kop, Amplop & Map?',
 
                     text:
                         `Pengajuan ${borrowRequest.borrow_code} akan ditolak.`,
@@ -1365,7 +1365,7 @@ export default function BorrowingApprovalDetailPage() {
             ) {
                 await showWarningAlert(
                     'Jenis Pengajuan Tidak Sesuai',
-                    'Request Barang tidak memiliki proses pengembalian.'
+                    'Request Kop, Amplop & Map tidak memiliki proses pengembalian.'
                 );
 
                 return;
@@ -1512,7 +1512,7 @@ export default function BorrowingApprovalDetailPage() {
     | COMPLETE ASSET REQUEST
     |--------------------------------------------------------------------------
     |
-    | Khusus Request Barang:
+    | Khusus Request Kop, Amplop & Map:
     |
     | approved → completed
     |
@@ -1527,7 +1527,7 @@ export default function BorrowingApprovalDetailPage() {
             ) {
                 await showWarningAlert(
                     'Jenis Pengajuan Tidak Sesuai',
-                    'Proses ini hanya tersedia untuk Request Barang.'
+                    'Proses ini hanya tersedia untuk Request Kop, Amplop & Map.'
                 );
 
                 return;
@@ -1537,7 +1537,7 @@ export default function BorrowingApprovalDetailPage() {
                 !(await ensureProcessAccess()) ||
                 !(await validateStatus(
                     'approved',
-                    'Request Barang hanya dapat diselesaikan setelah disetujui.'
+                    'Request Kop, Amplop & Map hanya dapat diselesaikan setelah disetujui.'
                 ))
             ) {
                 return;
@@ -1573,7 +1573,7 @@ export default function BorrowingApprovalDetailPage() {
             const confirmation =
                 await showConfirmAlert({
                     title:
-                        'Selesaikan Request Barang?',
+                        'Selesaikan Request Kop, Amplop & Map?',
 
                     text:
                         `Barang pada ${borrowRequest.borrow_code} akan ditandai sudah diserahkan kepada pemohon. Stok akan dikurangi permanen dan pengajuan menjadi selesai.`,
@@ -1630,7 +1630,7 @@ export default function BorrowingApprovalDetailPage() {
                 closeAlert();
 
                 await showSuccessAlert(
-                    'Request Barang Selesai',
+                    'Request Kop, Amplop & Map Selesai',
                     response
                         ?.data
                         ?.message ||
@@ -1659,7 +1659,7 @@ export default function BorrowingApprovalDetailPage() {
                     'Proses Gagal',
                     getBackendErrorMessage(
                         error,
-                        'Request Barang gagal diselesaikan.'
+                        'Request Kop, Amplop & Map gagal diselesaikan.'
                     )
                 );
             } finally {
@@ -1775,7 +1775,7 @@ export default function BorrowingApprovalDetailPage() {
         (
             isBorrow
                 ? 'Peminjaman Barang'
-                : 'Request Barang'
+                : 'Request Kop, Amplop & Map'
         );
 
     const handoverEvidenceUrl =
@@ -2197,10 +2197,10 @@ export default function BorrowingApprovalDetailPage() {
                                                                         .product
                                                                         ?.sekpim_item_type ===
                                                                     'both'
-                                                                        ? 'Peminjaman & Request'
+                                                                        ? 'Peminjaman & Request Kop, Amplop & Map'
                                                                         : isBorrow
                                                                           ? 'Peminjaman'
-                                                                          : 'Request Barang'}
+                                                                          : 'Request Kop, Amplop & Map'}
                                                                 </span>
                                                             </div>
                                                         </td>
@@ -2268,7 +2268,7 @@ export default function BorrowingApprovalDetailPage() {
                                         description={
                                             isBorrow
                                                 ? 'Bukti penyerahan barang pinjaman'
-                                                : 'Bukti penyerahan Request Barang'
+                                                : 'Bukti penyerahan Request Kop, Amplop & Map'
                                         }
                                         fileName={
                                             borrowRequest
@@ -2682,7 +2682,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                             <div>
                                                                 <div className="fw-black text-primary mb-1">
-                                                                    Request Barang Disetujui
+                                                                    Request Kop, Amplop & Map Disetujui
                                                                 </div>
 
                                                                 <div className="small text-muted">
@@ -2732,7 +2732,7 @@ export default function BorrowingApprovalDetailPage() {
                                                     <div className="alert alert-warning border-0 rounded-4 small">
                                                         <i className="bi bi-exclamation-triangle-fill me-2" />
 
-                                                        Setelah diselesaikan, stok akan dikurangi permanen karena Request Barang tidak memiliki proses pengembalian.
+                                                        Setelah diselesaikan, stok akan dikurangi permanen karena Request Kop, Amplop & Map tidak memiliki proses pengembalian.
                                                     </div>
 
                                                     <button

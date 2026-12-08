@@ -169,7 +169,7 @@ const createBreadcrumbMap = (basePath) => [
             `${basePath}/request/sekpim-borrowing`,
 
         items: trail(
-            page('Peminjaman SEKPiM')
+            page('Peminjaman & Request Kop, Amplop & Map')
         ),
     },
 
@@ -262,7 +262,7 @@ const createBreadcrumbMap = (basePath) => [
 
         items: trail(
             parent(
-                'Approval SEKPiM',
+                'Approval Peminjaman & Request Kop, Amplop & Map',
                 '/admin/borrow-requests',
                 'approval.borrowing.view'
             ),
@@ -276,7 +276,7 @@ const createBreadcrumbMap = (basePath) => [
             path === '/admin/borrow-requests',
 
         items: trail(
-            page('Approval SEKPiM')
+            page('Approval Peminjaman & Request Kop, Amplop & Map')
         ),
     },
 

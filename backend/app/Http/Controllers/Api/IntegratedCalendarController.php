@@ -342,7 +342,7 @@ class IntegratedCalendarController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 5. PEMINJAMAN DAN REQUEST BARANG SEKPiM
+        | 5. PEMINJAMAN DAN Request Kop, Amplop & Map
         |--------------------------------------------------------------------------
         |
         | asset_request = hanya pada tanggal pengambilan
@@ -397,7 +397,7 @@ class IntegratedCalendarController extends Controller
 
                 'title' => (
                     $isAssetRequest
-                        ? 'Ambil Request Barang: '
+                        ? 'Ambil Request Kop, Amplop & Map: '
                         : 'Peminjaman: '
                 ) . (
                     $item->purpose

@@ -406,9 +406,9 @@ const PERMISSION_GROUPS = [
                 value:
                     'request.borrowing.create',
                 label:
-                    'Ajukan Peminjaman SEKPiM',
+                    'Ajukan Peminjaman & Request Kop, Amplop & Map',
                 description:
-                    'Dapat membuat pengajuan peminjaman perlengkapan.',
+                    'Dapat membuat pengajuan peminjaman dan Request Kop, Amplop & Map.',
             },
 
             {
@@ -480,9 +480,9 @@ const PERMISSION_GROUPS = [
 
     {
         key: 'borrowing',
-        label: 'Approval Peminjaman SEKPiM',
+        label: 'Approval Peminjaman & Request Kop, Amplop & Map',
         description:
-            'Hak akses untuk memeriksa dan memproses peminjaman.',
+            'Hak akses untuk memeriksa dan memproses peminjaman serta Request Kop, Amplop & Map.',
         icon: 'bi-box-seam-fill',
 
         permissions: [
@@ -490,16 +490,16 @@ const PERMISSION_GROUPS = [
                 value:
                     'approval.borrowing.view',
                 label:
-                    'Lihat Approval Peminjaman',
+                    'Lihat Approval Peminjaman & Request Kop, Amplop & Map',
                 description:
-                    'Dapat membuka daftar dan detail pengajuan peminjaman.',
+                    'Dapat membuka daftar dan detail peminjaman serta Request Kop, Amplop & Map.',
             },
 
             {
                 value:
                     'approval.borrowing.process',
                 label:
-                    'Proses Approval Peminjaman',
+                    'Proses Approval Peminjaman & Request Kop, Amplop & Map',
                 description:
                     'Dapat menyetujui, menolak, menyerahkan, dan menerima pengembalian barang.',
             },
