@@ -7,6 +7,7 @@ use App\Models\HumasServiceAvailability;
 use App\Models\HumasServiceRequest;
 use App\Models\ServiceSubmissionSetting;
 use App\Models\User;
+use App\Services\HumasResultReport;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class HumasServiceRequestController extends Controller
                 ->with(
                     'user'
                 )->withExists('pendingResultRevisions as has_pending_result_revision')
+                ->with('resultRevisions')
                 ->latest(
                     'submitted_at'
                 )
@@ -68,7 +70,7 @@ class HumasServiceRequestController extends Controller
                 'Data request layanan Humas berhasil diambil.',
 
             'data' =>
-                $requests,
+                $requests->map(fn ($item) => HumasResultReport::payload($item)),
         ]);
     }
 
@@ -95,6 +97,7 @@ class HumasServiceRequestController extends Controller
                 ->with(
                     'user'
                 )->withExists('pendingResultRevisions as has_pending_result_revision')
+                ->with('resultRevisions')
                 ->where(
                     'user_id',
                     $user->id
@@ -115,7 +118,7 @@ class HumasServiceRequestController extends Controller
                 'Riwayat request layanan Humas berhasil diambil.',
 
             'data' =>
-                $requests,
+                $requests->map(fn ($item) => HumasResultReport::payload($item)),
         ]);
     }
 
@@ -128,6 +131,7 @@ class HumasServiceRequestController extends Controller
                 ->with(
                     'user'
                 )->withExists('pendingResultRevisions as has_pending_result_revision')
+                ->with('resultRevisions')
                 ->findOrFail(
                     $id
                 );
@@ -151,7 +155,7 @@ class HumasServiceRequestController extends Controller
                 'Detail request liputan Humas berhasil diambil.',
 
             'data' =>
-                $serviceRequest,
+                HumasResultReport::payload($serviceRequest, true),
         ]);
     }
 

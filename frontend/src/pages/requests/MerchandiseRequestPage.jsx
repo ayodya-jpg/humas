@@ -1382,7 +1382,7 @@ export default function MerchandiseRequestPage() {
                     response?.data?.message ||
                         'Pengajuan merchandise berhasil dikirim.',
 
-                    'Pantau status pengajuan melalui My Requests.',
+                    'Pantau status pengajuan melalui Riwayat Pengajuan.',
 
                     'Jika mengalami kendala, hubungi PIC pada bagian informasi kontak layanan.',
                 ].join('\n')

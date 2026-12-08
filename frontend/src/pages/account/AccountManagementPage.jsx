@@ -8,6 +8,7 @@ import api, {
 } from '../../api/axios';
 
 import AccountSecurityPage from '../security/AccountSecurityPage';
+import ChangePasswordForm from '../../components/ChangePasswordForm';
 
 const EMPTY_PROFILE = {
     name: '',
@@ -621,8 +622,29 @@ export default function AccountManagementPage() {
                         <i className="bi bi-shield-lock me-2" />
                         Keamanan Akun
                     </button>
+
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'password'}
+                        onClick={() => changeTab('password')}
+                        className={`btn rounded-0 border-0 border-bottom border-3 px-3 py-3 ${
+                            activeTab === 'password'
+                                ? 'border-danger text-danger fw-semibold'
+                                : 'border-transparent text-secondary'
+                        }`}
+                    >
+                        <i className="bi bi-key me-2" />
+                        Ganti Password
+                    </button>
                 </div>
             </div>
+
+            {activeTab === 'password' && (
+                <div role="tabpanel" aria-label="Ganti Password">
+                    <ChangePasswordForm />
+                </div>
+            )}
 
             {/* SECURITY TAB */}
 

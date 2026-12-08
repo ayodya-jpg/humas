@@ -190,6 +190,7 @@ class IntegratedCalendarController extends Controller
                 'approved',
                 [
                     'record_type' => 'approved_event',
+                    'evidence_link' => $item->directorate === 'lainnya' ? $item->evidence_link : null,
                     'requester_unit' => $item->requester_unit,
                     'pic_name' => $item->pic_name,
                     'location' => $item->location,

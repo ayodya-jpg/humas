@@ -69,6 +69,11 @@ Route::get('/event-schedules/public', [
 
 Route::middleware('auth:sanctum')->group(function (): void {
 
+    Route::put('/account/password', [
+        \App\Http\Controllers\Api\AccountPasswordController::class,
+        'update',
+    ])->middleware('throttle:6,1');
+
     Route::get('/humas-service-requests/{id}/result-revisions', [
         \App\Http\Controllers\Api\HumasResultRevisionController::class,
         'index',

@@ -30,7 +30,7 @@ class CalendarExportController extends Controller
         try {
             if ($agendaAccess) {
                 $query = CalendarSpan::filter(EventSchedule::query(), $dates['start'], $dates['end']);
-                $internal = $actor->hasPermission('schedule.details.view');
+                $internal = $actor !== null;
                 if (!$internal) $query->where('is_public', true);
                 $rows = $query->orderBy('event_date')->orderBy('id')->get();
                 foreach (['Agenda Direktorat'=>false,'Agenda Lainnya'=>true] as $name=>$other) {
@@ -38,6 +38,7 @@ class CalendarExportController extends Controller
                     $this->sheet($book, $name, [
                         'Judul','Direktorat','Tanggal Mulai','Tanggal Selesai','Jam Mulai','Jam Selesai',
                         'Penyelenggara','PIC','Lokasi','Kategori','Deskripsi','Visibilitas',
+                        ...($other ? ['Link Evidence'] : []),
                     ], $items->map(fn ($r) => [
                         $r->title,$r->directorate,$r->event_date->format('Y-m-d'),
                         ($r->event_end_date ?? $r->event_date)->format('Y-m-d'),
@@ -45,6 +46,7 @@ class CalendarExportController extends Controller
                         $r->all_day ? '-' : $r->end_time,
                         $internal ? $r->requester_unit : '-', $internal ? $r->pic_name : '-',
                         $r->location,$r->agenda_type,$r->description,$r->is_public ? 'Publik' : 'Internal',
+                        ...($other ? [$r->evidence_link] : []),
                     ])->values()->all());
                 }
                 $groups = $rows->pluck('directorate')->unique()->values();

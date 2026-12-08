@@ -448,7 +448,7 @@ export default function HumasServiceApprovalPage() {
                                         ? 'result_revision'
                                         : request.status
                                 }
-                                label={STATUS_CONFIG[request.status]?.[0]}
+                                label={STATUS_CONFIG[request.has_pending_result_revision ? 'result_revision' : (request.workflow_status || request.status)]?.[0]}
                             />,
 
                             <Link

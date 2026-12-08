@@ -18,6 +18,7 @@ import {
 } from '../../utils/sweetAlert';
 
 const STATUS_CONFIG = {
+    result_revision: { label: 'Revisi Hasil', className: 'bg-warning-subtle text-warning-emphasis', icon: 'bi-pencil-square' },
     processing: {
         label: 'Sedang Diproses',
         className: 'bg-info-subtle text-info-emphasis',
@@ -473,7 +474,9 @@ export default function HumasServiceApprovalDetailPage() {
     }
 
     const status = STATUS_CONFIG[
-        requestData.status === 'approved' &&
+        requestData.has_pending_result_revision || requestData.workflow_status === 'result_revision'
+            ? 'result_revision'
+            : requestData.status === 'approved' &&
         requestData.work_started_at
             ? 'processing'
             : requestData.status
@@ -664,14 +667,6 @@ export default function HumasServiceApprovalDetailPage() {
                     </Section>
 
 
-                    {requestData.status === 'completed' && (
-                        <HumasResultRevisionPanel
-                            key={`admin-revision-${id}`}
-                            requestId={id}
-                            mode="admin"
-                            onChanged={loadDetail}
-                        />
-                    )}
 
                     {requestData.status === 'completed' && (
                         <Section
@@ -717,6 +712,13 @@ export default function HumasServiceApprovalDetailPage() {
                                         </div>
                                     </div>
                                 )}
+
+                                <HumasResultRevisionPanel
+                                    key={`admin-revision-${id}`}
+                                    requestId={id}
+                                    mode="admin"
+                                    onChanged={loadDetail}
+                                />
 
                                 {!resultUrl &&
                                     !requestData.result_file_url && (

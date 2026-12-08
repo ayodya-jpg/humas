@@ -377,9 +377,13 @@ class SlaReportService
         HumasServiceRequest $item
     ): array {
 
+        $report = HumasResultReport::data($item);
+
         return array_replace(
             $item->getAttributes(),
             [
+                'completed_at' => $report['completed_at'],
+                'result_revision_history' => $report['result_revision_history'],
                 'service' => 'humas',
 
                 'code' =>
@@ -534,14 +538,15 @@ class SlaReportService
         ) {
 
             $query = HumasServiceRequest::query()
-                ->with('user');
+                ->with(['user', 'resultRevisions']);
 
-            $this->applyPeriod(
-                $query,
-                ['approved_at', 'completed_at'],
-                $start,
-                $end
-            );
+            $query->where(function ($period) use ($start, $end) {
+                $this->applyPeriod($period, ['approved_at', 'completed_at'], $start, $end);
+                $period->orWhereHas('resultRevisions', function ($revisions) use ($start, $end) {
+                    $revisions->where('resolved_at', '>=', $start->setTimezone($this->storageTimezone)->format('Y-m-d H:i:s'))
+                        ->where('resolved_at', '<', $end->setTimezone($this->storageTimezone)->format('Y-m-d H:i:s'));
+                });
+            });
 
             foreach (
                 $query->lazyById(200) as $item
@@ -866,6 +871,7 @@ class SlaReportService
 
         $groups = [];
         $seen = [];
+        $hasResultRevisions = false;
 
         foreach ($items as $item) {
 
@@ -1033,6 +1039,26 @@ class SlaReportService
                 ];
             }
 
+            $history = $item['result_revision_history'] ?? [];
+            $hasResultRevisions = $hasResultRevisions || count($history) > 0;
+
+            $requested = [];
+            $notes = [];
+            $resolved = [];
+
+            foreach ($history as $index => $revision) {
+                $prefix = ($index + 1) . '. ';
+                $requested[] = $prefix . ($this->stamp($revision['requested_at'] ?? null) ?: '-');
+                $notes[] = $prefix . ($revision['note'] ?? '-');
+                $resolved[] = $prefix . ($this->stamp($revision['resolved_at'] ?? null) ?: '-');
+            }
+
+            $detail[array_key_last($detail)][] = [
+                $requested ? implode("\n", $requested) : '-',
+                $notes ? implode("\n", $notes) : '-',
+                $resolved ? implode("\n", $resolved) : '-',
+            ];
+
             $groups[$groupKey] ??= [
 
                 'label' => $label,
@@ -1172,9 +1198,17 @@ class SlaReportService
                     'Tanggal Selesai',
 
                     'Durasi Pelayanan / Pekerjaan',
+                    ...($hasResultRevisions ? [
+                        'Tanggal Permintaan Revisi Hasil',
+                        'Catatan Revisi Hasil',
+                        'Tanggal Pengiriman Hasil Revisi',
+                    ] : []),
                 ],
 
-                'rows' => $forExcel ? array_map(fn ($r) => array_slice($r, 0, 10), $detail) : $detail,
+                'rows' => array_map(fn ($r) => array_merge(
+                    array_slice($r, 0, 10),
+                    $hasResultRevisions ? $r[$forExcel ? 11 : 10] : []
+                ), $detail),
                 ...($forExcel ? ['metrics' => array_column($detail, 10)] : []),
             ],
         ];

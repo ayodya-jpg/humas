@@ -44,6 +44,7 @@ class EventScheduleController extends Controller
         'directorate',
         'title',
         'description',
+        'evidence_link',
         'requester_unit',
         'pic_name',
         'event_date',
@@ -65,9 +66,7 @@ class EventScheduleController extends Controller
 
     private function canViewDetails(Request $request): bool
     {
-        return $request->user()?->hasPermission(
-            'schedule.details.view'
-        ) ?? false;
+        return $request->user() !== null;
     }
 
     private function canManage(Request $request): bool
@@ -349,6 +348,7 @@ class EventScheduleController extends Controller
             ],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'evidence_link' => ['nullable', 'url:http,https', 'max:2048'],
 
             // Unit dan PIC dapat dikosongkan untuk agenda lama
             // atau agenda yang dibuat langsung oleh admin.
@@ -381,6 +381,7 @@ class EventScheduleController extends Controller
         foreach ([
             'title',
             'description',
+        'evidence_link',
             'location',
             'requester_unit',
             'pic_name',
@@ -428,6 +429,9 @@ class EventScheduleController extends Controller
             $validated['agenda_type'] = 'Lainnya';
             $validated['color'] = '#D97706';
         }
+
+        $validated['evidence_link'] = $validated['directorate'] === 'lainnya'
+            ? ($validated['evidence_link'] ?? null) : null;
 
         return CalendarSpan::normalize($validated);
     }
@@ -1012,6 +1016,8 @@ class EventScheduleController extends Controller
         ];
 
         if ($includeAdminData) {
+            $data['evidence_link'] = $event->directorate === 'lainnya'
+                ? $event->evidence_link : null;
             $data['requester_unit'] = $event->requester_unit;
             $data['pic_name'] = $event->pic_name;
 

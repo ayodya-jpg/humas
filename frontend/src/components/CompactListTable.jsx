@@ -11,6 +11,7 @@ const STATUS_CONFIG = {
     approved: ['Disetujui', 'success'],
     rejected: ['Ditolak', 'danger'],
     completed: ['Selesai', 'success'],
+    result_revision: ['Revisi Hasil', 'warning'],
 
     borrowed: ['Sedang Dipinjam', 'primary'],
     returned: ['Dikembalikan', 'success'],
