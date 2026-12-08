@@ -142,7 +142,7 @@ const createMenuGroups = (
                 badgeKey: null,
             },
             {
-                label: 'Peminjaman SEKPiM',
+                label: 'Peminjaman & Request Kop, Amplop & Map',
                 icon: 'bi-box-seam-fill',
                 path: `${basePath}/request/sekpim-borrowing`,
                 permission: 'request.borrowing.create',
@@ -192,7 +192,7 @@ const createMenuGroups = (
         adminOnly: true,
         items: [
             {
-                label: 'Approval SEKPiM',
+                label: 'Approval Peminjaman & Request Kop, Amplop & Map',
                 icon: 'bi-clipboard-check-fill',
                 path: '/admin/borrow-requests',
                 permission: 'approval.borrowing.view',

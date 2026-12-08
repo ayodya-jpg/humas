@@ -71,7 +71,7 @@ const SERVICE_CONFIG = {
         color: 'success',
     },
     asset_request: {
-        label: 'Request Aset SEKPiM',
+        label: 'Request Kop, Amplop & Map',
         icon: 'bi-box2-heart-fill',
         color: 'warning',
     },
@@ -2344,7 +2344,7 @@ export default function Dashboard() {
                                     <option value="borrowing">Peminjaman SEKPiM</option>
                                 )}
                                 {availableServices.includes('asset_request') && (
-                                    <option value="asset_request">Request Aset SEKPiM</option>
+                                    <option value="asset_request">Request Kop, Amplop & Map</option>
                                 )}
                                 {availableServices.includes('schedule_request') && (
                                     <option value="schedule_request">Pengajuan Jadwal Direktorat</option>
@@ -2831,7 +2831,7 @@ export default function Dashboard() {
                                             'Merchandise',
                                             'HUMAS',
                                             'Peminjaman',
-                                            'Kop, Map & Amplop',
+                                            'Request Kop, Amplop & Map',
                                             'Jadwal Direktorat',
                                             'Total',
                                             'Disetujui',
@@ -3103,7 +3103,7 @@ export default function Dashboard() {
                                             />
                                         
                                             {availableServices.includes('asset_request') && (
-                                                <Line type="monotone" dataKey="asset_request" name="Request Aset" stroke="#eab308" strokeWidth={3} dot={{ r: 3 }} />
+                                                <Line type="monotone" dataKey="asset_request" name="Request Kop, Amplop & Map" stroke="#eab308" strokeWidth={3} dot={{ r: 3 }} />
                                             )}
                                             {availableServices.includes('schedule_request') && (
                                                 <Line type="monotone" dataKey="schedule_request" name="Pengajuan Jadwal" stroke="#9333ea" strokeWidth={3} dot={{ r: 3 }} />

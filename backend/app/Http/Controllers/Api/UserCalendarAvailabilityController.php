@@ -303,7 +303,7 @@ class UserCalendarAvailabilityController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 3. PEMINJAMAN DAN REQUEST ASET SEKPiM
+        | 3. PEMINJAMAN DAN Request Kop, Amplop & Map
         |--------------------------------------------------------------------------
         */
 
@@ -364,7 +364,7 @@ class UserCalendarAvailabilityController extends Controller
 
                 (
                     $asset
-                        ? 'Request Barang: '
+                        ? 'Request Kop, Amplop & Map: '
                         : 'Peminjaman: '
                 ) . (
                     $item->purpose

@@ -335,7 +335,7 @@ function ProductCard({
 
 /*
 |--------------------------------------------------------------------------
-| HALAMAN PEMINJAMAN DAN REQUEST BARANG SEKPiM
+| HALAMAN PEMINJAMAN DAN Request Kop, Amplop & Map
 |--------------------------------------------------------------------------
 */
 
@@ -509,7 +509,7 @@ export default function SekpimBorrowingRequestPage() {
 
     const serviceName = isBorrow
         ? 'Peminjaman Barang SEKPiM'
-        : 'Request Barang SEKPiM';
+        : 'Request Kop, Amplop & Map';
 
     /*
     |--------------------------------------------------------------------------
@@ -1230,7 +1230,7 @@ export default function SekpimBorrowingRequestPage() {
 
                                 Peminjaman baru terkunci hingga
                                 peminjaman sebelumnya selesai.
-                                Request Barang tetap dapat digunakan.
+                                Request Kop, Amplop & Map tetap dapat digunakan.
 
                             </div>
 
@@ -1273,7 +1273,7 @@ export default function SekpimBorrowingRequestPage() {
                 </span>
 
                 <h2 className="fw-bold mb-2">
-                    Peminjaman dan Request Barang
+                    Peminjaman dan Request Kop, Amplop, map
                 </h2>
 
                 <p className="mb-0 opacity-75">
@@ -1294,7 +1294,7 @@ export default function SekpimBorrowingRequestPage() {
                     },
                     {
                         value: ASSET,
-                        label: 'Request Barang',
+                        label: 'Request Kop, Amplop & Map',
                         subtitle: 'Barang tidak dikembalikan',
                         icon: 'bi-box2-heart',
                     },
@@ -1361,7 +1361,7 @@ export default function SekpimBorrowingRequestPage() {
                                         Katalog{' '}
                                         {isBorrow
                                             ? 'Peminjaman'
-                                            : 'Request Barang'}
+                                            : 'Request Kop, Amplop & Map'}
                                     </h3>
 
                                     <span className="small text-muted">
@@ -1750,7 +1750,7 @@ export default function SekpimBorrowingRequestPage() {
 
                                         {isBorrow
                                             ? 'Barang yang dipinjam wajib dikembalikan sesuai jadwal.'
-                                            : 'Request Barang tidak memerlukan tanggal pengembalian.'}
+                                            : 'Request Kop, Amplop & Map tidak memerlukan tanggal pengembalian.'}
                                     </div>
 
                                     {/* SUBMIT */}
@@ -1775,7 +1775,7 @@ export default function SekpimBorrowingRequestPage() {
                                                 : `Kirim ${
                                                     isBorrow
                                                         ? 'Peminjaman'
-                                                        : 'Request Barang'
+                                                        : 'Request Kop, Amplop & Map'
                                                 }`}
                                         </button>
 

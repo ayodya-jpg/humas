@@ -39,7 +39,7 @@ class UnifiedAnalyticsController extends Controller
         'merchandise' => 'Merchandise HUMAS',
         'humas' => 'Liputan HUMAS',
         'borrow' => 'Peminjaman SEKPiM',
-        'asset_request' => 'Request Aset SEKPiM',
+        'asset_request' => 'Request Kop, Amplop & Map',
         'schedule_request' => 'Pengajuan Jadwal',
         'agenda' => 'Agenda Direktorat',
         'meeting' => 'Rapat Terlaksana',

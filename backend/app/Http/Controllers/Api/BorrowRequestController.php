@@ -209,7 +209,7 @@ class BorrowRequestController extends Controller
         }
 
         /*
-         * Peminjaman Barang dan Request Barang
+         * Peminjaman Barang dan Request Kop, Amplop & Map
          * mempunyai setting H-n masing-masing.
          */
         $serviceKey =
@@ -639,7 +639,7 @@ class BorrowRequestController extends Controller
                     $borrowRequest
                         ->request_type ===
                     self::TYPE_ASSET_REQUEST
-                        ? 'Request barang berhasil dikirim.'
+                        ? 'Request Kop, Amplop & Map berhasil dikirim.'
                         : 'Pengajuan peminjaman barang berhasil dikirim.',
 
                 'data' =>
@@ -790,7 +790,7 @@ class BorrowRequestController extends Controller
                     $borrowRequest
                         ->request_type ===
                     self::TYPE_ASSET_REQUEST
-                        ? 'Request barang berhasil disetujui.'
+                        ? 'Request Kop, Amplop & Map berhasil disetujui.'
                         : 'Pengajuan peminjaman barang berhasil disetujui.',
 
                 'data' =>
@@ -924,7 +924,7 @@ class BorrowRequestController extends Controller
                     $borrowRequest
                         ->request_type ===
                     self::TYPE_ASSET_REQUEST
-                        ? 'Request barang berhasil ditolak.'
+                        ? 'Request Kop, Amplop & Map berhasil ditolak.'
                         : 'Pengajuan peminjaman barang berhasil ditolak.',
 
                 'data' =>
@@ -1029,7 +1029,7 @@ class BorrowRequestController extends Controller
                             self::TYPE_BORROW
                         ) {
                             $this->abortJson(
-                                'Request Barang tidak menggunakan proses peminjaman.',
+                                'Request Kop, Amplop & Map tidak menggunakan proses peminjaman.',
                                 422
                             );
                         }
@@ -1262,7 +1262,7 @@ class BorrowRequestController extends Controller
                             self::TYPE_BORROW
                         ) {
                             $this->abortJson(
-                                'Request Barang tidak memiliki proses pengembalian.',
+                                'Request Kop, Amplop & Map tidak memiliki proses pengembalian.',
                                 422
                             );
                         }
@@ -1415,7 +1415,7 @@ class BorrowRequestController extends Controller
             )
         ) {
             return $this->forbiddenResponse(
-                'Kamu tidak memiliki izin menyelesaikan Request Barang.'
+                'Kamu tidak memiliki izin menyelesaikan Request Kop, Amplop & Map.'
             );
         }
 
@@ -1475,7 +1475,7 @@ class BorrowRequestController extends Controller
                             self::TYPE_ASSET_REQUEST
                         ) {
                             $this->abortJson(
-                                'Endpoint ini hanya dapat digunakan untuk Request Barang.',
+                                'Endpoint ini hanya dapat digunakan untuk Request Kop, Amplop & Map.',
                                 422
                             );
                         }
@@ -1486,7 +1486,7 @@ class BorrowRequestController extends Controller
                             'approved'
                         ) {
                             $this->abortJson(
-                                'Request Barang hanya dapat diselesaikan setelah disetujui.',
+                                'Request Kop, Amplop & Map hanya dapat diselesaikan setelah disetujui.',
                                 422
                             );
                         }
@@ -1502,7 +1502,7 @@ class BorrowRequestController extends Controller
                                 ->isEmpty()
                         ) {
                             $this->abortJson(
-                                'Request Barang tidak memiliki item.',
+                                'Request Kop, Amplop & Map tidak memiliki item.',
                                 422
                             );
                         }
@@ -1596,7 +1596,7 @@ class BorrowRequestController extends Controller
                     true,
 
                 'message' =>
-                    'Request Barang selesai. Barang telah diserahkan kepada pemohon dan stok berhasil diperbarui.',
+                    'Request Kop, Amplop & Map selesai. Barang telah diserahkan kepada pemohon dan stok berhasil diperbarui.',
 
                 'data' =>
                     $borrowRequest,
@@ -1627,7 +1627,7 @@ class BorrowRequestController extends Controller
                 'message' =>
                     app()->isLocal()
                         ? $error->getMessage()
-                        : 'Request Barang gagal diselesaikan.',
+                        : 'Request Kop, Amplop & Map gagal diselesaikan.',
 
                 'data' =>
                     null,
@@ -2465,7 +2465,7 @@ class BorrowRequestController extends Controller
                 !$allowed
             ) {
                 $this->abortJson(
-                    "Barang {$product->name} tidak tersedia untuk Request Barang.",
+                    "Barang {$product->name} tidak tersedia untuk Request Kop, Amplop & Map.",
                     422
                 );
             }

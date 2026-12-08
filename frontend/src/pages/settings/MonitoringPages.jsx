@@ -27,7 +27,7 @@ const SERVICES = {
     merchandise: 'Merchandise',
     humas: 'Layanan HUMAS',
     borrowing: 'Peminjaman Barang',
-    asset_request: 'Kop, Map & Amplop Tel-U',
+    asset_request: 'Request Kop, Amplop & Map',
     directorate_schedule: 'Jadwal Direktorat',
     products: 'Master Barang',
     categories: 'Master Kategori',

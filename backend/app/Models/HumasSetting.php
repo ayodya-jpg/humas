@@ -120,7 +120,7 @@ const SUBMISSION_CONFIG = {
 
     sekpim_asset_request: {
         label:
-            'Request Barang / Aset',
+            'Request Kop, Amplop & Map / Aset',
 
         icon:
             'bi-box2-heart-fill',

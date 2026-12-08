@@ -23,7 +23,7 @@ class SlaReportService
         'merchandise' => 'Merchandise',
         'humas' => 'Layanan HUMAS',
         'borrowing' => 'Peminjaman SEKPiM',
-        'asset_request' => 'Request Barang SEKPiM',
+        'asset_request' => 'Request Kop, Amplop & Map',
         'schedule_request' => 'Jadwal Direktorat',
     ];
 

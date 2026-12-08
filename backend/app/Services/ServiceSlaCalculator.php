@@ -608,7 +608,7 @@ class ServiceSlaCalculator
         }
 
         /*
-         * Request barang habis pakai.
+         * Request Kop, Amplop & Map habis pakai.
          */
 
         if ($service === 'asset_request') {

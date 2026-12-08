@@ -846,7 +846,7 @@ class DashboardExcelService
                 'Peminjaman SEKPiM',
                 $requests->where('service', 'borrowing')->count(),
             ],
-            ['Request Aset SEKPiM', $requests->where('service', 'asset_request')->count()],
+            ['Request Kop, Amplop & Map', $requests->where('service', 'asset_request')->count()],
             ['Pengajuan Jadwal Direktorat', $requests->where('service', 'schedule_request')->count()],
         ];
 
@@ -2656,7 +2656,7 @@ class DashboardExcelService
             'borrowing' =>
                 'Peminjaman SEKPiM',
 
-            'asset_request' => 'Request Aset SEKPiM',
+            'asset_request' => 'Request Kop, Amplop & Map',
             'schedule_request' => 'Pengajuan Jadwal Direktorat',
             'agenda' => 'Agenda Direktorat',
 
@@ -2843,7 +2843,7 @@ class DashboardExcelService
         Spreadsheet $book, Collection $requests, array $filters, array $report
     ): void {
         $asset = $requests->where('service', 'asset_request')->values();
-        $this->addIntegratedTable($book, 'Request Aset', [
+        $this->addIntegratedTable($book, 'Request Kop, Amplop & Map', [
             'No', 'Kode', 'Pemohon', 'Keperluan', 'Tanggal Pengajuan',
             'Status', 'Jumlah Barang', 'Daftar Barang', 'Tanggal Serah Terima'
         ], $asset->map(fn ($item, $i) => [
@@ -2923,7 +2923,7 @@ class DashboardExcelService
                 'Merchandise',
                 'HUMAS',
                 'Peminjaman SEKPiM',
-                'Kop Map dan Amplop',
+                'Request Kop, Amplop & Map',
                 'Jadwal Direktorat',
                 'Total Pengajuan',
                 'Menunggu',

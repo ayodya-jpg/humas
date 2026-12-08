@@ -241,7 +241,7 @@ function RootRoutes() {
             | - Merchandise
             | - Layanan HUMAS
             | - Peminjaman SEKPiM
-            | - Request Aset
+            | - Request Kop, Amplop & Map
             | - Jadwal Direktorat
             | - Kalender
             | - Approval

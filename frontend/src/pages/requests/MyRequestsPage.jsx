@@ -21,7 +21,7 @@ const SERVICE_TYPES = {
         color: 'success',
     },
     sekpim_asset_request: {
-        label: 'Request Barang',
+        label: 'Request Kop, Amplop & Map',
         icon: 'bi-box2-heart-fill',
         color: 'info',
     },
@@ -721,7 +721,7 @@ export default function MyRequestsPage() {
 
                             <p className="text-muted mb-0">
                                 Pantau Merchandise, layanan Humas,
-                                Peminjaman Barang, Request Barang SEKPiM,
+                                Peminjaman Barang, Request Kop, Amplop & Map,
                                 dan Jadwal Direktorat dalam satu halaman.
                             </p>
                         </div>

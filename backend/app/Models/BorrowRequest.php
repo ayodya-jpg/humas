@@ -160,7 +160,7 @@ class BorrowRequest extends Model
         return match ($this->request_type) {
 
             self::TYPE_ASSET_REQUEST =>
-                'Request Barang',
+                'Request Kop, Amplop & Map',
 
             self::TYPE_BORROW =>
                 'Peminjaman Barang',

@@ -31,7 +31,7 @@ class HumasSettingController extends Controller
             'Peminjaman Barang SEKPiM',
 
         ServiceSubmissionSetting::SERVICE_SEKPIM_ASSET_REQUEST =>
-            'Request Barang / Aset SEKPiM',
+            'Request Kop, Amplop & Map / Aset SEKPiM',
     ];
 
     /*

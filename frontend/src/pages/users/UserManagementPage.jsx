@@ -205,7 +205,7 @@ const PERMISSION_LABELS = {
     },
 
     'request.borrowing.create': {
-        label: 'Ajukan Peminjaman',
+        label: 'Ajukan Peminjaman & Request Kop, Amplop & Map',
         icon: 'bi-box-seam-fill',
     },
 
@@ -235,12 +235,12 @@ const PERMISSION_LABELS = {
     },
 
     'approval.borrowing.view': {
-        label: 'Lihat Approval Peminjaman',
+        label: 'Lihat Approval Peminjaman & Request Kop, Amplop & Map',
         icon: 'bi-eye-fill',
     },
 
     'approval.borrowing.process': {
-        label: 'Proses Peminjaman',
+        label: 'Proses Peminjaman & Request Kop, Amplop & Map',
         icon: 'bi-check-circle-fill',
     },
 
@@ -425,7 +425,7 @@ const PERMISSION_GROUPS = [
         ],
     },
     {
-        label: 'Approval SEKPiM',
+        label: 'Approval Peminjaman & Request Kop, Amplop & Map',
         icon: 'bi-box-seam-fill',
         permissions: [
             'approval.borrowing.view',

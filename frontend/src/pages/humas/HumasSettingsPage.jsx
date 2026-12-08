@@ -159,16 +159,16 @@ const SUBMISSION_SERVICE_CONFIG = {
 
     sekpim_asset_request: {
         label:
-            'Request Barang SEKPiM',
+            'Request Kop, Amplop & Map',
 
         shortLabel:
-            'Request Barang',
+            'Request Kop, Amplop & Map',
 
         icon:
             'bi-box2-heart-fill',
 
         description:
-            'Batas minimal request barang yang tidak perlu dikembalikan.',
+            'Batas minimal Request Kop, Amplop & Map yang tidak perlu dikembalikan.',
 
         className:
             'text-info',
@@ -1003,7 +1003,7 @@ export default function HumasSettingsPage() {
                                         1.8,
                                 }}
                             >
-                                Atur ketersediaan layanan Humas serta batas minimal waktu pengajuan Merchandise, Humas, Peminjaman SEKPiM, dan Request Barang.
+                                Atur ketersediaan layanan Humas serta batas minimal waktu pengajuan Merchandise, Humas, Peminjaman SEKPiM, dan Request Kop, Amplop & Map.
                             </p>
                         </div>
 
