@@ -114,6 +114,7 @@ const AUDIT_FIELDS = {
     directorate: 'Agenda Untuk',
     title: 'Judul Agenda',
     description: 'Deskripsi',
+    evidence_link: 'Link Evidence',
     event_date: 'Tanggal Mulai',
     event_end_date: 'Tanggal Selesai',
     requester_unit: 'Penyelenggara',
@@ -230,6 +231,7 @@ const blankForm = (date = '', directorate = '') => ({
     directorate,
     title: '',
     description: '',
+    evidence_link: '',
     event_date: date,
     event_end_date: date,
     requester_unit: '',
@@ -581,9 +583,7 @@ export default function DirectorSchedulePage() {
 
                 setOfficialError('');
 
-                const endpoint = areaAdmin
-                    ? '/event-schedules'
-                    : '/event-schedules/public';
+                const endpoint = '/event-schedules';
 
                 const response = await api.get(endpoint);
 
@@ -598,7 +598,6 @@ export default function DirectorSchedulePage() {
                 setOfficialEvents(rows);
 
                 setCanManage(
-                    areaAdmin &&
                     data?.can_manage === true &&
                     areaHasPermission(areaUser, 'schedule.manage')
                 );
@@ -1337,6 +1336,7 @@ export default function DirectorSchedulePage() {
                 item.directorate || 'direktur',
             title: item.title || '',
             description: item.description || '',
+            evidence_link: item.evidence_link || '',
             event_date: dateOnly(item.event_date),
 
             event_end_date: dateOnly(
@@ -1370,10 +1370,6 @@ export default function DirectorSchedulePage() {
         setDetailMode(true);
         setHistories([]);
         setModalOpen(true);
-
-        if (!areaAdmin) {
-            return;
-        }
 
         try {
             setDetailLoading(true);
@@ -1525,6 +1521,9 @@ export default function DirectorSchedulePage() {
 
             description:
                 form.description.trim() || null,
+
+            evidence_link: form.directorate === 'lainnya'
+                ? (form.evidence_link.trim() || null) : null,
 
             event_date: form.event_date,
 
@@ -2895,6 +2894,20 @@ export default function DirectorSchedulePage() {
                                                 </div>
                                             ))}
 
+                                            {form.directorate === 'lainnya' && /^https?:\/\//i.test(form.evidence_link || '') && (
+                                                <div className="col-12">
+                                                    <a
+                                                        href={form.evidence_link}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="btn btn-outline-primary rounded-pill"
+                                                    >
+                                                        <i className="bi bi-link-45deg me-2" />
+                                                        Buka Evidence
+                                                    </a>
+                                                </div>
+                                            )}
+
                                             {canViewHistory && (
                                                 <div className="col-12">
                                                     <h6 className="fw-bold mt-3">
@@ -3322,6 +3335,32 @@ export default function DirectorSchedulePage() {
                                                 />
                                             </div>
 
+                                            {form.directorate === 'lainnya' && (
+                                                <div className="col-12">
+                                                    <label
+                                                        className="form-label fw-bold"
+                                                        htmlFor="agenda-evidence-link"
+                                                    >
+                                                        Link Evidence
+                                                    </label>
+
+                                                    <input
+                                                        id="agenda-evidence-link"
+                                                        type="url"
+                                                        className="form-control"
+                                                        placeholder="https://..."
+                                                        maxLength={2048}
+                                                        value={form.evidence_link || ''}
+                                                        onChange={e =>
+                                                            setForm(old => ({
+                                                                ...old,
+                                                                evidence_link: e.target.value,
+                                                            }))
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
+
                                             {/* PUBLIK */}
 
                                             <div className="col-12">
@@ -3345,7 +3384,7 @@ export default function DirectorSchedulePage() {
                                                         className="form-check-label"
                                                         htmlFor="schedulePublic"
                                                     >
-                                                        Tampilkan di Kalender Publik
+                                                        Tampilkan di Halaman Login (Publik)
                                                     </label>
                                                 </div>
                                             </div>

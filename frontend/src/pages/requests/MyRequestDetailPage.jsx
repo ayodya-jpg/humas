@@ -425,7 +425,7 @@ export default function MyRequestDetailPage() {
         : config;
 
     const status = STATUSES[
-        type === 'humas' && data?.has_pending_result_revision
+        type === 'humas' && (data?.has_pending_result_revision || data?.workflow_status === 'result_revision')
             ? 'result_revision'
             : type === 'humas' &&
         data?.status === 'approved' &&
@@ -582,15 +582,29 @@ export default function MyRequestDetailPage() {
 
         if (data.status === 'completed') {
             steps.push({
-                label: isAsset ? 'Barang Diserahkan' : 'Layanan Selesai',
+                label: isAsset ? 'Barang Diserahkan' : type === 'humas' &&
+                    (data.has_pending_result_revision || data.workflow_status === 'result_revision')
+                        ? 'Hasil Awal Dikirim' : 'Layanan Selesai',
                 description: isAsset
                     ? 'Barang telah diserahkan kepada pemohon.'
                     : type === 'humas'
-                        ? 'Hasil pekerjaan Humas telah tersedia.'
+                        ? (data.has_pending_result_revision || data.workflow_status === 'result_revision'
+                            ? 'Hasil sebelumnya sedang diperbaiki sesuai permintaan revisi.'
+                            : 'Hasil pekerjaan HUMAS telah tersedia.')
                         : 'Proses pelayanan telah selesai.',
-                date: data.completed_at || data.updated_at,
+                date: data.completed_at || (type === 'humas' ? data.initial_result_at : null) || data.updated_at,
                 icon: 'bi-check2-all',
                 status: 'done',
+            });
+        }
+
+        if (type === 'humas' && (data.has_pending_result_revision || data.workflow_status === 'result_revision')) {
+            steps.push({
+                label: 'Revisi Hasil Sedang Diproses',
+                description: data.latest_result_revision_note || 'HUMAS sedang memperbaiki hasil pekerjaan.',
+                date: data.latest_result_revision_at,
+                icon: 'bi-pencil-square',
+                status: 'active',
             });
         }
 
@@ -787,7 +801,9 @@ export default function MyRequestDetailPage() {
                                     Hasil Pekerjaan Humas
                                 </h4>
                                 <p className="text-muted mb-0">
-                                    Hasil layanan yang telah diselesaikan.
+                                    {data.has_pending_result_revision || data.workflow_status === 'result_revision'
+                                        ? 'Hasil sebelumnya tersedia. Permintaan perbaikan sedang diproses.'
+                                        : 'Hasil pekerjaan HUMAS telah tersedia.'}
                                 </p>
                             </div>
                             {resultsLink && (
@@ -823,19 +839,18 @@ export default function MyRequestDetailPage() {
                                 />
                             )}
                         </div>
+                        <HumasResultRevisionPanel
+                            key={`user-revision-${id}`}
+                            requestId={id}
+                            mode="user"
+                            onChanged={fetchDetail}
+                        />
                     </div>
                 </section>
             )}
 
 
-            {type === 'humas' && data.status === 'completed' && (
-                <HumasResultRevisionPanel
-                    key={`user-revision-${id}`}
-                    requestId={id}
-                    mode="user"
-                    onChanged={fetchDetail}
-                />
-            )}
+
 
             {/* BUKTI SEKPiM */}
             {isBorrowing && (handover || (isBorrow && returnEvidence)) && (

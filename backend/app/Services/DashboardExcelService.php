@@ -3076,48 +3076,110 @@ class DashboardExcelService
     {
         $detail = $book->getSheetByName('Detail SLA');
         $summary = $book->getSheetByName('Ringkasan SLA');
+        $visibleCount = count($tables[1]['headers']);
+
+        $columns = [];
+
+        foreach (['approval','service','approval_period','service_period','group'] as $index => $key) {
+            $columns[$key] = Coordinate::stringFromColumnIndex($visibleCount + $index + 1);
+        }
+
         $this->hiddenColumns($detail, [
-            'K' => 'Detik approval', 'L' => 'Detik pelayanan',
-            'M' => 'Approval valid dalam periode', 'N' => 'Pelayanan valid dalam periode',
-            'O' => 'ID kelompok laporan',
+            $columns['approval'] => 'Detik approval',
+            $columns['service'] => 'Detik pelayanan',
+            $columns['approval_period'] => 'Approval valid dalam periode',
+            $columns['service_period'] => 'Pelayanan valid dalam periode',
+            $columns['group'] => 'ID kelompok laporan',
         ]);
+
         $this->hiddenColumns($summary, [
-            'E' => 'Rata-rata approval (detik)', 'F' => 'Rata-rata pelayanan (detik)',
+            'E' => 'Rata-rata approval (detik)',
+            'F' => 'Rata-rata pelayanan (detik)',
             'G' => 'ID kelompok laporan',
         ]);
+
         foreach ($tables[1]['metrics'] as $index => [$approval, $service, $inApproval, $inService, $group]) {
-            $r = $index + 2;
+            $row = $index + 2;
+
             if ($approval !== null) {
-                $detail->setCellValue("K$r", $approval);
+                $detail->setCellValue($columns['approval'] . $row, $approval);
             }
+
             if ($service !== null) {
-                $detail->setCellValue("L$r", $service);
+                $detail->setCellValue($columns['service'] . $row, $service);
             }
-            $detail->setCellValue("M$r", (int) ($approval !== null && $inApproval));
-            $detail->setCellValue("N$r", (int) ($service !== null && $inService));
-            $detail->setCellValue("O$r", $group);
-            $detail->setCellValue("G$r", $this->durationFormula("K$r"));
-            $detail->setCellValue("J$r", $this->durationFormula("L$r"));
+
+            $detail->setCellValue(
+                $columns['approval_period'] . $row,
+                (int) ($approval !== null && $inApproval)
+            );
+
+            $detail->setCellValue(
+                $columns['service_period'] . $row,
+                (int) ($service !== null && $inService)
+            );
+
+            $detail->setCellValue($columns['group'] . $row, $group);
+
+            $detail->setCellValue(
+                "G$row",
+                $this->durationFormula($columns['approval'] . $row)
+            );
+
+            $detail->setCellValue(
+                "J$row",
+                $this->durationFormula($columns['service'] . $row)
+            );
         }
+
         $last = max(2, count($tables[1]['metrics']) + 1);
-        $range = static fn ($col) => "'Detail SLA'!{$col}2:{$col}{$last}";
+
+        $range = static fn ($column) =>
+            "'Detail SLA'!{$column}2:{$column}{$last}";
+
         foreach ($tables[0]['groups'] as $index => $group) {
-            $r = $index + 2;
-            $summary->setCellValue("G$r", $group);
-            $summary->setCellValue("B$r", "=COUNTIF({$range('O')},G$r)");
-            foreach ([['C','E','K','M'], ['D','F','L','N']] as [$visible,$helper,$seconds,$flag]) {
-                $summary->setCellValue("$helper$r",
-                    "=IFERROR(ROUND(AVERAGEIFS({$range($seconds)},{$range('O')},G$r,{$range($flag)},1),0),\"\")");
-                $summary->setCellValue("$visible$r", $this->durationFormula("$helper$r"));
+            $row = $index + 2;
+
+            $summary->setCellValue("G$row", $group);
+
+            $summary->setCellValue(
+                "B$row",
+                "=COUNTIF({$range($columns['group'])},G$row)"
+            );
+
+            foreach ([
+                ['C','E','approval','approval_period'],
+                ['D','F','service','service_period'],
+            ] as [$visible,$helper,$seconds,$flag]) {
+                $summary->setCellValue(
+                    "$helper$row",
+                    "=IFERROR(ROUND(AVERAGEIFS({$range($columns[$seconds])},{$range($columns['group'])},G$row,{$range($columns[$flag])},1),0),\"\")"
+                );
+
+                $summary->setCellValue(
+                    "$visible$row",
+                    $this->durationFormula("$helper$row")
+                );
             }
         }
-        foreach (['C','D'] as $col) {
-            $summary->getColumnDimension($col)->setWidth(43);
+
+        foreach (['C','D'] as $column) {
+            $summary->getColumnDimension($column)->setWidth(43);
         }
-        foreach (['G','H','I','J'] as $col) {
-            $detail->getColumnDimension($col)->setWidth(36);
+
+        foreach (range(7, $visibleCount) as $index) {
+            $column = Coordinate::stringFromColumnIndex($index);
+
+            $detail->getColumnDimension($column)
+                ->setVisible(true)
+                ->setWidth(36);
         }
-        $detail->getStyle("E2:E$last")->getAlignment()->setWrapText(true);
+
+        $lastColumn = Coordinate::stringFromColumnIndex($visibleCount);
+
+        $detail->getStyle("A2:{$lastColumn}{$last}")
+            ->getAlignment()
+            ->setWrapText(true);
     }
 
     private function applyDashboardFormulas(

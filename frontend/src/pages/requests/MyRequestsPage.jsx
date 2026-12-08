@@ -33,6 +33,7 @@ const SERVICE_TYPES = {
 };
 
 const STATUS_CONFIG = {
+    result_revision: { label: 'Revisi Hasil', className: 'text-bg-warning', icon: 'bi-pencil-square' },
     processing: {
         label: 'Sedang Diproses',
         className: 'text-bg-info',
@@ -76,6 +77,7 @@ const STATUS_CONFIG = {
 };
 
 const STATUS_OPTIONS = [
+    { value: 'result_revision', label: 'Revisi Hasil' },
     { value: 'processing', label: 'Sedang Diproses' },
     { value: 'all', label: 'Semua Status' },
     { value: 'pending', label: 'Menunggu' },
@@ -258,11 +260,10 @@ function normalizeHumas(item) {
     return {
         ...item,
 
-        status:
-            item.status === 'approved' &&
-            item.work_started_at
-                ? 'processing'
-                : item.status,
+        status: item.has_pending_result_revision || item.workflow_status === 'result_revision'
+            ? 'result_revision'
+            : item.status === 'approved' && item.work_started_at
+                ? 'processing' : item.workflow_status || item.status,
         requestType: 'humas',
         filterType: 'humas',
         serviceLabel: coverageLabel,

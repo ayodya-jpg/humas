@@ -12,6 +12,7 @@ class EventSchedule extends Model
         'directorate',
         'title',
         'description',
+        'evidence_link',
         'pic_name',
         'requester_unit',
         'event_date',
