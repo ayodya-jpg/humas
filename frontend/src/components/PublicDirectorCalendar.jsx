@@ -797,20 +797,14 @@ export default function PublicDirectorCalendar() {
                             handleEventClick
                         }
                         headerToolbar={{
-                            start:
-                                'prev,next today',
-
-                            center:
-                                'title',
-
-                            end:
-                                '',
+                            start: 'prev,next today',
+                            center: 'title',
+                            end: 'dayGridMonth,dayGridDay',
                         }}
                         buttons={{
-                            today: {
-                                text:
-                                    'Hari Ini',
-                            },
+                            today: { text: 'Hari Ini' },
+                            dayGridMonth: { text: 'Bulan' },
+                            dayGridDay: { text: 'Hari' },
                         }}
                         eventTimeFormat={{
                             hour:

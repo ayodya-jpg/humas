@@ -167,7 +167,6 @@ function App() {
                         element={
                             <ProtectedRoute
                                 allowedRoles={USER_ROLES}
-                                requiredPermission="dashboard.view"
                             >
                                 <Dashboard />
                             </ProtectedRoute>
@@ -311,7 +310,6 @@ function App() {
                         element={
                             <ProtectedRoute
                                 allowedRoles={ADMIN_ROLES}
-                                requiredPermission="dashboard.view"
                             >
                                 <Dashboard />
                             </ProtectedRoute>

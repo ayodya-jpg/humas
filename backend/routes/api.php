@@ -68,6 +68,7 @@ Route::get('/event-schedules/public', [
 */
 
 Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
 
     Route::put('/account/password', [
         \App\Http\Controllers\Api\AccountPasswordController::class,
