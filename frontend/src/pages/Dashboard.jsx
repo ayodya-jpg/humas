@@ -1,3 +1,4 @@
+import { DashboardUnitRanking, DashboardUnitTrend, DashboardLists } from '../components/DashboardTables';
 import DashboardSlaActions from '../components/DashboardSlaActions';
 
 import { getAreaHome } from '../components/ProtectedRoute';
@@ -6,6 +7,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 
@@ -689,449 +691,6 @@ const ChartEmptyState = ({
 |--------------------------------------------------------------------------
 */
 
-function UnitTrendSection({ data }) {
-
-    const [period, setPeriod] = useState(
-        data.daily_available ? 'day' : 'month'
-    );
-
-    const [selection, setSelection] = useState(null);
-
-    const colors = [
-
-        '#2563eb',
-        '#16a34a',
-        '#dc2626',
-        '#9333ea',
-        '#ea580c',
-        '#0891b2',
-        '#be185d',
-        '#475569',
-
-    ];
-
-    const units = data.units || [];
-
-    const registered = units.filter(
-        (unit) => unit.unit_id !== null
-    );
-
-    const defaults = (
-        registered.length ? registered : units
-    )
-        .slice(0, 5)
-        .map((unit) => unit.key);
-
-    const activeKeys = selection === null
-        ? defaults
-        : selection.filter((key) =>
-            units.some((unit) => unit.key === key)
-        );
-
-    const activeUnits = activeKeys
-        .map((key) =>
-            units.find((unit) => unit.key === key)
-        )
-        .filter(Boolean);
-
-    const effectivePeriod =
-        period === 'day' && data.daily_available
-            ? 'day'
-            : 'month';
-
-    const chartRows = effectivePeriod === 'day'
-        ? (data.daily || [])
-        : (data.monthly || []);
-
-    const toggleUnit = (key) => {
-
-        if (activeKeys.includes(key)) {
-
-            setSelection(
-                activeKeys.filter((value) => value !== key)
-            );
-
-        } else if (activeKeys.length < 8) {
-
-            setSelection([
-                ...activeKeys,
-                key,
-            ]);
-
-        }
-    };
-
-    return (
-
-        <section className="card border-0 shadow-sm rounded-5 mb-4">
-
-            <div className="card-body p-4">
-
-                <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-
-                    <div>
-
-                        <h4 className="fw-black mb-1">
-
-                            Tren Pengajuan Berdasarkan Unit
-
-                        </h4>
-
-                        <p className="small text-muted mb-0">
-
-                            Perkembangan penggunaan layanan
-                            berdasarkan tanggal pengajuan.
-
-                        </p>
-
-                    </div>
-
-                    <div className="btn-group">
-
-                        <button
-                            type="button"
-                            disabled={!data.daily_available}
-                            className={`btn btn-sm ${
-                                effectivePeriod === 'day'
-                                    ? 'btn-danger'
-                                    : 'btn-outline-secondary'
-                            }`}
-                            onClick={() => setPeriod('day')}
-                        >
-                            Harian
-                        </button>
-
-                        <button
-                            type="button"
-                            className={`btn btn-sm ${
-                                effectivePeriod === 'month'
-                                    ? 'btn-danger'
-                                    : 'btn-outline-secondary'
-                            }`}
-                            onClick={() => setPeriod('month')}
-                        >
-                            Bulanan
-                        </button>
-
-                    </div>
-
-                </div>
-
-                {!data.daily_available && (
-
-                    <div className="alert alert-light border small">
-
-                        Rentang lebih dari 366 hari.
-                        Gunakan tampilan bulanan untuk
-                        melihat tren pada periode tersebut.
-
-                    </div>
-
-                )}
-
-                {units.length > 0 ? (
-
-                    <>
-
-                        <div className="border rounded-3 p-3 mb-4">
-
-                            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-
-                                <div>
-
-                                    <h6 className="fw-bold mb-1">
-
-                                        Pilih Unit Pembanding
-
-                                    </h6>
-
-                                    <div className="small text-muted">
-
-                                        {activeKeys.length}/8 unit dipilih
-
-                                    </div>
-
-                                </div>
-
-                                <div className="d-flex gap-2">
-
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-outline-secondary"
-                                        onClick={() => setSelection(null)}
-                                    >
-                                        Top 5 Unit
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="btn btn-sm btn-outline-secondary"
-                                        onClick={() => setSelection([])}
-                                    >
-                                        Kosongkan
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                            <div
-                                className="row g-2"
-                                style={{
-                                    maxHeight: 210,
-                                    overflowY: 'auto',
-                                }}
-                            >
-
-                                {units.map((unit) => {
-
-                                    const index = activeKeys.indexOf(
-                                        unit.key
-                                    );
-
-                                    const checked = index >= 0;
-
-                                    return (
-
-                                        <div
-                                            className="col-md-6 col-xl-4"
-                                            key={unit.key}
-                                        >
-
-                                            <label className="d-flex align-items-center gap-2 border rounded-3 p-2 small h-100">
-
-                                                <input
-                                                    type="checkbox"
-                                                    className="form-check-input mt-0 flex-shrink-0"
-                                                    checked={checked}
-                                                    disabled={
-                                                        !checked &&
-                                                        activeKeys.length >= 8
-                                                    }
-                                                    onChange={() =>
-                                                        toggleUnit(unit.key)
-                                                    }
-                                                />
-
-                                                {checked && (
-
-                                                    <span
-                                                        className="rounded-circle flex-shrink-0"
-                                                        style={{
-                                                            width: 10,
-                                                            height: 10,
-                                                            backgroundColor: colors[index],
-                                                        }}
-                                                    />
-
-                                                )}
-
-                                                <span className="flex-grow-1">
-
-                                                    {unit.name}
-
-                                                </span>
-
-                                                <span className="fw-bold">
-
-                                                    {unit.total}
-
-                                                </span>
-
-                                            </label>
-
-                                        </div>
-
-                                    );
-
-                                })}
-
-                            </div>
-
-                        </div>
-
-                        {activeUnits.length > 0 ? (
-
-                            <>
-
-                                <div
-                                    style={{
-                                        width: '100%',
-                                        height: 390,
-                                    }}
-                                >
-
-                                    <ResponsiveContainer
-                                        width="100%"
-                                        height="100%"
-                                    >
-
-                                        <LineChart
-                                            data={chartRows}
-                                            margin={{
-                                                top: 15,
-                                                right: 20,
-                                                left: 0,
-                                                bottom: 15,
-                                            }}
-                                        >
-
-                                            <CartesianGrid
-                                                strokeDasharray="4 4"
-                                                vertical={false}
-                                                stroke="#e2e8f0"
-                                            />
-
-                                            <XAxis
-                                                dataKey="label"
-                                                tick={{
-                                                    fontSize: 11,
-                                                }}
-                                                minTickGap={30}
-                                                tickLine={false}
-                                            />
-
-                                            <YAxis
-                                                allowDecimals={false}
-                                                tickLine={false}
-                                                tick={{
-                                                    fontSize: 12,
-                                                }}
-                                            />
-
-                                            <Tooltip />
-
-                                            <Legend />
-
-                                            {activeUnits.map((unit, index) => (
-
-                                                <Line
-                                                    key={unit.key}
-                                                    type="linear"
-                                                    dataKey={unit.data_key}
-                                                    name={unit.name}
-                                                    stroke={colors[index]}
-                                                    strokeWidth={2.5}
-                                                    dot={
-                                                        chartRows.length <= 31
-                                                            ? { r: 3 }
-                                                            : false
-                                                    }
-                                                    activeDot={{
-                                                        r: 5,
-                                                    }}
-                                                    connectNulls={false}
-                                                />
-
-                                            ))}
-
-                                        </LineChart>
-
-                                    </ResponsiveContainer>
-
-                                </div>
-
-                                <div className="row g-2 mt-3">
-
-                                    {activeUnits.map((unit, index) => (
-
-                                        <div
-                                            className="col-md-6 col-xl-3"
-                                            key={unit.key}
-                                        >
-
-                                            <div className="border rounded-3 p-3 h-100">
-
-                                                <div
-                                                    className="small fw-semibold"
-                                                    style={{
-                                                        color: colors[index],
-                                                    }}
-                                                >
-
-                                                    {unit.name}
-
-                                                </div>
-
-                                                <h4 className="fw-bold mb-1 mt-2">
-
-                                                    {chartRows.reduce(
-                                                        (sum, row) =>
-                                                            sum + Number(
-                                                                row[unit.data_key] || 0
-                                                            ),
-                                                        0
-                                                    )}
-
-                                                </h4>
-
-                                                <div className="small text-muted">
-
-                                                    Total pengajuan
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                    ))}
-
-                                </div>
-
-                            </>
-
-                        ) : (
-
-                            <ChartEmptyState
-                                title="Pilih minimal satu unit untuk menampilkan tren."
-                            />
-
-                        )}
-
-                    </>
-
-                ) : (
-
-                    <ChartEmptyState
-                        title="Belum ada pengajuan berdasarkan unit pada filter ini."
-                    />
-
-                )}
-
-                {Number(data.excluded_requests || 0) > 0 && (
-
-                    <div className="alert alert-warning small mt-3">
-
-                        {data.excluded_requests} pengajuan
-                        tidak dimasukkan ke grafik karena
-                        tanggal pengajuan tidak tersedia
-                        atau berada di luar periode.
-
-                    </div>
-
-                )}
-
-                <div className="small text-muted mt-3">
-
-                    Grafik dihitung berdasarkan tanggal pengajuan,
-                    bukan tanggal pelaksanaan kegiatan.
-
-                    Satu pengajuan dihitung satu kali.
-
-                    Periode tanpa pengajuan ditampilkan dengan nilai nol.
-
-                    Agenda kalender tidak termasuk dalam tren unit.
-
-                </div>
-
-            </div>
-
-        </section>
-
-    );
-}
-
 export default function Dashboard() {
     const currentUser =
         getStoredUser();
@@ -1154,11 +713,7 @@ export default function Dashboard() {
         isUser ? 'user' : 'admin'
     );
 
-    const canViewDashboard =
-        hasPermission(
-            currentUser,
-            'dashboard.view'
-        );
+    const canViewDashboard = Boolean(currentUser);
 
     const canCreateMerchandise = isUser && hasPermission(
             currentUser,
@@ -1218,8 +773,9 @@ export default function Dashboard() {
         'all'
     );
 
-    const [unitFilter, setUnitFilter] =
-        useState('all');
+    const [unitFilter, setUnitFilter] = useState('all');
+    const [scope, setScope] = useState('all');
+    const fetchSequence = useRef(0);
 
     const [
         statusFilter,
@@ -1322,6 +878,8 @@ export default function Dashboard() {
                     return;
                 }
 
+                const sequence = ++fetchSequence.current;
+
                 if (
                     refresh
                 ) {
@@ -1341,9 +899,10 @@ export default function Dashboard() {
                 try {
                     const response =
                         await api.get(
-                            '/dashboard/analytics',
+                            '/dashboard/overview',
                             {
                                 params: {
+                                    scope,
                                     area: isUser ? 'user' : 'admin',
                                     service:
                                         filters.service,
@@ -1363,6 +922,8 @@ export default function Dashboard() {
                             }
                         );
 
+                    if (sequence !== fetchSequence.current) return;
+
                     setAnalytics(
                         response
                             ?.data
@@ -1372,6 +933,8 @@ export default function Dashboard() {
                 } catch (
                     error
                 ) {
+                    if (sequence !== fetchSequence.current) return;
+
                     console.error(
                         'Fetch dashboard analytics error:',
                         error
@@ -1391,6 +954,7 @@ export default function Dashboard() {
                         )
                     );
                 } finally {
+                    if (sequence === fetchSequence.current) {
                     setLoading(
                         false
                     );
@@ -1398,11 +962,13 @@ export default function Dashboard() {
                     setRefreshing(
                         false
                     );
+                    }
                 }
             },
             [
                 canViewDashboard,
                 isUser,
+                scope,
             ]
         );
 
@@ -1593,6 +1159,7 @@ export default function Dashboard() {
                             : '/dashboard/export',
                         {
                             params: {
+                                scope: isSla ? undefined : scope,
                                 area: isUser ? 'user' : 'admin',
                                     service:
                                     appliedFilters.service,
@@ -2258,6 +1825,7 @@ export default function Dashboard() {
                             <button
                                 type="button"
                                 className="btn btn-success rounded-pill"
+                                style={{ display: hasPermission(currentUser, 'dashboard.view') ? undefined : 'none' }}
                                 onClick={
                                     handleExport
                                 }
@@ -2299,7 +1867,28 @@ export default function Dashboard() {
                         </div>
                     </div>
 
-                    <div className="row g-3 align-items-end">
+                    <div className="dashboard-filter-row">
+                        <div>
+                            <label className="form-label fw-bold" htmlFor="dashboard-request-scope">
+                                Cakupan Pengajuan
+                            </label>
+                            <select
+                                id="dashboard-request-scope"
+                                className="form-select rounded-4"
+                                value={scope}
+                                onChange={event => {
+                                    setScope(event.target.value);
+                                    setServiceFilter('all');
+                                    setAppliedFilters(current => ({
+                                        ...current,
+                                        service: 'all',
+                                    }));
+                                }}
+                            >
+                                <option value="all">Semua Pengajuan</option>
+                                <option value="mine">Pengajuan Saya</option>
+                            </select>
+                        </div>
                         <div className="col-md-6 col-xl-3">
                             <label className="form-label fw-bold">
                                 Jenis Layanan
@@ -2703,236 +2292,14 @@ export default function Dashboard() {
                 </div>
             )}
 
-            {/* DASHBOARD UNIT ANALYSIS */}
-
             {analytics.unit_analysis && (
-
-                <section className="card border-0 shadow-sm rounded-5 mb-4">
-
-                    <div className="card-body p-4">
-
-                        <h4 className="fw-black mb-1">
-                            Analisis Pengajuan Berdasarkan Unit
-                        </h4>
-
-                        <p className="small text-muted mb-4">
-                            Rekap penggunaan layanan berdasarkan filter dashboard.
-                        </p>
-
-                        <div className="row g-3 mb-4">
-
-                            {[
-                                [
-                                    'Total Pengajuan',
-                                    analytics.unit_analysis.total_requests,
-                                ],
-                                [
-                                    'Unit Pengguna Layanan',
-                                    analytics.unit_analysis.total_units,
-                                ],
-                                [
-                                    'Unit Terbanyak',
-                                    analytics.unit_analysis.top_unit?.name || '-',
-                                ],
-                                [
-                                    'Belum Terhubung',
-                                    analytics.unit_analysis.unmapped_requests,
-                                ],
-                            ].map(([label, value]) => (
-
-                                <div
-                                    className="col-md-6 col-xl-3"
-                                    key={label}
-                                >
-
-                                    <div className="border rounded-3 p-3 h-100">
-
-                                        <div className="small text-muted">
-                                            {label}
-                                        </div>
-
-                                        <div className="h5 fw-bold mt-2 mb-0">
-                                            {value ?? 0}
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            ))}
-
-                        </div>
-
-                        <h6 className="fw-bold mb-3">
-                            Top 10 Unit Pengguna Layanan
-                        </h6>
-
-                        {(analytics.unit_analysis.rows || [])
-                            .filter((unit) => unit.unit_id !== null)
-                            .slice(0, 10)
-                            .map((unit, index) => (
-
-                                <div
-                                    className="mb-3"
-                                    key={unit.key}
-                                >
-
-                                    <div className="d-flex justify-content-between small mb-1">
-
-                                        <span className="fw-semibold">
-                                            {index + 1}. {unit.name}
-                                        </span>
-
-                                        <strong>
-                                            {unit.total}
-                                        </strong>
-
-                                    </div>
-
-                                    <div
-                                        className="progress"
-                                        style={{ height: 14 }}
-                                    >
-
-                                        <div
-                                            className="progress-bar bg-danger"
-                                            style={{
-                                                width: `${
-                                                    unit.total /
-                                                    Math.max(
-                                                        1,
-                                                        analytics.unit_analysis.top_unit?.total || 0
-                                                    ) * 100
-                                                }%`,
-                                            }}
-                                        />
-
-                                    </div>
-
-                                </div>
-
-                            ))}
-
-                        <h6 className="fw-bold mt-4 mb-3">
-                            Rekap Pengajuan per Unit
-                        </h6>
-
-                        <div className="table-responsive">
-
-                            <table className="table table-hover align-middle">
-
-                                <thead className="table-light">
-
-                                    <tr>
-
-                                        <th>Unit / Program Studi</th>
-
-                                        {[
-                                            'Merchandise',
-                                            'HUMAS',
-                                            'Peminjaman',
-                                            'Request Kop, Amplop & Map',
-                                            'Jadwal Direktorat',
-                                            'Total',
-                                            'Disetujui',
-                                            'Selesai',
-                                        ].map((label) => (
-
-                                            <th
-                                                key={label}
-                                                className="text-center"
-                                            >
-                                                {label}
-                                            </th>
-
-                                        ))}
-
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    {(analytics.unit_analysis.rows || [])
-                                        .map((unit) => (
-
-                                            <tr key={unit.key}>
-
-                                                <td className="fw-semibold">
-
-                                                    {unit.name}
-
-                                                    {unit.is_active === false && (
-                                                        <div className="small text-muted">
-                                                            Nonaktif
-                                                        </div>
-                                                    )}
-
-                                                </td>
-
-                                                {[
-                                                    'merchandise',
-                                                    'humas',
-                                                    'borrowing',
-                                                    'asset_request',
-                                                    'schedule_request',
-                                                    'total',
-                                                    'approved',
-                                                    'completed',
-                                                ].map((key) => (
-
-                                                    <td
-                                                        className={`text-center ${
-                                                            key === 'total'
-                                                                ? 'fw-bold'
-                                                                : ''
-                                                        }`}
-                                                        key={key}
-                                                    >
-                                                        {unit[key] || 0}
-                                                    </td>
-
-                                                ))}
-
-                                            </tr>
-
-                                        ))}
-
-                                    {!analytics.unit_analysis.rows?.length && (
-
-                                        <tr>
-                                            <td
-                                                colSpan={9}
-                                                className="text-center text-muted py-4"
-                                            >
-                                                Belum ada pengajuan pada filter ini.
-                                            </td>
-                                        </tr>
-
-                                    )}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                        <div className="small text-muted mt-3">
-                            Agenda kalender tidak dihitung sebagai pengajuan.
-                            Unit tanpa relasi master ditampilkan secara terpisah.
-                        </div>
-
-                    </div>
-
-                </section>
-
+                <DashboardUnitRanking data={analytics.unit_analysis} />
             )}
-
             {/* UNIT REQUEST TREND */}
 
             {analytics.unit_trend && (
 
-                <UnitTrendSection
+                <DashboardUnitTrend
                     data={analytics.unit_trend}
                 />
 
@@ -3392,226 +2759,19 @@ export default function Dashboard() {
 
                     )}
 
-                    <div className="small text-muted mt-3">
 
-                        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, nisl vel tincidunt lacinia, nunc nisl aliquam nunc, eget aliquam nisl nunc vel nisl.
-
-                    </div>
 
                 </div>
 
             </section>
 
-            <div className="row g-4">
-                <div className="col-xl-8">
-                    <section className="card border-0 shadow-sm rounded-5 h-100">
-                        <div className="card-body p-4">
-                            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                                <div>
-                                    <h4 className="fw-black mb-1">
-                                        Aktivitas Terbaru
-                                    </h4>
-
-                                    <p className="text-muted mb-0">
-                                        Delapan pengajuan terbaru
-                                        berdasarkan filter.
-                                    </p>
-                                </div>
-
-                                <span className="badge rounded-pill text-bg-light px-3 py-2">
-                                    {formatDate(
-                                        appliedFilters
-                                            .startDate
-                                    )}{' '}
-                                    –{' '}
-                                    {formatDate(
-                                        appliedFilters
-                                            .endDate
-                                    )}
-                                </span>
-                            </div>
-
-                            {analytics
-                                .recent_requests
-                                ?.length ===
-                            0 ? (
-                                <div className="p-5 rounded-5 bg-light text-center">
-                                    <i className="bi bi-inbox fs-1 text-muted" />
-
-                                    <h5 className="fw-black mt-3 mb-2">
-                                        Belum ada aktivitas
-                                    </h5>
-
-                                    <p className="text-muted mb-0">
-                                        Coba ubah filter layanan,
-                                        status, atau rentang
-                                        waktu.
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="d-flex flex-column gap-3">
-                                    {analytics
-                                        .recent_requests
-                                        .map(
-                                            (
-                                                item
-                                            ) => {
-                                                const serviceConfig =
-                                                    getServiceConfig(
-                                                        item.service
-                                                    );
-
-                                                return (
-                                                    <div
-                                                        key={`${item.service}-${item.id}`}
-                                                        className="p-3 rounded-4 border"
-                                                    >
-                                                        <div className="row g-3 align-items-center">
-                                                            <div className="col-lg-6">
-                                                                <div className="d-flex align-items-start gap-3">
-                                                                    <div
-                                                                        className={`icon-box bg-${serviceConfig.color}-subtle text-${serviceConfig.color}`}
-                                                                    >
-                                                                        <i
-                                                                            className={`bi ${serviceConfig.icon}`}
-                                                                        />
-                                                                    </div>
-
-                                                                    <div className="min-w-0">
-                                                                        <div className="d-flex flex-wrap gap-2 mb-2">
-                                                                            <span
-                                                                                className={`badge rounded-pill bg-${serviceConfig.color}-subtle text-${serviceConfig.color}`}
-                                                                            >
-                                                                                {
-                                                                                    serviceConfig.label
-                                                                                }
-                                                                            </span>
-
-                                                                            <span
-                                                                                className={`badge rounded-pill ${getStatusClass(
-                                                                                    item.status
-                                                                                )}`}
-                                                                            >
-                                                                                {getStatusLabel(
-                                                                                    item.status
-                                                                                )}
-                                                                            </span>
-                                                                        </div>
-
-                                                                        <div className="fw-black text-truncate">
-                                                                            {
-                                                                                item.title
-                                                                            }
-                                                                        </div>
-
-                                                                        <div className="small text-muted text-truncate">
-                                                                            {item.code ||
-                                                                                '-'}{' '}
-                                                                            •{' '}
-                                                                            {item.requester ||
-                                                                                '-'}
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="col-md-6 col-lg-3">
-                                                                <div className="small text-muted">
-                                                                    Dikirim
-                                                                </div>
-
-                                                                <div className="fw-bold">
-                                                                    {formatDateTime(
-                                                                        item.submitted_at
-                                                                    )}
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="col-md-6 col-lg-3 text-lg-end">
-                                                                <Link
-                                                                    to={resolveDetailUrl(
-                                                                        item
-                                                                    )}
-                                                                    className={`btn btn-sm btn-${serviceConfig.color} rounded-pill px-3`}
-                                                                >
-                                                                    Detail
-                                                                </Link>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            }
-                                        )}
-                                </div>
-                            )}
-                        </div>
-                    </section>
-                </div>
-
-                <div className="col-xl-4">
-                    <section className="card border-0 shadow-sm rounded-5 h-100">
-                        <div className="card-body p-4">
-                            <h4 className="fw-black mb-1">
-                                Akses Cepat
-                            </h4>
-
-                            <p className="text-muted mb-4">
-                                Menu sesuai hak akses akun.
-                            </p>
-
-                            {quickActions.length ===
-                            0 ? (
-                                <div className="alert alert-warning border-0 rounded-4 mb-0">
-                                    Akun belum memiliki menu
-                                    tambahan.
-                                </div>
-                            ) : (
-                                <div className="d-flex flex-column gap-3">
-                                    {quickActions.map(
-                                        (
-                                            action
-                                        ) => (
-                                            <Link
-                                                key={`${action.title}-${action.path}`}
-                                                to={
-                                                    action.path
-                                                }
-                                                className="text-decoration-none"
-                                            >
-                                                <div className="p-3 rounded-4 border action-card">
-                                                    <div className="d-flex align-items-center gap-3">
-                                                        <div
-                                                            className={`icon-box bg-${action.color}-subtle text-${action.color}`}
-                                                        >
-                                                            <i
-                                                                className={`bi ${action.icon}`}
-                                                            />
-                                                        </div>
-
-                                                        <div className="min-w-0">
-                                                            <div className="fw-black text-dark">
-                                                                {
-                                                                    action.title
-                                                                }
-                                                            </div>
-
-                                                            <div className="small text-muted">
-                                                                {
-                                                                    action.description
-                                                                }
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </Link>
-                                        )
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </section>
-                </div>
-            </div>
+            <DashboardLists
+                actions={quickActions}
+                recent={analytics.recent_requests || []}
+                serviceConfig={getServiceConfig}
+                statusLabel={getStatusLabel}
+                formatDateTime={formatDateTime}
+            />
         </div>
     );
 }

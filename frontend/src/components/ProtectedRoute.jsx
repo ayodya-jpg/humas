@@ -658,25 +658,11 @@ export function canAccessAdminArea(user) {
 
 export function getAreaHome(user, area = 'user') {
     if (area === 'admin' && canAccessAdminArea(user)) {
-
-        if (hasPermission(user, 'dashboard.view')) {
-            return '/admin/dashboard';
-        }
-
-        const entry = ADMIN_AREA_ENTRIES.find(item =>
-            hasPermission(user, item.permission)
-        );
-
-        return entry?.path || '/admin/unauthorized';
+        return '/admin/dashboard';
     }
 
-    if (hasPermission(user, 'dashboard.view')) {
-        return '/user/dashboard';
-    }
-
-    return '/user/director-schedule';
+    return '/user/dashboard';
 }
-
 const getDefaultPath = (currentUser) => {
     if (
         !currentUser?.role ||

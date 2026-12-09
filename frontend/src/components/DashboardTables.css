@@ -1,0 +1,67 @@
+.dashboard-five-rows {
+    max-height: 266px;
+    overflow: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.dashboard-five-rows table {
+    white-space: nowrap;
+    font-size: .875rem;
+}
+
+.dashboard-five-rows tr {
+    height: 44px;
+}
+
+.dashboard-five-rows thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8f9fa;
+}
+
+.dashboard-five-rows td,
+.dashboard-five-rows th {
+    padding: 6px 12px;
+    vertical-align: middle;
+}
+
+.dashboard-five-rows .btn {
+    padding: 3px 10px;
+    line-height: 20px;
+}
+
+.dashboard-cell-title {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dashboard-unit-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-bottom: 8px;
+}
+
+.dashboard-unit-selector label {
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.dashboard-filter-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+    gap: 12px;
+    overflow: visible;
+    padding-bottom: 12px;
+    align-items: end;
+}
+
+.dashboard-filter-row > div {
+    flex: initial;
+    width: 100%;
+    min-width: 0;
+}

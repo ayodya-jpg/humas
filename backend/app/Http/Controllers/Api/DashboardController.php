@@ -57,6 +57,97 @@ class DashboardController extends Controller
         'returned',
     ];
 
+    public function overview(Request $request): JsonResponse
+    {
+        abort_unless($request->user(), 401);
+
+        $scope = $request->validate([
+            'scope' => ['nullable', Rule::in(['all', 'mine'])],
+        ])['scope'] ?? 'all';
+
+        $request->attributes->set('dashboard_scope', $scope);
+
+        return $this->analytics($request)
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function dashboardRecentRows(
+        Collection $rows,
+        Request $request
+    ): Collection {
+        $actor = $request->user();
+
+        $permissions = [
+            'merchandise' => 'approval.merchandise.view',
+            'humas' => 'approval.humas.view',
+            'borrowing' => 'approval.borrowing.view',
+            'asset_request' => 'approval.borrowing.view',
+            'schedule_request' => 'approval.directorate.view',
+        ];
+
+        return $rows->map(function (array $row) use ($actor, $permissions) {
+            $service = $row['service'];
+
+            $owner = (int) ($row['owner_id'] ?? 0) === (int) $actor->id;
+
+            $approve = isset($permissions[$service])
+                && $actor->hasPermission($permissions[$service]);
+
+            $types = [
+                'merchandise' => 'merchandise',
+                'humas' => 'humas',
+                'borrowing' => 'borrowing',
+                'asset_request' => 'borrowing',
+                'schedule_request' => 'directorate_schedule',
+            ];
+
+            $adminPaths = [
+                'merchandise' => '/admin/orders/',
+                'humas' => '/admin/humas-services/',
+                'borrowing' => '/admin/borrow-requests/',
+                'asset_request' => '/admin/borrow-requests/',
+            ];
+
+            $path = null;
+
+            if ($approve) {
+                $path = $service === 'schedule_request'
+                    ? '/admin/director-schedule/requests'
+                    : ($adminPaths[$service] . $row['id']);
+            } elseif (
+                $owner &&
+                $actor->hasPermission('request.history.view')
+            ) {
+                $path = '/user/my-requests/'
+                    . $types[$service]
+                    . '/' . $row['id']
+                    . '/detail';
+            }
+
+            return array_merge(
+                array_intersect_key($row, array_flip([
+                    'id',
+                    'service',
+                    'service_label',
+                    'code',
+                    'title',
+                    'requester',
+                    'unit',
+                    'unit_id',
+                    'owner_id',
+                    'status',
+                    'submitted_at',
+                    'approved_at',
+                    'completed_at',
+                    'borrowed_at',
+                    'returned_at',
+                    'revision_count',
+                ])),
+                ['detail_path' => $path]
+            );
+        })->values();
+    }
+
     public function analytics(
         Request $request
     ): JsonResponse {
@@ -164,9 +255,9 @@ class DashboardController extends Controller
                     $this->buildUnitTrend($result),
 
                 'recent_requests' =>
-                    $result['requests']
-                        ->take(8)
-                        ->values(),
+                    $request->attributes->has('dashboard_scope')
+                        ? $this->dashboardRecentRows($result['requests']->take(8), $request)
+                        : $result['requests']->take(8)->values(),
             ],
         ]);
     }
@@ -175,6 +266,15 @@ class DashboardController extends Controller
         Request $request,
         DashboardExcelService $excelService
     ): Response {
+        if ($request->filled('scope')) {
+            $request->attributes->set(
+                'dashboard_scope',
+                $request->validate([
+                    'scope' => ['required', Rule::in(['all', 'mine'])],
+                ])['scope']
+            );
+        }
+
         $filters =
             $this->validateFilters(
                 $request
@@ -185,6 +285,17 @@ class DashboardController extends Controller
                 $request,
                 $filters
             );
+
+        if ($request->attributes->has('dashboard_scope')) {
+            $result['requests'] = $result['requests']->map(function ($row) use ($request) {
+                $safe = $this->dashboardRecentRows(
+                    collect([$row]),
+                    $request
+                )->first();
+
+                return $safe['detail_path'] ? $row : $safe;
+            });
+        }
 
         $summary =
             $this->buildSummary(
@@ -206,7 +317,7 @@ class DashboardController extends Controller
                 $result['unit_filter'],
             'agendas' => $result['agendas'],
             'meeting_records' => $this->loadMeetingRecords(
-                $this->dashboardActor($request), $result['start_date'], $result['end_date']
+                $request->user(), $result['start_date'], $result['end_date']
             ),
             'year_on_year' => $this->buildYearOnYear($request, $result),
             'agenda_summary' => $this->buildAgendaSummary($result['agendas']),
@@ -359,6 +470,22 @@ class DashboardController extends Controller
         $user = $request->user();
 
         abort_unless($user, 401);
+
+        if ($request->attributes->has('dashboard_scope')) {
+            // Konteks query sementara, tidak disimpan ke akun.
+            $scope = clone $user;
+
+            $scope->role =
+                $request->attributes->get('dashboard_scope') === 'all'
+                    ? 'superadmin'
+                    : 'user';
+
+            $scope->permissions = $scope->role === 'superadmin'
+                ? $user::AVAILABLE_PERMISSIONS
+                : ['request.history.view'];
+
+            return $scope;
+        }
 
         if ($request->query('area') !== 'user') {
             return $user;
@@ -843,7 +970,13 @@ class DashboardController extends Controller
                 $user
             );
 
-        if ($request->query('area') === 'admin') {
+        if ($request->attributes->get('dashboard_scope') === 'mine') {
+            $availableServices = array_values(
+                array_diff($availableServices, [self::SERVICE_AGENDA])
+            );
+        }
+
+        if ($request->query('area') === 'admin' && !$request->attributes->has('dashboard_scope')) {
 
             $servicePermissions = [
                 self::SERVICE_MERCHANDISE
@@ -879,7 +1012,7 @@ class DashboardController extends Controller
         }
 
         if (
-            $request->query('area') === 'user' &&
+            ($request->query('area') === 'user' || $request->attributes->get('dashboard_scope') === 'mine') &&
             $user->hasPermission('request.history.view')
         ) {
             $availableServices[] =
@@ -1440,6 +1573,8 @@ class DashboardController extends Controller
                 $order->user?->name
                 ?: '-',
 
+            'owner_id' => $order->user_id,
+
             'requester_email' =>
                 $order->user?->email
                 ?: '-',
@@ -1669,6 +1804,8 @@ class DashboardController extends Controller
                 $item->applicant_name
                 ?: $item->user?->name
                 ?: '-',
+
+            'owner_id' => $item->user_id,
 
             'requester_email' =>
                 $item->user?->email
@@ -1918,6 +2055,8 @@ class DashboardController extends Controller
             'requester' =>
                 $item->user?->name
                 ?: '-',
+
+            'owner_id' => $item->user_id,
 
             'requester_email' =>
                 $item->user?->email
@@ -3210,6 +3349,7 @@ class DashboardController extends Controller
             'code' => 'JDL-' . $item->id,
             'title' => $item->title,
             'requester' => $item->requester?->name ?? '-',
+            'owner_id' => $item->requested_by,
             'requester_email' => $item->requester?->email ?? '-',
             'unit_id' => $item->unit_id,
 

@@ -101,7 +101,7 @@ const createMenuGroups = (
                 label: 'Dashboard',
                 icon: 'bi-speedometer2',
                 path: `${basePath}/dashboard`,
-                permission: 'dashboard.view',
+                permission: null,
                 badgeKey: null,
             },
             {
