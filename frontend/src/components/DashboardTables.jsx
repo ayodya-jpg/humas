@@ -43,7 +43,7 @@ export function DashboardUnitRanking({ data }) {
             <div className="card-body p-4">
                 <div className="d-flex justify-content-between align-items-center gap-3 mb-3 flex-wrap">
                     <h4 className="fw-bold mb-0">
-                        Top 5 Unit Pengajuan
+                        Top 5 Unit Pengguna Layanan 
                     </h4>
 
                     {units.length > 5 && (
@@ -72,8 +72,6 @@ export function DashboardUnitRanking({ data }) {
                                     'Peminjaman',
                                     'Kop, Amplop & Map',
                                     'Jadwal Direktorat',
-                                    'Disetujui',
-                                    'Selesai',
                                 ].map(label => (
                                     <th key={label}>{label}</th>
                                 ))}
@@ -99,8 +97,6 @@ export function DashboardUnitRanking({ data }) {
                                         'borrowing',
                                         'asset_request',
                                         'schedule_request',
-                                        'approved',
-                                        'completed',
                                     ].map(key => (
                                         <td
                                             key={key}
@@ -119,7 +115,7 @@ export function DashboardUnitRanking({ data }) {
                             {!rows.length && (
                                 <tr>
                                     <td
-                                        colSpan={10}
+                                        colSpan={8}
                                         className="text-muted text-center"
                                     >
                                         Belum ada pengajuan pada filter ini.
@@ -177,7 +173,7 @@ export function DashboardUnitTrend({ data }) {
             <div className="card-body p-4">
                 <div className="d-flex align-items-center justify-content-between gap-3 mb-3 flex-wrap">
                     <h4 className="fw-bold mb-0">
-                        Tren Pengajuan Berdasarkan Unit
+                        Tren Pengguna Layanan Berdasarkan Unit
                     </h4>
 
                     <div className="d-flex gap-2 flex-nowrap">

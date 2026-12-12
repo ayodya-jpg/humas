@@ -61,11 +61,6 @@ const DIRECTORATE_OPTIONS = [
         icon: 'bi-person-workspace',
     },
     { value: 'lainnya', label: 'Lainnya', shortLabel: 'LAINNYA', icon: 'bi-calendar-event' },
-    { value: 'humas', label: 'HUMAS', shortLabel: 'HUMAS', icon: 'bi-camera-reels' },
-    { value: 'merchandise', label: 'Merchandise', shortLabel: 'MERCHANDISE', icon: 'bi-gift' },
-    { value: 'borrowing', label: 'Peminjaman', shortLabel: 'PEMINJAMAN', icon: 'bi-box' },
-    { value: 'asset_request', label: 'Kop, Amplop & Map', shortLabel: 'REQUEST', icon: 'bi-envelope' },
-    { value: 'pending_schedule', label: 'Pengajuan Jadwal', shortLabel: 'PENGAJUAN', icon: 'bi-calendar' },
 ];
 
 /*
@@ -683,7 +678,7 @@ export default function PublicDirectorCalendar() {
                         </h3>
 
                         <p className="public-calendar-description">
-                            Agenda publik dan jadwal layanan HUMAS & SEKPiM Telkom University Surabaya.
+                            Agenda layanan HUMAS & SEKPiM Telkom University Surabaya.
                         </p>
                     </div>
 

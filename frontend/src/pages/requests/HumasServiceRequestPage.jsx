@@ -55,14 +55,14 @@ const COVERAGE_OPTIONS = [
     },
     {
         value: 'YOUTUBE',
-        label: 'YouTube',
+        label: 'Publikasi YouTube',
         icon: 'bi-youtube',
         description:
             'Publikasi video melalui kanal YouTube resmi.',
     },
     {
         value: 'VIDEO REELS',
-        label: 'Video Reels',
+        label: 'Video/Reels',
         icon: 'bi-play-btn-fill',
         description:
             'Pembuatan video pendek atau reels kegiatan.',
@@ -228,7 +228,7 @@ const getStoredUser = () => {
             if (
                 parsedUser &&
                 typeof parsedUser ===
-                    'object'
+                'object'
             ) {
                 return parsedUser;
             }
@@ -297,7 +297,7 @@ const getRuleLabel = (
     const numericDays =
         Number(
             days ||
-                0
+            0
         );
 
     if (
@@ -523,7 +523,7 @@ export default function HumasServiceRequestPage() {
                             Number(
                                 data
                                     ?.min_submission_days ??
-                                    4
+                                4
                             ),
 
                         minimum_date:
@@ -539,14 +539,14 @@ export default function HumasServiceRequestPage() {
                                 : [],
                     });
                 } catch (
-                    error
+                error
                 ) {
                     console.error(
                         'Load Humas settings error:',
                         error
                             ?.response
                             ?.data ||
-                            error
+                        error
                     );
 
                     setSettingsError(
@@ -620,8 +620,8 @@ export default function HumasServiceRequestPage() {
                             isActive:
                                 hasSetting
                                     ? serviceAvailabilityMap.get(
-                                          coverage.value
-                                      )
+                                        coverage.value
+                                    )
                                     : true,
                         };
                     }
@@ -653,7 +653,7 @@ export default function HumasServiceRequestPage() {
         Number(
             humasSettings
                 .min_submission_days ||
-                0
+            0
         );
 
     const minimumEventDate =
@@ -682,12 +682,12 @@ export default function HumasServiceRequestPage() {
                 ...(
                     name ===
                         'unit_name' &&
-                    value !==
+                        value !==
                         'Lainnya'
                         ? {
-                              other_unit_name:
-                                  '',
-                          }
+                            other_unit_name:
+                                '',
+                        }
                         : {}
                 ),
             })
@@ -805,8 +805,8 @@ export default function HumasServiceRequestPage() {
             if (
                 file.size >
                 10 *
-                    1024 *
-                    1024
+                1024 *
+                1024
             ) {
                 event.target.value =
                     '';
@@ -868,7 +868,7 @@ export default function HumasServiceRequestPage() {
 
             if (
                 form.unit_name ===
-                    'Lainnya' &&
+                'Lainnya' &&
                 !form
                     .other_unit_name
                     .trim()
@@ -956,16 +956,16 @@ export default function HumasServiceRequestPage() {
             if (
                 minimumEventDate &&
                 form.event_date <
-                    minimumEventDate
+                minimumEventDate
             ) {
                 return minimumSubmissionDays ===
                     0
                     ? 'Tanggal kegiatan tidak boleh sebelum hari ini.'
                     : `Pengajuan saat ini minimal ${getRuleLabel(
-                          minimumSubmissionDays
-                      )}. Tanggal kegiatan paling cepat ${formatDate(
-                          minimumEventDate
-                      )}.`;
+                        minimumSubmissionDays
+                    )}. Tanggal kegiatan paling cepat ${formatDate(
+                        minimumEventDate
+                    )}.`;
             }
 
             if (
@@ -1179,7 +1179,7 @@ export default function HumasServiceRequestPage() {
                     response
                         ?.data
                         ?.message ||
-                        'Request liputan Humas berhasil dikirim.'
+                    'Request liputan Humas berhasil dikirim.'
                 );
 
                 resetForm();
@@ -1192,14 +1192,14 @@ export default function HumasServiceRequestPage() {
                     }
                 );
             } catch (
-                error
+            error
             ) {
                 console.error(
                     'Submit request Humas error:',
                     error
                         ?.response
                         ?.data ||
-                        error
+                    error
                 );
 
                 closeAlert();
@@ -1225,116 +1225,83 @@ export default function HumasServiceRequestPage() {
 
     return (
         <div className="container-fluid px-0">
-            <section className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4">
-                <div
-                    className="card-body p-4 p-lg-5 text-white"
-                    style={{
-                        background:
-                            'radial-gradient(circle at top right, rgba(255,255,255,.18), transparent 30%), linear-gradient(135deg, #0f172a 0%, #7f1d1d 55%, #dc2626 115%)',
-                    }}
-                >
-                    <div className="row align-items-center g-4">
-                        <div className="col-lg-8">
-                            <span className="badge bg-white text-danger rounded-pill px-3 py-2 mb-3">
-                                HUMAS TELKOM UNIVERSITY SURABAYA
+            <section
+                className="bg-white border rounded-3 p-3 p-md-4 mb-4"
+                aria-labelledby="humas-request-heading"
+                style={{ fontFamily: 'inherit' }}
+            >
+                <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                    <div>
+                        <h1
+                            id="humas-request-heading"
+                            className="fw-semibold mb-2"
+                            style={{
+                                fontFamily: 'inherit',
+                                fontSize: 'clamp(24px, 1.7vw, 28px)',
+                                lineHeight: 1.25,
+                            }}
+                        >
+                            Pengajuan Liputan HUMAS
+                        </h1>
+
+                        <p
+                            className="text-secondary mb-0"
+                            style={{
+                                fontSize: '1rem',
+                                lineHeight: 1.5,
+                            }}
+                        >
+                            Lengkapi data kegiatan dan tautan bahan pendukung.
+                        </p>
+                    </div>
+
+                    <div
+                        aria-live="polite"
+                        style={{
+                            fontSize: '1rem',
+                            lineHeight: 1.5,
+                        }}
+                    >
+                        {settingsLoading ? (
+                            <span className="text-secondary d-inline-flex align-items-center gap-2">
+                                <span
+                                    className="spinner-border spinner-border-sm"
+                                    aria-hidden="true"
+                                />
+                                Memuat aturan pengajuan...
                             </span>
-
-                            <h1 className="display-6 fw-bold mb-3">
-                                Form Request Liputan HUMAS TUS
-                            </h1>
-
-                            <p
-                                className="text-white-50 mb-3"
-                                style={{
-                                    maxWidth:
-                                        850,
-
-                                    lineHeight:
-                                        1.8,
-                                }}
-                            >
-                                Mohon melengkapi data kegiatan untuk kebutuhan liputan Humas. Pemohon dapat mencantumkan link bahan mentah, referensi, atau folder pendukung yang dibutuhkan oleh tim Humas.
-                            </p>
-
-                            <div className="d-flex flex-wrap gap-2">
-                                <span className="badge bg-white bg-opacity-10 border border-white border-opacity-25 rounded-pill px-3 py-2">
-                                    <i className="bi bi-shield-check me-2" />
-
-                                    Data tercatat dalam sistem
+                        ) : settingsError ? (
+                            <div className="d-flex flex-wrap align-items-center gap-2">
+                                <span className="text-danger">
+                                    Aturan belum dapat dimuat.
                                 </span>
 
-                                <span className="badge bg-white bg-opacity-10 border border-white border-opacity-25 rounded-pill px-3 py-2">
-                                    <i className="bi bi-clock-history me-2" />
-
-                                    {settingsLoading
-                                        ? 'Memuat aturan pengajuan...'
-                                        : minimumSubmissionDays ===
-                                            0
-                                          ? 'Pengajuan dapat dilakukan H-0'
-                                          : `Pengajuan minimal H-${minimumSubmissionDays}`}
-                                </span>
-
-                                <span className="badge bg-white bg-opacity-10 border border-white border-opacity-25 rounded-pill px-3 py-2">
-                                    <i className="bi bi-toggle-on me-2" />
-
-                                    Ketersediaan liputan mengikuti Admin Humas
-                                </span>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary"
+                                    onClick={loadSettings}
+                                    style={{ fontFamily: 'inherit' }}
+                                >
+                                    Muat ulang
+                                </button>
                             </div>
-                        </div>
-
-                        <div className="col-lg-4">
-                            <div className="bg-white bg-opacity-10 border border-white border-opacity-25 rounded-5 p-4">
-                                <div className="small text-white-50 mb-2">
-                                    Aturan Pengajuan Aktif
+                        ) : (
+                            <div className="d-flex flex-column gap-1">
+                                <div className="text-secondary">
+                                    Pengajuan minimal{' '}
+                                    <strong className="text-body">
+                                        {getRuleLabel(minimumSubmissionDays)}
+                                    </strong>
                                 </div>
 
-                                {settingsLoading ? (
-                                    <div className="d-flex align-items-center gap-2">
-                                        <span className="spinner-border spinner-border-sm" />
-
-                                        <span>
-                                            Memuat...
-                                        </span>
-                                    </div>
-                                ) : settingsError ? (
-                                    <>
-                                        <div className="fw-bold text-warning mb-2">
-                                            Pengaturan gagal dimuat
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-light rounded-pill"
-                                            onClick={
-                                                loadSettings
-                                            }
-                                        >
-                                            <i className="bi bi-arrow-clockwise me-2" />
-
-                                            Muat Ulang
-                                        </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div className="display-6 fw-bold">
-                                            {getRuleLabel(
-                                                minimumSubmissionDays
-                                            )}
-                                        </div>
-
-                                        <div className="small text-white-50 mt-2">
-                                            Tanggal kegiatan paling cepat{' '}
-
-                                            <strong className="text-white">
-                                                {formatDate(
-                                                    minimumEventDate
-                                                )}
-                                            </strong>
-                                        </div>
-                                    </>
-                                )}
+                                <div className="text-secondary">
+                                    Tanggal kegiatan paling awal{' '}
+                                    <strong className="text-body">
+                                        {formatDate(minimumEventDate)}
+                                    </strong>
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </section>
@@ -1368,10 +1335,10 @@ export default function HumasServiceRequestPage() {
             )}
 
             <ServiceContactPanel
-    group="humas"
-    title="PIC Layanan Humas"
-    description="Hubungi PIC terkait setelah pengajuan berhasil dikirim."
-/>
+                group="humas"
+                title="PIC Layanan Humas"
+                description="Hubungi PIC terkait setelah pengajuan berhasil dikirim."
+            />
 
             <form
                 onSubmit={
@@ -1478,36 +1445,36 @@ export default function HumasServiceRequestPage() {
 
                                     {form.unit_name ===
                                         'Lainnya' && (
-                                        <div className="col-md-6">
-                                            <label className="form-label fw-bold">
-                                                Nama Unit/Prodi Lainnya
-                                                <span className="text-danger ms-1">
-                                                    *
-                                                </span>
-                                            </label>
+                                            <div className="col-md-6">
+                                                <label className="form-label fw-bold">
+                                                    Nama Unit/Prodi Lainnya
+                                                    <span className="text-danger ms-1">
+                                                        *
+                                                    </span>
+                                                </label>
 
-                                            <input
-                                                type="text"
-                                                name="other_unit_name"
-                                                className="form-control"
-                                                placeholder="Masukkan nama unit atau program studi"
-                                                value={
-                                                    form.other_unit_name
-                                                }
-                                                onChange={
-                                                    handleChange
-                                                }
-                                                disabled={
-                                                    submitting
-                                                }
-                                            />
-                                        </div>
-                                    )}
+                                                <input
+                                                    type="text"
+                                                    name="other_unit_name"
+                                                    className="form-control"
+                                                    placeholder="Masukkan nama unit atau program studi"
+                                                    value={
+                                                        form.other_unit_name
+                                                    }
+                                                    onChange={
+                                                        handleChange
+                                                    }
+                                                    disabled={
+                                                        submitting
+                                                    }
+                                                />
+                                            </div>
+                                        )}
 
                                     <div
                                         className={
                                             form.unit_name ===
-                                            'Lainnya'
+                                                'Lainnya'
                                                 ? 'col-md-6'
                                                 : 'col-12'
                                         }
@@ -1714,13 +1681,12 @@ export default function HumasServiceRequestPage() {
                                                     >
                                                         <button
                                                             type="button"
-                                                            className={`card w-100 h-100 text-start rounded-4 ${
-                                                                isClosed
+                                                            className={`card w-100 h-100 text-start rounded-4 ${isClosed
                                                                     ? 'border-secondary bg-light opacity-75'
                                                                     : isSelected
-                                                                      ? 'border-danger shadow-sm bg-danger-subtle'
-                                                                      : 'border shadow-none'
-                                                            }`}
+                                                                        ? 'border-danger shadow-sm bg-danger-subtle'
+                                                                        : 'border shadow-none'
+                                                                }`}
                                                             onClick={() =>
                                                                 handleCoverageChange(
                                                                     coverage
@@ -1739,13 +1705,12 @@ export default function HumasServiceRequestPage() {
                                                             <div className="card-body p-3">
                                                                 <div className="d-flex align-items-start gap-3">
                                                                     <div
-                                                                        className={`rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${
-                                                                            isClosed
+                                                                        className={`rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${isClosed
                                                                                 ? 'bg-secondary-subtle text-secondary'
                                                                                 : isSelected
-                                                                                  ? 'bg-danger text-white'
-                                                                                  : 'bg-light text-danger'
-                                                                        }`}
+                                                                                    ? 'bg-danger text-white'
+                                                                                    : 'bg-light text-danger'
+                                                                            }`}
                                                                         style={{
                                                                             width:
                                                                                 44,
@@ -1755,11 +1720,10 @@ export default function HumasServiceRequestPage() {
                                                                         }}
                                                                     >
                                                                         <i
-                                                                            className={`bi ${
-                                                                                isClosed
+                                                                            className={`bi ${isClosed
                                                                                     ? 'bi-lock-fill'
                                                                                     : coverage.icon
-                                                                            }`}
+                                                                                }`}
                                                                         />
                                                                     </div>
 
@@ -2045,8 +2009,8 @@ export default function HumasServiceRequestPage() {
                                                 {settingsLoading
                                                     ? 'Memuat...'
                                                     : getRuleLabel(
-                                                          minimumSubmissionDays
-                                                      )}
+                                                        minimumSubmissionDays
+                                                    )}
                                             </div>
                                         </div>
 
@@ -2058,8 +2022,8 @@ export default function HumasServiceRequestPage() {
                                             <div className="fw-semibold">
                                                 {form.event_date
                                                     ? formatDate(
-                                                          form.event_date
-                                                      )
+                                                        form.event_date
+                                                    )
                                                     : '-'}
                                             </div>
                                         </div>
@@ -2149,7 +2113,7 @@ export default function HumasServiceRequestPage() {
 
                                         <div className="small">
                                             {minimumSubmissionDays ===
-                                            0
+                                                0
                                                 ? 'Pengajuan dapat dilakukan untuk kegiatan pada hari yang sama.'
                                                 : `Pengajuan harus dilakukan minimal ${minimumSubmissionDays} hari sebelum kegiatan.`}
                                         </div>
