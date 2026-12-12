@@ -142,6 +142,180 @@ class DashboardController extends Controller
         })->values();
     }
 
+    /** Agregat lintas pengguna untuk tampilan user; tidak dipakai export. */
+    /** Statistik layar: status seragam; export memakai sumber pribadi sebelumnya. */
+    private function dashboardSharedDisplay(Request $request, array $result): array
+    {
+        $actor = $request->user();
+        abort_unless($actor, 401);
+
+        $access = app(\App\Services\ServiceReportAccess::class);
+        $allowed = $access->services($actor);
+        $statuses = ['approved', 'borrowed', 'completed', 'returned'];
+
+        $rows = collect();
+
+        $models = [
+            'merchandise' => Order::class,
+            'humas' => HumasServiceRequest::class,
+            'borrowing' => BorrowRequest::class,
+            'asset_request' => BorrowRequest::class,
+            'schedule_request' => EventScheduleRequest::class,
+        ];
+
+        foreach ($models as $service => $model) {
+            if (!in_array($service, $allowed, true)) {
+                continue;
+            }
+
+            if (
+                $result['service'] !== 'all' &&
+                $result['service'] !== $service
+            ) {
+                continue;
+            }
+
+            // Tidak mengambil identitas pemohon, kode, atau dokumen tiket.
+            $columns = ['unit_id', 'created_at', 'status'];
+
+            $query = $model::query()
+                ->withoutEagerLoads()
+                ->whereIn('status', $statuses);
+
+            if ($service === 'schedule_request') {
+                $query->whereBetween(
+                    'created_at',
+                    [$result['start_date'], $result['end_date']]
+                );
+            } else {
+                $columns[] = 'submitted_at';
+
+                $this->applyCommonFilters(
+                    $query,
+                    'all',
+                    $result['start_date'],
+                    $result['end_date']
+                );
+            }
+
+            if ($service === 'asset_request') {
+                $query->where('request_type', 'asset_request');
+            } elseif ($service === 'borrowing') {
+                $query->where(
+                    fn (Builder $q) => $q
+                        ->where('request_type', 'borrow')
+                        ->orWhereNull('request_type')
+                );
+            }
+
+            foreach ($query->select($columns)->cursor() as $item) {
+                $rows->push([
+                    'service' => $service,
+                    'unit_id' => $item->unit_id,
+                    'status' => $item->status,
+                    'submitted_at' => $this->dateTimeValue(
+                        $item->submitted_at ?? $item->created_at
+                    ),
+                ]);
+            }
+        }
+
+        $options = $this->getDashboardUnitOptions();
+
+        $keys = $rows
+            ->map(fn ($row) => $this->dashboardUnitKey($row))
+            ->unique()
+            ->all();
+
+        $options = array_values(array_filter(
+            $options,
+            fn ($unit) => in_array($unit['key'], $keys, true)
+        ));
+
+        if ($result['unit_filter'] !== 'all') {
+            $rows = $rows->filter(
+                fn ($row) => $this->dashboardUnitKey($row)
+                    === $result['unit_filter']
+            )->values();
+        }
+
+        $shared = array_replace($result, [
+            'requests' => $rows,
+            'unit_options' => $options,
+            'agendas' => collect(),
+        ]);
+
+        $analysis = $this->buildUnitAnalysis($rows, $options);
+
+        $visible = array_flip([
+            'key',
+            'unit_id',
+            'name',
+            'is_active',
+            'total',
+            'merchandise',
+            'humas',
+            'borrowing',
+            'asset_request',
+            'schedule_request',
+        ]);
+
+        $analysis['rows'] = array_map(
+            fn ($row) => array_intersect_key($row, $visible),
+            $analysis['rows']
+        );
+
+        $analysis['top_unit'] = $analysis['top_unit']
+            ? array_intersect_key($analysis['top_unit'], $visible)
+            : null;
+
+        $display = [
+            'unit_options' => $options,
+            'unit_analysis' => $analysis,
+            'unit_trend' => $this->buildUnitTrend($shared),
+            'trend' => $this->augmentTrend(
+                $this->buildTrend(
+                    $rows,
+                    $result['start_date'],
+                    $result['end_date'],
+                    $result['group_by']
+                ),
+                $rows,
+                collect(),
+                $result['group_by']
+            ),
+        ];
+
+        if ($access->personal($actor)) {
+            $labels = [
+                'merchandise' => 'Merchandise',
+                'humas' => 'Layanan HUMAS',
+                'borrowing' => 'Peminjaman SEKPiM',
+                'asset_request' => 'Request Kop, Amplop & Map',
+                'schedule_request' => 'Pengajuan Jadwal Direktorat',
+            ];
+
+            $display['directorate_comparison'] = [];
+
+            foreach ($labels as $service => $label) {
+                if (
+                    $result['service'] !== 'all' &&
+                    $result['service'] !== $service
+                ) {
+                    continue;
+                }
+
+                $display['directorate_comparison'][] = [
+                    'service' => $service,
+                    'label' => $label,
+                    'total' => $rows->where('service', $service)->count(),
+                ];
+            }
+        }
+
+        return $display;
+    }
+
     public function analytics(
         Request $request
     ): JsonResponse {
@@ -162,7 +336,7 @@ class DashboardController extends Controller
             'message' =>
                 'Data dashboard berhasil dimuat.',
 
-            'data' => [
+            'data' => array_replace([
                 'filters' => [
                     'service' =>
                         $result['service'],
@@ -252,8 +426,8 @@ class DashboardController extends Controller
                     $request->attributes->has('dashboard_scope')
                         ? $this->dashboardRecentRows($result['requests']->take(8), $request)
                         : $result['requests']->take(8)->values(),
-            ],
-        ]);
+            ], $this->dashboardSharedDisplay($request, $result)),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function export(

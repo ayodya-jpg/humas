@@ -2341,12 +2341,12 @@ export default function Dashboard() {
             )}
 
             <div className="row g-4 mb-4">
-                <div className="col-xl-8">
+                <div className={personalDashboard ? "col-12" : "col-xl-8"}>
                     <section className="card border-0 shadow-sm rounded-5 h-100">
                         <div className="card-body p-4">
                             <div className="mb-4">
                                 <h4 className="fw-black mb-1">
-                                    Tren Layanan &amp; Agenda
+                                    Tren Layanan
                                 </h4>
 
                                 <p className="text-muted mb-0">
@@ -2498,7 +2498,7 @@ export default function Dashboard() {
                     </section>
                 </div>
 
-                <div className="col-xl-4">
+{!personalDashboard && (                <div className="col-xl-4">
                     <section className="card border-0 shadow-sm rounded-5 h-100">
                         <div className="card-body p-4">
                             <div className="mb-4">
@@ -2585,7 +2585,7 @@ export default function Dashboard() {
                             )}
                         </div>
                     </section>
-                </div>
+                </div>)}
             </div>
 
             <section className="card border-0 shadow-sm rounded-5 mb-4">
@@ -2707,7 +2707,10 @@ export default function Dashboard() {
 
                                         <Legend />
 
-                                        {appliedFilters.service !== 'agenda' && (
+                                        {/* DASHBOARD_SERVICE_TOTALS_V2 */}
+{personalDashboard ? (
+    <Bar dataKey="total" name="Total Layanan" fill="#2563eb" radius={[8, 8, 0, 0]} />
+) : (<>{appliedFilters.service !== 'agenda' && (
 
                                             <>
 
@@ -2760,6 +2763,7 @@ export default function Dashboard() {
                                             />
 
                                         )}
+</>)}
 
                                     </BarChart>
 
