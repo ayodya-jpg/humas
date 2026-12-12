@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
+import CalendarActivityPrivacyEditor from './CalendarActivityPrivacyEditor';
 import { getStoredUser, hasPermission } from './ProtectedRoute';
 
 const message = error => Object.values(error?.response?.data?.errors || {}).flat()[0]
@@ -170,6 +171,17 @@ export default function CalendarContentTools({
                                     <textarea id="content-description" className="form-control" rows={3} maxLength={5000}
                                         value={form.description || ''} onChange={e => change('description',e.target.value)} /></div>
                             </div></fieldset>
+                            {!editing && form.id && canManage && (
+                                <CalendarActivityPrivacyEditor
+                                    type="content"
+                                    id={form.id}
+                                    onSaved={() => {
+                                        close();
+                                        setReload(value => value + 1);
+                                    }}
+                                />
+                            )}
+
                             {!editing && /^https?:\/\//i.test(form.evidence_link || '') &&
                                 <a className="btn btn-link mt-2" href={form.evidence_link} target="_blank" rel="noopener noreferrer">Buka Evidence</a>}
                         </> : <div className="row g-3">{['start','end'].map((key,i) => <div className="col-md-6" key={key}>

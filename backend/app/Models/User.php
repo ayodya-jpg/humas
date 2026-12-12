@@ -20,6 +20,7 @@ class User extends Authenticatable
         'schedule.export',
 
         'dashboard.sla.view',
+        'sla.settings.manage',
         'dashboard.sla.export',
         'schedule.details.view',
         'schedule.manage',

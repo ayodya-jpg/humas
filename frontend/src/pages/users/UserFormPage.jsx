@@ -368,6 +368,11 @@ const PERMISSION_GROUPS = [
                     'Melihat ringkasan dan detail durasi pelayanan.',
             },
             {
+                value: 'sla.settings.manage',
+                label: 'Kelola Target SLA',
+                description: 'Mengubah target SLA untuk pengajuan baru.',
+            },
+            {
                 value: 'dashboard.sla.export',
                 label: 'Export Excel SLA',
                 description:

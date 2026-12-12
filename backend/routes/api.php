@@ -41,6 +41,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::get('/calendar/public', [
+    \App\Http\Controllers\Api\CalendarAudienceController::class,
+    'publicEvents',
+]);
+
 Route::post('/admin/login', [
     AuthController::class,
     'login',
@@ -67,7 +72,10 @@ Route::get('/event-schedules/public', [
 |
 */
 
-Route::middleware('auth:sanctum')->group(function (): void {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\ConfirmLateServiceAction::class])->group(function (): void {
+    Route::get('/sla/settings', [\App\Http\Controllers\Api\ServiceSlaTargetController::class, 'index'])->middleware('permission:sla.settings.manage');
+    Route::put('/sla/settings', [\App\Http\Controllers\Api\ServiceSlaTargetController::class, 'update'])->middleware('permission:sla.settings.manage');
+    Route::get('/sla/notifications', [\App\Http\Controllers\Api\ServiceSlaTargetController::class, 'notifications']);
     Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
 
     Route::put('/account/password', [
@@ -227,10 +235,7 @@ Route::get('/admin/me', [
                 'analytics',
             ]);
 
-            Route::get('/dashboard/export', [
-                DashboardController::class,
-                'export',
-            ]);
+
 
             Route::get('/dashboard/sla', [
                 DashboardController::class,
@@ -384,6 +389,48 @@ Route::get('/admin/me', [
         'update',
     ])->whereNumber('contact')
             ->middleware('permission:settings.contacts.manage');
+
+    Route::get('/dashboard/attach-link', [
+        \App\Http\Controllers\Api\DashboardAttachController::class,
+        'show',
+    ]);
+
+    Route::put('/humas-settings/dashboard-attach', [
+        \App\Http\Controllers\Api\DashboardAttachController::class,
+        'update',
+    ])->middleware('permission:settings.services.manage');
+
+    Route::get('/dashboard/export', [DashboardController::class, 'export']);
+
+    Route::get('/sla/rules', [
+        \App\Http\Controllers\Api\UserSlaRulesController::class,
+        'index',
+    ]);
+
+    Route::get('/calendar/audience-settings', [
+        \App\Http\Controllers\Api\CalendarAudienceController::class,
+        'settings',
+    ]);
+
+    Route::put('/calendar/audience-settings', [
+        \App\Http\Controllers\Api\CalendarAudienceController::class,
+        'update',
+    ]);
+
+    Route::get('/calendar/activity-privacy', [
+        \App\Http\Controllers\Api\CalendarActivityPrivacyController::class,
+        'index',
+    ]);
+
+    Route::get('/calendar/activity-privacy/{type}/{id}', [
+        \App\Http\Controllers\Api\CalendarActivityPrivacyController::class,
+        'show',
+    ])->whereNumber('id');
+
+    Route::put('/calendar/activity-privacy/{type}/{id}', [
+        \App\Http\Controllers\Api\CalendarActivityPrivacyController::class,
+        'update',
+    ])->whereNumber('id');
 
     Route::get('/humas-settings', [
         HumasSettingController::class,

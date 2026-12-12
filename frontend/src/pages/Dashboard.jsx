@@ -1,5 +1,8 @@
 import { DashboardUnitRanking, DashboardUnitTrend, DashboardLists } from '../components/DashboardTables';
+import SlaTargetSettings from '../components/SlaTargetSettings';
+import DashboardAttachLink from '../components/DashboardAttachLink';
 import DashboardSlaActions from '../components/DashboardSlaActions';
+
 
 import { getAreaHome } from '../components/ProtectedRoute';
 import { useLocation } from 'react-router-dom';
@@ -774,7 +777,8 @@ export default function Dashboard() {
     );
 
     const [unitFilter, setUnitFilter] = useState('all');
-    const [scope, setScope] = useState('all');
+    const personalDashboard = !['admin', 'admin_humas', 'admin_sekpim', 'superadmin'].includes(role);
+    const scope = personalDashboard ? 'mine' : 'all';
     const fetchSequence = useRef(0);
 
     const [
@@ -1120,7 +1124,7 @@ export default function Dashboard() {
             if (
                 isSla &&
                 (
-                    isUser ||
+                    personalDashboard ||
                     !hasPermission(currentUser, 'dashboard.sla.export') ||
                     appliedFilters.service === 'agenda'
                 )
@@ -1707,6 +1711,8 @@ export default function Dashboard() {
                 <div className="card-body p-4 p-lg-5 text-white">
                     <div className="row align-items-center g-4">
                         <div className="col-lg-8">
+                            <div className="d-flex align-items-center gap-3 flex-wrap">
+                                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
                             <span className="badge rounded-pill text-bg-light text-danger px-3 py-2 mb-3">
                                 Dashboard Analytics HUMAS &amp; SEKPiM
                             </span>
@@ -1736,6 +1742,10 @@ export default function Dashboard() {
                                 berdasarkan rentang waktu yang
                                 dipilih.
                             </p>
+                                </div>
+
+                                <DashboardAttachLink />
+                            </div>
                         </div>
 
                         <div className="col-lg-4">
@@ -1802,6 +1812,7 @@ export default function Dashboard() {
                         </div>
 
                         <div className="d-flex flex-wrap gap-2">
+                            {(!personalDashboard && hasPermission(currentUser, 'sla.settings.manage')) && <SlaTargetSettings />}
                             <button
                                 type="button"
                                 className="btn btn-outline-secondary rounded-pill"
@@ -1825,7 +1836,7 @@ export default function Dashboard() {
                             <button
                                 type="button"
                                 className="btn btn-success rounded-pill"
-                                style={{ display: hasPermission(currentUser, 'dashboard.view') ? undefined : 'none' }}
+
                                 onClick={
                                     handleExport
                                 }
@@ -1849,7 +1860,7 @@ export default function Dashboard() {
                                 )}
                             </button>
 
-                            {!isUser &&
+                            {!personalDashboard && hasPermission(currentUser, 'dashboard.view') &&
                                 hasPermission(
                                     currentUser,
                                     'dashboard.sla.view'
@@ -1869,25 +1880,24 @@ export default function Dashboard() {
 
                     <div className="dashboard-filter-row">
                         <div>
-                            <label className="form-label fw-bold" htmlFor="dashboard-request-scope">
+                            <label
+                                className="form-label fw-bold"
+                                htmlFor="dashboard-request-scope"
+                            >
                                 Cakupan Pengajuan
                             </label>
-                            <select
+                            <input
                                 id="dashboard-request-scope"
-                                className="form-select rounded-4"
-                                value={scope}
-                                onChange={event => {
-                                    setScope(event.target.value);
-                                    setServiceFilter('all');
-                                    setAppliedFilters(current => ({
-                                        ...current,
-                                        service: 'all',
-                                    }));
-                                }}
-                            >
-                                <option value="all">Semua Pengajuan</option>
-                                <option value="mine">Pengajuan Saya</option>
-                            </select>
+                                className="form-control rounded-4"
+                                readOnly
+                                value={
+                                    personalDashboard
+                                        ? 'Pengajuan Saya'
+                                        : role === 'superadmin'
+                                            ? 'Seluruh Layanan'
+                                            : 'Layanan Sesuai Akses'
+                                }
+                            />
                         </div>
                         <div className="col-md-6 col-xl-3">
                             <label className="form-label fw-bold">
@@ -2180,6 +2190,8 @@ export default function Dashboard() {
                     </div>
                 </div>
             </section>
+
+
 
             {errorMessage && (
                 <div className="alert alert-danger border-0 shadow-sm rounded-4 mb-4">

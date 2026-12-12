@@ -21,7 +21,7 @@ class CalendarContentController extends Controller
             'start' => ['required','date_format:Y-m-d'],
             'end' => ['required','date_format:Y-m-d','after_or_equal:start'],
         ]);
-        $rows = CalendarSpan::filter(CalendarContent::query(), $dates['start'], $dates['end'])
+        $rows = CalendarSpan::filter(CalendarContent::query()->tap(fn($q)=>app(\App\Services\CalendarActivityPrivacy::class)->scope($q,'content',$request->user())), $dates['start'], $dates['end'])
             ->orderBy('event_date')->orderBy('id')->get();
         return response()->json(['data' => $rows->map(fn ($row) => $this->event($row))])
             ->header('Cache-Control', 'private, no-store');
@@ -29,8 +29,18 @@ class CalendarContentController extends Controller
     public function show(Request $request, int $id)
     {
         $this->authorizeAction($request, 'schedule.content.view');
-        return response()->json(['data' => CalendarContent::findOrFail($id)])
-            ->header('Cache-Control', 'private, no-store');
+
+        $row = CalendarContent::findOrFail($id);
+
+        abort_unless(
+            app(\App\Services\CalendarActivityPrivacy::class)
+                ->canRead('content', $row, $request->user()),
+            404
+        );
+
+        return response()->json([
+            'data' => $row,
+        ])->header('Cache-Control', 'private, no-store');
     }
     private function payload(Request $request): array
     {

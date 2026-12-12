@@ -164,7 +164,7 @@ function requestCode(type, data) {
         return data.order_code || data.code || `MER-${id}`;
     if (type === 'humas')
         return data.service_code || data.code || `HMS-${id}`;
-    if (type === 'directorate_schedule') return `JAD-${id}`;
+    if (type === 'directorate_schedule') return data.request_code || `JAD-${id}`;
 
     return data.borrow_code || data.code ||
         `${data.request_type === 'asset_request' ? 'REQ' : 'BRW'}-${id}`;

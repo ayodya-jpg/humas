@@ -185,7 +185,10 @@ export default function DashboardSlaActions({
                     <div className="small text-muted mb-3">
                         Periode berdasarkan tanggal approval atau
                         pelayanan selesai. Filter status transaksi
-                        tidak diterapkan pada laporan SLA.
+                        tidak diterapkan pada laporan SLA. Satu hari kerja = 8 jam.
+                        Kolom Melebihi SLA yang kosong berarti data belum cukup
+                        untuk menilai kepatuhan. Ringkasan hanya menghitung
+                        keterlambatan tahap yang masuk periode laporan.
                     </div>
 
                     {loading && (

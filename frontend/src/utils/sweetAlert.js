@@ -91,6 +91,11 @@ export const showErrorAlert = (
     title,
     text = ''
 ) => {
+    if (text === 'Tindakan dibatalkan. Tidak ada perubahan tersimpan.') {
+        closeAlert();
+        return Promise.resolve();
+    }
+
     return fireAlert({
         icon:
             'error',

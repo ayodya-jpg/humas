@@ -61,12 +61,6 @@ class DashboardController extends Controller
     {
         abort_unless($request->user(), 401);
 
-        $scope = $request->validate([
-            'scope' => ['nullable', Rule::in(['all', 'mine'])],
-        ])['scope'] ?? 'all';
-
-        $request->attributes->set('dashboard_scope', $scope);
-
         return $this->analytics($request)
             ->header('Cache-Control', 'private, no-store');
     }
@@ -90,7 +84,7 @@ class DashboardController extends Controller
 
             $owner = (int) ($row['owner_id'] ?? 0) === (int) $actor->id;
 
-            $approve = isset($permissions[$service])
+            $approve = !app(\App\Services\ServiceReportAccess::class)->personal($actor) && isset($permissions[$service])
                 && $actor->hasPermission($permissions[$service]);
 
             $types = [
@@ -266,14 +260,7 @@ class DashboardController extends Controller
         Request $request,
         DashboardExcelService $excelService
     ): Response {
-        if ($request->filled('scope')) {
-            $request->attributes->set(
-                'dashboard_scope',
-                $request->validate([
-                    'scope' => ['required', Rule::in(['all', 'mine'])],
-                ])['scope']
-            );
-        }
+
 
         $filters =
             $this->validateFilters(
@@ -286,16 +273,7 @@ class DashboardController extends Controller
                 $filters
             );
 
-        if ($request->attributes->has('dashboard_scope')) {
-            $result['requests'] = $result['requests']->map(function ($row) use ($request) {
-                $safe = $this->dashboardRecentRows(
-                    collect([$row]),
-                    $request
-                )->first();
 
-                return $safe['detail_path'] ? $row : $safe;
-            });
-        }
 
         $summary =
             $this->buildSummary(
@@ -398,6 +376,12 @@ class DashboardController extends Controller
         Request $request,
         \App\Services\SlaReportService $reportService
     ): JsonResponse {
+        abort_if(
+            $request->user() &&
+            app(\App\Services\ServiceReportAccess::class)->personal($request->user()),
+            403,
+            'Akun user hanya dapat melihat ketentuan SLA.'
+        );
 
         $user = $request->user();
 
@@ -434,6 +418,12 @@ class DashboardController extends Controller
         \App\Services\SlaReportService $reportService,
         DashboardExcelService $excelService
     ): Response {
+        abort_if(
+            $request->user() &&
+            app(\App\Services\ServiceReportAccess::class)->personal($request->user()),
+            403,
+            'Akun user hanya dapat melihat ketentuan SLA.'
+        );
 
         $user = $request->user();
 
@@ -471,43 +461,16 @@ class DashboardController extends Controller
 
         abort_unless($user, 401);
 
-        if ($request->attributes->has('dashboard_scope')) {
-            // Konteks query sementara, tidak disimpan ke akun.
-            $scope = clone $user;
+        $access = app(\App\Services\ServiceReportAccess::class);
 
-            $scope->role =
-                $request->attributes->get('dashboard_scope') === 'all'
-                    ? 'superadmin'
-                    : 'user';
-
-            $scope->permissions = $scope->role === 'superadmin'
-                ? $user::AVAILABLE_PERMISSIONS
-                : ['request.history.view'];
-
-            return $scope;
-        }
-
-        if ($request->query('area') !== 'user') {
-            return $user;
-        }
-
-        /*
-         * Salinan model hanya digunakan sebagai
-         * konteks laporan pribadi. Tidak disimpan.
-         */
-
-        $personal = clone $user;
-
-        $personal->role = 'user';
-
-        $personal->permissions = array_values(
-            array_intersect(
-                $user->getPermissionList(),
-                ['request.history.view']
-            )
+        $request->attributes->set(
+            'dashboard_scope',
+            $access->personal($user)
+                ? 'mine'
+                : ($user->role === 'superadmin' ? 'all' : 'allowed')
         );
 
-        return $personal;
+        return $user;
     }
 
     private function validateFilters(
@@ -970,58 +933,7 @@ class DashboardController extends Controller
                 $user
             );
 
-        if ($request->attributes->get('dashboard_scope') === 'mine') {
-            $availableServices = array_values(
-                array_diff($availableServices, [self::SERVICE_AGENDA])
-            );
-        }
 
-        if ($request->query('area') === 'admin' && !$request->attributes->has('dashboard_scope')) {
-
-            $servicePermissions = [
-                self::SERVICE_MERCHANDISE
-                    => 'approval.merchandise.view',
-
-                self::SERVICE_HUMAS
-                    => 'approval.humas.view',
-
-                self::SERVICE_BORROWING
-                    => 'approval.borrowing.view',
-
-                self::SERVICE_ASSET_REQUEST
-                    => 'approval.borrowing.view',
-
-                self::SERVICE_SCHEDULE_REQUEST
-                    => 'approval.directorate.view',
-
-            ];
-
-            $availableServices = array_values(
-                array_filter(
-                    $availableServices,
-                    fn ($service) =>
-                        $service === self::SERVICE_AGENDA ||
-                        (
-                            isset($servicePermissions[$service]) &&
-                            $user->hasPermission(
-                                $servicePermissions[$service]
-                            )
-                        )
-                )
-            );
-        }
-
-        if (
-            ($request->query('area') === 'user' || $request->attributes->get('dashboard_scope') === 'mine') &&
-            $user->hasPermission('request.history.view')
-        ) {
-            $availableServices[] =
-                self::SERVICE_SCHEDULE_REQUEST;
-
-            $availableServices = array_values(
-                array_unique($availableServices)
-            );
-        }
 
         if (
             $service !==
@@ -1122,8 +1034,19 @@ class DashboardController extends Controller
         $unitOptions =
             $this->getDashboardUnitOptions();
 
-        $unitFilter =
-            $filters['unit_filter'] ?? 'all';
+        if ($user->role !== 'superadmin') {
+            $visibleUnits = $requests
+                ->map(fn ($row) => $this->dashboardUnitKey($row))
+                ->unique()
+                ->all();
+
+            $unitOptions = array_values(array_filter(
+                $unitOptions,
+                fn ($unit) => in_array($unit['key'], $visibleUnits, true)
+            ));
+        }
+
+        $unitFilter = $filters['unit_filter'] ?? 'all';
 
         if ($unitFilter !== 'all') {
 
@@ -1335,19 +1258,14 @@ class DashboardController extends Controller
         mixed $user,
         string $approvalPermission
     ): void {
-        if (
-            $this->userHasPermission(
-                $user,
-                $approvalPermission
-            )
-        ) {
-            return;
+        if (app(\App\Services\ServiceReportAccess::class)->personal($user)) {
+            $query->where(
+                $query->getModel()->qualifyColumn('user_id'),
+                $user->id
+            );
+        } elseif (!$this->userHasPermission($user, $approvalPermission)) {
+            $query->whereRaw('1 = 0');
         }
-
-        $query->where(
-            'user_id',
-            $user->id
-        );
     }
 
     private function applyCommonFilters(
@@ -2932,68 +2850,16 @@ class DashboardController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    private function getAvailableServices(
-        mixed $user
-    ): array {
-        $services = [];
+    private function getAvailableServices(mixed $user): array
+    {
+        $access = app(\App\Services\ServiceReportAccess::class);
+        $services = $access->services($user);
 
-        if (
-            $this->userHasAnyPermission(
-                $user,
-                [
-                    'request.history.view',
-                    'approval.merchandise.view',
-                ]
-            )
-        ) {
-            $services[] =
-                self::SERVICE_MERCHANDISE;
+        if ($access->agendas($user)) {
+            $services[] = self::SERVICE_AGENDA;
         }
 
-        if (
-            $this->userHasAnyPermission(
-                $user,
-                [
-                    'request.history.view',
-                    'approval.humas.view',
-                ]
-            )
-        ) {
-            $services[] =
-                self::SERVICE_HUMAS;
-        }
-
-        if (
-            $this->userHasAnyPermission(
-                $user,
-                [
-                    'request.history.view',
-                    'approval.borrowing.view',
-                ]
-            )
-        ) {
-            $services[] = self::SERVICE_BORROWING;
-            $services[] = self::SERVICE_ASSET_REQUEST;
-        }
-
-        if (
-            $this->userHasPermission(
-                $user,
-                'approval.directorate.view'
-            )
-        ) {
-            $services[] = self::SERVICE_SCHEDULE_REQUEST;
-        }
-
-        // Agenda resmi dapat dilihat oleh setiap pengguna Dashboard.
-        // Permission riwayat aktivitas tetap terpisah.
-        $services[] = self::SERVICE_AGENDA;
-
-        return array_values(
-            array_unique(
-                $services
-            )
-        );
+        return $services;
     }
 
     private function shouldLoadService(
@@ -3334,7 +3200,7 @@ class DashboardController extends Controller
         $query = EventScheduleRequest::query()->with('requester')
             ->whereBetween('created_at', [$start, $end]);
 
-        if (!$user->hasPermission('approval.directorate.view')) {
+        if (app(\App\Services\ServiceReportAccess::class)->personal($user) || !$user->hasPermission('approval.directorate.view')) {
             $query->where('requested_by', $user->id);
         }
         if ($status !== 'all') {
@@ -3346,7 +3212,7 @@ class DashboardController extends Controller
             'id' => $item->id,
             'service' => self::SERVICE_SCHEDULE_REQUEST,
             'service_label' => 'Pengajuan Jadwal Direktorat',
-            'code' => 'JDL-' . $item->id,
+            'code' => $item->request_code ?: 'JDL-' . $item->id,
             'title' => $item->title,
             'requester' => $item->requester?->name ?? '-',
             'owner_id' => $item->requested_by,
@@ -3391,7 +3257,7 @@ class DashboardController extends Controller
     ): Collection {
 
         $query = CalendarSpan::filter(
-            EventSchedule::query(),
+            \App\Services\CalendarVisibility::apply(EventSchedule::query(), $user),
             $start->toDateString(),
             $end->toDateString()
         );
@@ -3495,7 +3361,10 @@ class DashboardController extends Controller
     /** Catatan realisasi rapat hanya tersedia untuk admin dan jika tabel ada. */
     private function loadMeetingRecords(mixed $user, Carbon $start, Carbon $end): Collection
     {
-        if (!in_array($user->role, ['admin', 'superadmin'], true) ||
+        if (!\App\Services\CalendarVisibility::privateAccess($user)) {
+            return collect();
+        }
+        if (!app(\App\Services\ServiceReportAccess::class)->agendas($user) || !in_array($user->role, ['admin', 'superadmin'], true) ||
             !\Illuminate\Support\Facades\Schema::hasTable('meeting_records')) {
             return collect();
         }
@@ -3506,7 +3375,10 @@ class DashboardController extends Controller
 
     private function buildMeetingSummary(mixed $user, Carbon $start, Carbon $end): array
     {
-        $available = in_array($user->role, ['admin', 'superadmin'], true) &&
+        if (!\App\Services\CalendarVisibility::privateAccess($user)) {
+            return ['available' => false, 'held' => null];
+        }
+        $available = app(\App\Services\ServiceReportAccess::class)->agendas($user) && in_array($user->role, ['admin', 'superadmin'], true) &&
             \Illuminate\Support\Facades\Schema::hasTable('meeting_records');
         if (!$available) return ['available' => false, 'held' => null];
         return [

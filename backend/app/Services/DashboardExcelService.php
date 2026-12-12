@@ -3053,8 +3053,8 @@ class DashboardExcelService
     {
         $parts = [];
         foreach ([
-            ["INT($cell/86400)", 'hari'],
-            ["INT(MOD($cell,86400)/3600)", 'jam'],
+            ["INT($cell/28800)", 'hari kerja'],
+            ["INT(MOD($cell,28800)/3600)", 'jam'],
             ["INT(MOD($cell,3600)/60)", 'menit'],
             ["MOD($cell,60)", 'detik'],
         ] as [$number, $unit]) {
@@ -3078,57 +3078,74 @@ class DashboardExcelService
         $summary = $book->getSheetByName('Ringkasan SLA');
         $visibleCount = count($tables[1]['headers']);
 
+        $keys = [
+            'approval', 'service', 'approval_period', 'service_period',
+            'group', 'approval_target', 'service_target',
+            'service_applicable', 'late_period',
+        ];
+
         $columns = [];
 
-        foreach (['approval','service','approval_period','service_period','group'] as $index => $key) {
-            $columns[$key] = Coordinate::stringFromColumnIndex($visibleCount + $index + 1);
+        foreach ($keys as $index => $key) {
+            $column = Coordinate::stringFromColumnIndex(
+                $visibleCount + $index + 1
+            );
+
+            $columns[$key] = $column;
+            $this->hiddenColumns($detail, [$column => $key]);
         }
 
-        $this->hiddenColumns($detail, [
-            $columns['approval'] => 'Detik approval',
-            $columns['service'] => 'Detik pelayanan',
-            $columns['approval_period'] => 'Approval valid dalam periode',
-            $columns['service_period'] => 'Pelayanan valid dalam periode',
-            $columns['group'] => 'ID kelompok laporan',
-        ]);
-
         $this->hiddenColumns($summary, [
-            'E' => 'Rata-rata approval (detik)',
-            'F' => 'Rata-rata pelayanan (detik)',
-            'G' => 'ID kelompok laporan',
+            'F' => 'Rata-rata approval (detik)',
+            'G' => 'Rata-rata pelayanan (detik)',
+            'H' => 'ID kelompok laporan',
         ]);
 
-        foreach ($tables[1]['metrics'] as $index => [$approval, $service, $inApproval, $inService, $group]) {
+        foreach ($tables[1]['metrics'] as $index => $metrics) {
             $row = $index + 2;
 
-            if ($approval !== null) {
-                $detail->setCellValue($columns['approval'] . $row, $approval);
+            foreach (array_slice($keys, 0, 8) as $i => $key) {
+                if (($metrics[$i] ?? null) !== null) {
+                    $detail->setCellValue(
+                        $columns[$key] . $row,
+                        $metrics[$i]
+                    );
+                }
             }
 
-            if ($service !== null) {
-                $detail->setCellValue($columns['service'] . $row, $service);
-            }
+            $approval = $columns['approval'] . $row;
+            $service = $columns['service'] . $row;
+            $approvalTarget = $columns['approval_target'] . $row;
+            $serviceTarget = $columns['service_target'] . $row;
+            $applicable = $columns['service_applicable'] . $row;
+
+            $appLate =
+                "AND(ISNUMBER($approval),ISNUMBER($approvalTarget),$approval>$approvalTarget)";
+
+            $svcLate =
+                "AND($applicable=1,ISNUMBER($service),ISNUMBER($serviceTarget),$service>$serviceTarget)";
+
+            $valid =
+                "AND(ISNUMBER($approval),ISNUMBER($approvalTarget),OR($applicable=0,AND(ISNUMBER($service),ISNUMBER($serviceTarget))))";
 
             $detail->setCellValue(
-                $columns['approval_period'] . $row,
-                (int) ($approval !== null && $inApproval)
+                "L$row",
+                "=IF(OR($appLate,$svcLate),\"Ya\",IF($valid,\"Tidak\",\"\"))"
             );
 
             $detail->setCellValue(
-                $columns['service_period'] . $row,
-                (int) ($service !== null && $inService)
+                $columns['late_period'] . $row,
+                "=IF(OR(AND({$columns['approval_period']}$row=1,$appLate),AND({$columns['service_period']}$row=1,$svcLate)),1,0)"
             );
-
-            $detail->setCellValue($columns['group'] . $row, $group);
 
             $detail->setCellValue(
                 "G$row",
-                $this->durationFormula($columns['approval'] . $row)
+                $this->durationFormula($approval)
             );
 
             $detail->setCellValue(
                 "J$row",
-                $this->durationFormula($columns['service'] . $row)
+                $this->durationFormula($service)
             );
         }
 
@@ -3140,20 +3157,25 @@ class DashboardExcelService
         foreach ($tables[0]['groups'] as $index => $group) {
             $row = $index + 2;
 
-            $summary->setCellValue("G$row", $group);
+            $summary->setCellValue("H$row", $group);
 
             $summary->setCellValue(
                 "B$row",
-                "=COUNTIF({$range($columns['group'])},G$row)"
+                "=COUNTIF({$range($columns['group'])},H$row)"
+            );
+
+            $summary->setCellValue(
+                "E$row",
+                "=COUNTIFS({$range($columns['group'])},H$row,{$range($columns['late_period'])},1)"
             );
 
             foreach ([
-                ['C','E','approval','approval_period'],
-                ['D','F','service','service_period'],
-            ] as [$visible,$helper,$seconds,$flag]) {
+                ['C', 'F', 'approval', 'approval_period'],
+                ['D', 'G', 'service', 'service_period'],
+            ] as [$visible, $helper, $seconds, $flag]) {
                 $summary->setCellValue(
                     "$helper$row",
-                    "=IFERROR(ROUND(AVERAGEIFS({$range($columns[$seconds])},{$range($columns['group'])},G$row,{$range($columns[$flag])},1),0),\"\")"
+                    "=IFERROR(ROUND(AVERAGEIFS({$range($columns[$seconds])},{$range($columns['group'])},H$row,{$range($columns[$flag])},1),0),\"\")"
                 );
 
                 $summary->setCellValue(
@@ -3163,16 +3185,14 @@ class DashboardExcelService
             }
         }
 
-        foreach (['C','D'] as $column) {
-            $summary->getColumnDimension($column)->setWidth(43);
+        foreach (['C', 'D', 'E'] as $column) {
+            $summary->getColumnDimension($column)->setWidth(38);
         }
 
         foreach (range(7, $visibleCount) as $index) {
-            $column = Coordinate::stringFromColumnIndex($index);
-
-            $detail->getColumnDimension($column)
-                ->setVisible(true)
-                ->setWidth(36);
+            $detail->getColumnDimension(
+                Coordinate::stringFromColumnIndex($index)
+            )->setVisible(true)->setWidth(36);
         }
 
         $lastColumn = Coordinate::stringFromColumnIndex($visibleCount);
@@ -3181,7 +3201,6 @@ class DashboardExcelService
             ->getAlignment()
             ->setWrapText(true);
     }
-
     private function applyDashboardFormulas(
         Spreadsheet $book, Collection $requests, array $filters, array $report
     ): void {
