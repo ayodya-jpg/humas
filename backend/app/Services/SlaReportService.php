@@ -51,6 +51,17 @@ class SlaReportService
     |--------------------------------------------------------------------------
     */
 
+    public function transactionData(\Illuminate\Database\Eloquent\Model $model): array
+    {
+        return match (true) {
+            $model instanceof Order => $this->normalizeOrder($model),
+            $model instanceof HumasServiceRequest => $this->normalizeHumas($model),
+            $model instanceof BorrowRequest => $this->normalizeBorrow($model),
+            $model instanceof EventScheduleRequest => $this->normalizeSchedule($model),
+            default => throw new \InvalidArgumentException('Model SLA tidak dikenal.'),
+        };
+    }
+
     private function parseDay(
         string $value
     ): DateTimeImmutable {
@@ -130,6 +141,11 @@ class SlaReportService
     private function validateAccess(
         User $actor
     ): void {
+        abort_if(
+            app(\App\Services\ServiceReportAccess::class)->personal($actor),
+            403,
+            'Akun user hanya dapat melihat ketentuan SLA.'
+        );
 
         abort_unless(
             $this->can($actor, 'dashboard.view') &&
@@ -452,7 +468,7 @@ class SlaReportService
                     'schedule_request',
 
                 'code' =>
-                    'JDL-' . $item->id,
+                    $item->request_code ?: 'JDL-' . $item->id,
 
                 'requester' =>
                     $item->requester?->name,
@@ -970,6 +986,12 @@ class SlaReportService
                 self::LABELS[$type]
             );
 
+            $targets = app(ServiceSlaTargets::class)->evaluate($item, $result);
+
+            $lateInPeriod =
+                ($approvalInPeriod && $targets['approval'] === true) ||
+                ($serviceInPeriod && $targets['service'] === true);
+
             $finalSubmitted = $result['latest_submitted_at'];
             [$revisionDates] = $this->revisionDateColumns($item);
             $groupKey = $type . ':' . $label;
@@ -1022,6 +1044,8 @@ class SlaReportService
                 $serviceSeconds !== null
                     ? $result['service_duration']
                     : '-',
+                $item['code'] ?? '-',
+                $targets['any'] === null ? '' : ($targets['any'] ? 'Ya' : 'Tidak'),
             ];
 
             /*
@@ -1036,6 +1060,8 @@ class SlaReportService
                 $detail[array_key_last($detail)][] = [
                     $approvalSeconds, $serviceSeconds,
                     (int) $approvalInPeriod, (int) $serviceInPeriod, $groupId,
+                    $targets['approval_target'], $targets['service_target'],
+                    (int) $targets['service_applicable'],
                 ];
             }
 
@@ -1065,6 +1091,7 @@ class SlaReportService
                 'excel_id' => $groupId,
 
                 'request_count' => 0,
+                'late_count' => 0,
 
                 'approval_total' => 0,
 
@@ -1079,6 +1106,7 @@ class SlaReportService
             ];
 
             $groups[$groupKey]['request_count']++;
+            $groups[$groupKey]['late_count'] += (int) $lateInPeriod;
 
             if (
                 $approvalInPeriod &&
@@ -1126,6 +1154,7 @@ class SlaReportService
                         $group['service_count']
                     )
                     : '-',
+                $group['late_count'],
             ];
             if ($forExcel) {
                 $summary[array_key_last($summary)][] = $group['excel_id'];
@@ -1169,10 +1198,11 @@ class SlaReportService
                     'Rata-rata Durasi Approval',
 
                     'Rata-rata Durasi Pelayanan / Pekerjaan',
+                    'Jumlah Pengajuan Melebihi SLA',
                 ],
 
-                'rows' => $forExcel ? array_map(fn ($r) => array_slice($r, 0, 4), $summary) : $summary,
-                ...($forExcel ? ['groups' => array_column($summary, 4)] : []),
+                'rows' => $forExcel ? array_map(fn ($r) => array_slice($r, 0, 5), $summary) : $summary,
+                ...($forExcel ? ['groups' => array_column($summary, 5)] : []),
             ],
 
             [
@@ -1198,6 +1228,8 @@ class SlaReportService
                     'Tanggal Selesai',
 
                     'Durasi Pelayanan / Pekerjaan',
+                    'Nomor Tiket',
+                    'Melebihi SLA',
                     ...($hasResultRevisions ? [
                         'Tanggal Permintaan Revisi Hasil',
                         'Catatan Revisi Hasil',
@@ -1206,10 +1238,10 @@ class SlaReportService
                 ],
 
                 'rows' => array_map(fn ($r) => array_merge(
-                    array_slice($r, 0, 10),
-                    $hasResultRevisions ? $r[$forExcel ? 11 : 10] : []
+                    array_slice($r, 0, 12),
+                    $hasResultRevisions ? $r[$forExcel ? 13 : 12] : []
                 ), $detail),
-                ...($forExcel ? ['metrics' => array_column($detail, 10)] : []),
+                ...($forExcel ? ['metrics' => array_column($detail, 12)] : []),
             ],
         ];
     }

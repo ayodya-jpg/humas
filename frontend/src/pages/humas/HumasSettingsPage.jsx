@@ -5,7 +5,9 @@ import {
     useState,
 } from 'react';
 
+import DashboardAttachSettings from '../../components/DashboardAttachSettings';
 import api from '../../api/axios';
+
 
 import {
     closeAlert,
@@ -1039,7 +1041,11 @@ export default function HumasSettingsPage() {
                 </div>
             </section>
 
+            <DashboardAttachSettings />
+
             {/* HUMAS COUNTER */}
+
+            
 
             <section className="row g-3 mb-4">
                 <div className="col-md-4">

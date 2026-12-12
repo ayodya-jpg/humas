@@ -29,7 +29,7 @@ class CalendarExportController extends Controller
         $file = null;
         try {
             if ($agendaAccess) {
-                $query = CalendarSpan::filter(EventSchedule::query(), $dates['start'], $dates['end']);
+                $query = CalendarSpan::filter(\App\Services\CalendarVisibility::apply(EventSchedule::query(), $actor), $dates['start'], $dates['end']);
                 $internal = $actor !== null;
                 if (!$internal) $query->where('is_public', true);
                 $rows = $query->orderBy('event_date')->orderBy('id')->get();
@@ -45,7 +45,7 @@ class CalendarExportController extends Controller
                         $r->all_day ? 'Sepanjang Hari' : $r->start_time,
                         $r->all_day ? '-' : $r->end_time,
                         $internal ? $r->requester_unit : '-', $internal ? $r->pic_name : '-',
-                        $r->location,$r->agenda_type,$r->description,$r->is_public ? 'Publik' : 'Internal',
+                        $r->location,$r->agenda_type,$r->description,$r->is_public ? 'Publik' : 'Privat',
                         ...($other ? [$r->evidence_link] : []),
                     ])->values()->all());
                 }
@@ -62,8 +62,38 @@ class CalendarExportController extends Controller
                     $summary->setCellValue("B$r", '=' . implode('+', $parts));
                 }
             }
+            if ($agendaAccess) {
+                $calendarRows = app(\App\Services\CalendarAudienceEvents::class)
+                    ->events($actor, $dates['start'], $dates['end'], false);
+
+                foreach ([
+                    'humas' => 'Liputan HUMAS',
+                    'merchandise' => 'Merchandise',
+                    'borrowing' => 'Peminjaman SEKPiM',
+                    'asset_request' => 'Request Kop, Amplop & Map',
+                    'pending_schedule' => 'Pengajuan Jadwal Direktorat',
+                ] as $source => $label) {
+                    $items = $calendarRows->where(
+                        'extendedProps.source_type',
+                        $source
+                    );
+
+                    $this->sheet(
+                        $book,
+                        $label,
+                        ['Kegiatan', 'Tanggal Mulai', 'Tanggal Selesai', 'Status'],
+                        $items->map(fn ($event) => [
+                            $event['title'],
+                            $event['extendedProps']['event_date'],
+                            $event['extendedProps']['event_end_date'],
+                            $event['extendedProps']['status'],
+                        ])->values()->all()
+                    );
+                }
+            }
+
             if ($contentAccess) {
-                $items = CalendarSpan::filter(CalendarContent::query(), $dates['start'], $dates['end'])
+                $items = CalendarSpan::filter(CalendarContent::query()->tap(fn($q)=>app(\App\Services\CalendarActivityPrivacy::class)->scope($q,'content',$actor)), $dates['start'], $dates['end'])
                     ->orderBy('event_date')->orderBy('id')->get();
                 $this->sheet($book, 'Calendar of Content', [
                     'Judul','Tanggal Mulai','Tanggal Selesai','Jam Mulai','Jam Selesai',

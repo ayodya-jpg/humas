@@ -267,6 +267,7 @@ class EventScheduleRequestController extends Controller
 
         return [
             'id' => $scheduleRequest->id,
+            'request_code' => $scheduleRequest->request_code,
             'requested_by' => $scheduleRequest->requested_by,
             'requester_name' => $scheduleRequest->requester?->name,
 
@@ -885,6 +886,17 @@ private function serveDocument(
 
         if (isset($result['conflict'])) {
             $conflict = $result['conflict'];
+
+            if (
+                !\App\Services\CalendarVisibility::canRead($conflict, $request->user())
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'SCHEDULE_CONFLICT',
+                    'message' => 'Pengajuan belum dapat disetujui karena waktu yang dipilih tidak tersedia.',
+                    'data' => ['conflict' => null],
+                ], 409);
+            }
 
             return response()->json([
                 'success' => false,

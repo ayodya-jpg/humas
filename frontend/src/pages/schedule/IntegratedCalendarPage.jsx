@@ -16,6 +16,8 @@ import interactionPlugin from '@fullcalendar/react/interaction';
 import listPlugin from '@fullcalendar/react/list';
 
 import api from '../../api/axios';
+import CalendarActivityPrivacyEditor from '../../components/CalendarActivityPrivacyEditor';
+import CalendarActivityPrivacyManager from '../../components/CalendarActivityPrivacyManager';
 
 const SOURCES = [
     {
@@ -234,6 +236,7 @@ export default function IntegratedCalendarPage() {
         if (!selected) return null;
 
         const id = selectedProps.source_id;
+        if (!id || selectedProps.availability_only) return null;
 
         if (selectedProps.source_type === 'directorate') {
             if (selectedProps.record_type === 'pending_request') {
@@ -256,6 +259,8 @@ export default function IntegratedCalendarPage() {
 
     return (
         <div className="integrated-calendar-page">
+            <CalendarActivityPrivacyManager range={range} onSaved={loadEvents} />
+
             <header className="ic-header">
                 <div>
                     <span className="badge bg-danger-subtle text-danger rounded-pill px-3 py-2 mb-2">
@@ -648,6 +653,20 @@ export default function IntegratedCalendarPage() {
                             )}
                         </div>
 
+                        {selectedProps.can_manage_privacy && (
+                            <div className="px-3 pb-3">
+                                <CalendarActivityPrivacyEditor
+                                    type={selectedProps.privacy_type}
+                                    id={selectedProps.privacy_id}
+                                    detailUrl={getDetailLink()}
+                                    onSaved={async () => {
+                                        setSelected(null);
+                                        await loadEvents();
+                                    }}
+                                />
+                            </div>
+                        )}
+
                         <div className="ic-modal-footer">
                             <button
                                 type="button"
@@ -657,7 +676,7 @@ export default function IntegratedCalendarPage() {
                                 Tutup
                             </button>
 
-                            {getDetailLink() && (
+                            {!selectedProps.can_manage_privacy && getDetailLink() && (
                                 <Link
                                     to={getDetailLink()}
                                     className="btn btn-danger rounded-pill"

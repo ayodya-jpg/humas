@@ -396,7 +396,7 @@ function normalizeDirectorateSchedule(item) {
         serviceIcon: SERVICE_TYPES.directorate_schedule.icon,
         serviceColor: 'danger',
 
-        requestCode: `JAD-${String(item.id).padStart(4, '0')}`,
+        requestCode: item.request_code || `JAD-${String(item.id).padStart(4, '0')}`,
 
         requestTitle:
             item.title ||

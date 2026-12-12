@@ -12,6 +12,41 @@ use Illuminate\Database\Eloquent\Model;
 
 class ServiceActionObserver
 {
+    public function creating(Model $model): void
+    {
+        $targets = app(\App\Services\ServiceSlaTargets::class);
+        $service = $targets->service($model);
+        $field = \App\Services\ServiceSlaTargets::SERVICES[$service][2];
+
+        $model->setAttribute(
+            $field,
+            app(\App\Services\AnnualServiceTicket::class)->issue($service)
+        );
+
+        $model->setAttribute(
+            'sla_policy_snapshot',
+            json_encode($targets->snapshot($service), JSON_THROW_ON_ERROR)
+        );
+    }
+
+    public function updating(Model $model): void
+    {
+        $targets = app(\App\Services\ServiceSlaTargets::class);
+
+        $field = \App\Services\ServiceSlaTargets::SERVICES[
+            $targets->service($model)
+        ][2];
+
+        if (
+            $model->isDirty($field) ||
+            $model->isDirty('sla_policy_snapshot')
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'ticket' => 'Nomor tiket dan target SLA historis tidak dapat diubah.',
+            ]);
+        }
+    }
+
     private function service(Model $model): ?string
     {
         return match (true) {
@@ -49,7 +84,7 @@ class ServiceActionObserver
                 => $model->borrow_code ?: "BRW-{$model->id}",
 
             $model instanceof EventScheduleRequest
-                => "JAD-{$model->id}",
+                => $model->request_code ?: "JAD-{$model->id}",
 
             default => "#{$model->id}",
 

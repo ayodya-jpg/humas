@@ -189,6 +189,10 @@ const PERMISSION_LABELS = {
         icon: 'bi-clock-history',
     },
 
+    'sla.settings.manage': {
+        label: 'Kelola Target SLA',
+        icon: 'bi-sliders',
+    },
     'dashboard.sla.export': {
         label: 'Export Excel SLA',
         icon: 'bi-file-earmark-excel',
@@ -396,6 +400,7 @@ const PERMISSION_GROUPS = [
             'dashboard.view',
             'dashboard.sla.view',
             'dashboard.sla.export',
+            'sla.settings.manage',
         ],
     },
     {

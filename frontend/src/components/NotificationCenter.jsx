@@ -446,6 +446,13 @@ export default function NotificationCenter({ currentUser }) {
         currentUser, 'products.view'
     );
 
+    const canViewSla = isAdminArea && [
+        'approval.merchandise.view',
+        'approval.humas.view',
+        'approval.borrowing.view',
+        'approval.directorate.view',
+    ].some(permission => hasPermission(currentUser, permission));
+
     const refresh = useCallback(async () => {
         const token = localStorage.getItem('admin_token');
 
@@ -461,6 +468,13 @@ export default function NotificationCenter({ currentUser }) {
         const calls = [
             { key: 'reads', request: api.get('/notification-reads') },
         ];
+
+        if (canViewSla) {
+            calls.push({
+                key: 'sla',
+                request: api.get('/sla/notifications'),
+            });
+        }
 
         if (canViewHistory) {
             calls.push(
@@ -558,6 +572,7 @@ export default function NotificationCenter({ currentUser }) {
             );
 
             const result = [
+                ...(data.sla || []),
                 ...buildUserNotifications(
                     data.myOrders || [], 'merchandise', basePath
                 ),
@@ -615,6 +630,7 @@ export default function NotificationCenter({ currentUser }) {
             }
         }
     }, [
+        canViewSla,
         basePath,
         canViewSchedules,
         canViewHistory,

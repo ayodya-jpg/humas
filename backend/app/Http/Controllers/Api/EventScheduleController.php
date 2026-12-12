@@ -120,8 +120,8 @@ class EventScheduleController extends Controller
             ],
         ]);
 
-        $query = EventSchedule::query()
-            ->where('is_public', true);
+        $query = EventSchedule::query()->tap(fn ($query) => \App\Services\CalendarVisibility::apply($query, null))
+;
 
         $this->applyDateFilters($query, $validated);
 
@@ -179,7 +179,7 @@ class EventScheduleController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $query = EventSchedule::query()
+        $query = EventSchedule::query()->tap(fn ($query) => \App\Services\CalendarVisibility::apply($query, $request->user()))
             ->with([
                 'createdBy:id,name',
                 'updatedBy:id,name',
@@ -271,6 +271,10 @@ class EventScheduleController extends Controller
         Request $request,
         EventSchedule $eventSchedule
     ) {
+        \App\Services\CalendarVisibility::ensureReadable(
+            $eventSchedule,
+            $request->user()
+        );
         $canManage = $this->canManage($request);
 
         $canViewDetails = $this->canViewDetails(
@@ -308,7 +312,7 @@ class EventScheduleController extends Controller
         if ($canViewHistory) {
             $eventSchedule->load([
                 'histories' => fn ($query) =>
-                    $query->with('user:id,name')->latest(),
+                    $query->tap(fn ($history) => \App\Services\CalendarVisibility::history($history, $request->user()))->with('user:id,name')->latest(),
             ]);
         }
 
@@ -489,6 +493,14 @@ class EventScheduleController extends Controller
         EventSchedule $conflict,
         string $requestedDirectorate
     ): void {
+        if (!\App\Services\CalendarVisibility::canRead($conflict, request()->user())) {
+            throw new HttpResponseException(response()->json([
+                'success' => false,
+                'code' => 'SCHEDULE_CONFLICT',
+                'message' => 'Waktu yang dipilih tidak tersedia.',
+                'data' => ['conflict' => null],
+            ], 409));
+        }
         $conflictLabel = $this->directorateLabel(
             $conflict->directorate
         );
@@ -853,7 +865,7 @@ class EventScheduleController extends Controller
             ],
         ]);
 
-        $query = EventScheduleHistory::query()
+        $query = EventScheduleHistory::query()->tap(fn ($query) => \App\Services\CalendarVisibility::history($query, $request->user()))
             ->with([
                 'user:id,name',
                 'eventSchedule:id,directorate',
@@ -1039,6 +1051,11 @@ class EventScheduleController extends Controller
 
             $data['updated_at'] = $event->updated_at
                 ?->toISOString();
+        }
+
+        if ($includeAdminData) {
+            $data['calendar_privacy'] = app(\App\Services\CalendarActivityPrivacy::class)
+                ->meta('agenda', $event, request()->user());
         }
 
         return $data;

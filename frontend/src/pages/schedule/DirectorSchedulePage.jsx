@@ -1,4 +1,6 @@
 import CalendarContentTools from '../../components/CalendarContentTools';
+import CalendarActivityPrivacyEditor from '../../components/CalendarActivityPrivacyEditor';
+import CalendarActivityPrivacyManager from '../../components/CalendarActivityPrivacyManager';
 import { dateRangeLabel, validCalendarRange, calendarConflict } from '../../utils/calendarSpan';
 import { hasPermission as areaHasPermission, getStoredUser as getAreaUser } from '../../components/ProtectedRoute';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -1816,6 +1818,7 @@ export default function DirectorSchedulePage() {
                 </div>
 
                 <div className="d-flex gap-2 flex-wrap">
+                    <CalendarActivityPrivacyManager range={calendarRange} onSaved={refresh} />
                                         <CalendarContentTools
                         range={calendarRange}
                         onEvents={setContentEvents}
@@ -2759,8 +2762,22 @@ export default function DirectorSchedulePage() {
                                 </div>
                             </div>
 
+                            {selectedProps.can_manage_privacy && (
+                                <div className="px-3 pb-3">
+                                    <CalendarActivityPrivacyEditor
+                                        type={selectedProps.privacy_type}
+                                        id={selectedProps.privacy_id}
+                                        detailUrl={detailUrl}
+                                        onSaved={async () => {
+                                            setSelectedIntegrated(null);
+                                            await refresh();
+                                        }}
+                                    />
+                                </div>
+                            )}
+
                             <div className="modal-footer">
-                                {detailUrl && (
+                                {!selectedProps.can_manage_privacy && detailUrl && (
                                     <Link
                                         className="btn btn-danger rounded-pill"
                                         to={detailUrl}
@@ -2878,9 +2895,13 @@ export default function DirectorSchedulePage() {
                                                 ],
                                                 [
                                                     'Visibilitas',
-                                                    form.is_public
-                                                        ? 'Publik'
-                                                        : 'Internal',
+                                                    selectedOfficial?.calendar_privacy
+                                                        ? ({
+                                                            off: 'Publik nonaktif',
+                                                            login: 'Aktif Login',
+                                                            all: 'Aktif Semua',
+                                                        }[selectedOfficial.calendar_privacy.public_mode])
+                                                        : (form.is_public ? 'Publik' : 'Privat'),
                                                 ],
                                             ].map(([label, value]) => (
                                                 <div
@@ -3361,37 +3382,26 @@ export default function DirectorSchedulePage() {
                                                 </div>
                                             )}
 
-                                            {/* PUBLIK */}
-
-                                            <div className="col-12">
-                                                <div className="form-check form-switch">
-                                                    <input
-                                                        className="form-check-input"
-                                                        id="schedulePublic"
-                                                        type="checkbox"
-                                                        checked={form.is_public}
-
-                                                        onChange={e =>
-                                                            setForm(old => ({
-                                                                ...old,
-                                                                is_public:
-                                                                    e.target.checked,
-                                                            }))
-                                                        }
-                                                    />
-
-                                                    <label
-                                                        className="form-check-label"
-                                                        htmlFor="schedulePublic"
-                                                    >
-                                                        Tampilkan di Halaman Login (Publik)
-                                                    </label>
-                                                </div>
+                                            <div className="col-12 small text-muted">
+                                                Privasi aktivitas diatur melalui detail kegiatan di kalender.
                                             </div>
                                         </>
                                     )}
                                 </div>
                             </div>
+
+                            {detailMode && canManage && form.id && (
+                                <div className="px-3 pb-3">
+                                    <CalendarActivityPrivacyEditor
+                                        type="agenda"
+                                        id={form.id}
+                                        onSaved={async () => {
+                                            closeModal();
+                                            await refresh();
+                                        }}
+                                    />
+                                </div>
+                            )}
 
                             {/* FOOTER AGENDA DIREKTORAT */}
 

@@ -300,9 +300,9 @@ class ServiceSlaCalculator
 
         }
 
-        $days = intdiv($seconds, 86400);
+        $days = intdiv($seconds, 28800);
         $hours = intdiv(
-            $seconds % 86400,
+            $seconds % 28800,
             3600
         );
 
@@ -314,7 +314,7 @@ class ServiceSlaCalculator
         $remaining =
             $seconds % 60;
 
-        $parts = $days ? [$days . ' hari'] : [];
+        $parts = $days ? [$days . ' hari kerja'] : [];
 
         if ($hours > 0) {
 

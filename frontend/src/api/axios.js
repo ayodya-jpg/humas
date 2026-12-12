@@ -1,3 +1,4 @@
+import { confirmLateSla } from '../utils/slaConfirmation';
 import axios from 'axios';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -301,6 +302,14 @@ api.interceptors.response.use(
     */
 
     (error) => {
+        if (
+            error?.response?.status === 409 &&
+            error.response.data?.code === 'SLA_CONFIRM_REQUIRED' &&
+            !error.config?.__slaConfirmed
+        ) {
+            return confirmLateSla(api, error);
+        }
+
         const status =
             error?.response?.status;
 

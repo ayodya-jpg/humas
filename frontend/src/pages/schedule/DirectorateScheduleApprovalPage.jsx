@@ -1170,6 +1170,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                             <span className="fw-semibold text-muted text-break">
                                 {selected.title || 'Pengajuan Jadwal'}
+                                <span className="d-block small">{selected.request_code || `JAD-${selected.id}`}</span>
                             </span>
 
                             <StatusBadge
@@ -2019,6 +2020,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                             renderCells={item => [
                                 <CompactPrimary
                                     title={item.title}
+                                    subtitle={item.request_code || `JAD-${item.id}`}
                                 />,
 
                                 item.requester_name || '-',

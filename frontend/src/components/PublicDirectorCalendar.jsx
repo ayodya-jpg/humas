@@ -2,6 +2,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 
@@ -59,6 +60,12 @@ const DIRECTORATE_OPTIONS = [
         shortLabel: 'WADIR II',
         icon: 'bi-person-workspace',
     },
+    { value: 'lainnya', label: 'Lainnya', shortLabel: 'LAINNYA', icon: 'bi-calendar-event' },
+    { value: 'humas', label: 'HUMAS', shortLabel: 'HUMAS', icon: 'bi-camera-reels' },
+    { value: 'merchandise', label: 'Merchandise', shortLabel: 'MERCHANDISE', icon: 'bi-gift' },
+    { value: 'borrowing', label: 'Peminjaman', shortLabel: 'PEMINJAMAN', icon: 'bi-box' },
+    { value: 'asset_request', label: 'Kop, Amplop & Map', shortLabel: 'REQUEST', icon: 'bi-envelope' },
+    { value: 'pending_schedule', label: 'Pengajuan Jadwal', shortLabel: 'PENGAJUAN', icon: 'bi-calendar' },
 ];
 
 /*
@@ -270,6 +277,9 @@ export default function PublicDirectorCalendar() {
     |--------------------------------------------------------------------------
     */
 
+    const audienceSequence = useRef(0);
+    const [publicRange, setPublicRange] = useState(null);
+
     const [
         events,
         setEvents,
@@ -317,6 +327,7 @@ export default function PublicDirectorCalendar() {
     const loadEvents =
         useCallback(
             async () => {
+                const sequence = ++audienceSequence.current;
                 try {
                     setLoading(
                         true
@@ -339,9 +350,11 @@ export default function PublicDirectorCalendar() {
                      */
                     const response =
                         await api.get(
-                            '/event-schedules/public'
+                            '/calendar/public',
+                            { params: publicRange || undefined }
                         );
 
+                    if (sequence !== audienceSequence.current) return;
                     const nextEvents =
                         extractEvents(
                             response
@@ -353,6 +366,7 @@ export default function PublicDirectorCalendar() {
                 } catch (
                     requestError
                 ) {
+                    if (sequence !== audienceSequence.current) return;
                     console.error(
                         'Public directorate calendar error:',
                         requestError
@@ -369,17 +383,18 @@ export default function PublicDirectorCalendar() {
                         true
                     );
                 } finally {
-                    setLoading(
+                    if (sequence === audienceSequence.current) setLoading(
                         false
                     );
                 }
             },
-            []
+            [publicRange]
         );
 
     useEffect(
         () => {
             loadEvents();
+            return () => { audienceSequence.current += 1; };
         },
         [
             loadEvents,
@@ -396,6 +411,7 @@ export default function PublicDirectorCalendar() {
         useMemo(
             () => {
                 return {
+                    ...Object.fromEntries(DIRECTORATE_OPTIONS.map(item => [item.value, events.filter(event => event.directorate === item.value).length])),
                     semua:
                         events.length,
 
@@ -553,7 +569,7 @@ export default function PublicDirectorCalendar() {
             info
         ) => {
             const eventId =
-                Number(
+                String(
                     info
                         .event
                         .id
@@ -564,7 +580,7 @@ export default function PublicDirectorCalendar() {
                     (
                         item
                     ) =>
-                        Number(
+                        String(
                             item.id
                         ) ===
                         eventId
@@ -601,7 +617,7 @@ export default function PublicDirectorCalendar() {
     */
 
     if (
-        loading
+        loading && !publicRange && events.length === 0
     ) {
         return (
             <div className="public-director-calendar-loading">
@@ -649,7 +665,7 @@ export default function PublicDirectorCalendar() {
                     <div>
                         <div className="d-flex align-items-center flex-wrap gap-2 mb-2">
                             <span className="public-calendar-label">
-                                AGENDA PIMPINAN
+                                KALENDER PUBLIK
                             </span>
 
                             <span className="public-calendar-total">
@@ -663,11 +679,11 @@ export default function PublicDirectorCalendar() {
                         </div>
 
                         <h3 className="public-calendar-title">
-                            Jadwal Direktorat
+                            Kalender Kegiatan
                         </h3>
 
                         <p className="public-calendar-description">
-                            Agenda publik Direktur, Wakil Direktur I, Wakil Direktur II, dan agenda bersama Direktorat Telkom University Surabaya.
+                            Agenda publik dan jadwal layanan HUMAS & SEKPiM Telkom University Surabaya.
                         </p>
                     </div>
 
@@ -786,6 +802,18 @@ export default function PublicDirectorCalendar() {
                             dayGridPlugin,
                             interactionPlugin,
                         ]}
+                        datesSet={info => {
+                            const start = info.startStr.slice(0, 10);
+                            const exclusiveEnd = new Date(info.endStr.slice(0, 10) + 'T00:00:00Z');
+                            exclusiveEnd.setUTCDate(exclusiveEnd.getUTCDate() - 1);
+                            const end = exclusiveEnd.toISOString().slice(0, 10);
+
+                            setPublicRange(old =>
+                                old?.start === start && old?.end === end
+                                    ? old
+                                    : { start, end }
+                            );
+                        }}
                         initialView="dayGridMonth"
                         locale="id"
                         firstDay={1}
