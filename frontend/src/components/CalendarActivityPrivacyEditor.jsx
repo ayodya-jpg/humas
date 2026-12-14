@@ -9,17 +9,17 @@ export const privacyStyle = `
 .cap-line{display:flex;align-items:center;gap:9px;min-height:26px;flex-wrap:wrap}
 .cap-status{font-size:12px}
 .cap-help{font-size:11px;color:#6b7280;line-height:1.4;margin-top:5px;max-width:28ch}
-.cap-range{appearance:none;-webkit-appearance:none;width:82px;height:24px;border-radius:20px;background:#0d6efd;padding:3px;cursor:pointer;margin:0;flex-shrink:0}
+.cap-range{appearance:none;-webkit-appearance:none;width:82px;height:24px;border-radius: var(--ui-radius-pill);background:var(--ui-action-color);padding:3px;cursor:pointer;margin:0;flex-shrink:0}
 .cap-range::-webkit-slider-runnable-track{height:18px;background:transparent;border:0}
 .cap-range::-moz-range-track{height:18px;background:transparent;border:0}
 .cap-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003}
 .cap-range::-moz-range-thumb{width:18px;height:18px;border:0;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003}
 .cap-range:disabled{opacity:.5;cursor:default}
-.cap-switch{appearance:none;-webkit-appearance:none;position:relative;width:42px;height:24px;border-radius:20px;background:#d1d5db;margin:0;cursor:pointer;flex-shrink:0}
+.cap-switch{appearance:none;-webkit-appearance:none;position:relative;width:42px;height:24px;border-radius: var(--ui-radius-pill);background:#d1d5db;margin:0;cursor:pointer;flex-shrink:0}
 .cap-switch::before{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;box-shadow:0 1px 3px #0003;transition:transform .15s}
-.cap-switch:checked{background:#0d6efd}
+.cap-switch:checked{background:var(--ui-action-color)}
 .cap-switch:checked::before{transform:translateX(18px)}
-.cap-range:focus-visible,.cap-switch:focus-visible{outline:2px solid #0d6efd;outline-offset:3px}
+.cap-range:focus-visible,.cap-switch:focus-visible{outline:2px solid var(--ui-action-color);outline-offset:3px}
 `;
 
 const modes = ['off', 'login', 'all'];
@@ -234,7 +234,7 @@ export default function CalendarActivityPrivacyEditor({
                         <button
                             type="button"
                             className="btn btn-sm text-white"
-                            style={{ background: '#0d6efd' }}
+                            style={{ background: 'var(--ui-action-color)' }}
                             disabled={busy}
                             onClick={save}
                         >

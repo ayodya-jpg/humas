@@ -181,7 +181,7 @@ function InfoItem({
 
     return (
         <div className={fullWidth ? 'col-12' : 'col-md-6'}>
-            <div className="p-3 rounded-4 bg-light h-100">
+            <div className="p-3 ui-radius-panel bg-light h-100">
                 <div className="d-flex align-items-start gap-3">
                     <div className="detail-info-icon">
                         <i className={`bi ${icon}`} />
@@ -225,7 +225,7 @@ function FileCard({ label, name, path, color = 'danger' }) {
     const url = fileUrl(path);
     return (
         <div className="col-md-6">
-            <div className="border rounded-4 p-3 h-100 d-flex align-items-center gap-3">
+            <div className="border ui-radius-panel p-3 h-100 d-flex align-items-center gap-3">
                 <i className={`bi bi-file-earmark-text-fill fs-4 text-${color}`} />
                 <div className="flex-grow-1 min-w-0">
                     <small className="text-muted fw-bold d-block">{label}</small>
@@ -238,7 +238,7 @@ function FileCard({ label, name, path, color = 'danger' }) {
                         href={url}
                         target="_blank"
                         rel="noreferrer"
-                        className={`btn btn-sm btn-outline-${color} rounded-pill`}
+                        className={`btn btn-sm btn-outline-${color} ui-radius-control`}
                     >
                         Buka
                     </a>
@@ -254,7 +254,7 @@ function ItemTable({ title, items, label = 'Barang' }) {
     if (!Array.isArray(items) || items.length === 0) return null;
 
     return (
-        <section className="card border-0 shadow-sm rounded-5 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <h4 className="fw-black mb-4">{title}</h4>
                 <div className="table-responsive">
@@ -293,7 +293,7 @@ function RevisionHistory({ histories }) {
     if (!Array.isArray(histories) || histories.length === 0) return null;
 
     return (
-        <section className="card border-0 shadow-sm rounded-5 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <h4 className="fw-black mb-1">Riwayat Revisi</h4>
                 <p className="text-muted mb-4">
@@ -303,7 +303,7 @@ function RevisionHistory({ histories }) {
                     {histories.map((history, index) => (
                         <div
                             key={history.id || index}
-                            className="p-3 border bg-light rounded-4"
+                            className="p-3 border bg-light ui-radius-panel"
                         >
                             <div className="d-flex justify-content-between gap-2 mb-2">
                                 <strong className="text-info">
@@ -624,10 +624,10 @@ export default function MyRequestDetailPage() {
 
     if (!config) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <h4>Jenis pengajuan tidak dikenali</h4>
-                    <Link className="btn btn-danger rounded-pill" to={historyPath}>
+                    <Link className="btn btn-danger ui-radius-control" to={historyPath}>
                         Kembali ke Riwayat
                     </Link>
                 </div>
@@ -637,7 +637,7 @@ export default function MyRequestDetailPage() {
 
     if (loading) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-danger mb-3" />
                     <h5>Memuat detail pengajuan...</h5>
@@ -648,7 +648,7 @@ export default function MyRequestDetailPage() {
 
     if (error || !data) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <h4 className="fw-bold">Detail tidak dapat dimuat</h4>
                     <p className="text-muted">{error}</p>
@@ -686,7 +686,7 @@ export default function MyRequestDetailPage() {
     return (
         <div className="container-fluid px-0 my-detail-page">
             {/* HERO */}
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4 p-lg-5">
                     <div className="d-flex flex-wrap justify-content-between align-items-start gap-4">
                         <div className="d-flex align-items-center gap-3">
@@ -726,7 +726,7 @@ export default function MyRequestDetailPage() {
 
             {/* PENOLAKAN */}
             {data.status === 'rejected' && (
-                <div className="alert alert-danger border-0 shadow-sm rounded-4 p-4 mb-4">
+                <div className="alert alert-danger border-0 shadow-sm ui-radius-panel p-4 mb-4">
                     <h5 className="fw-black">
                         <i className="bi bi-x-circle-fill me-2" />
                         Pengajuan Ditolak
@@ -745,7 +745,7 @@ export default function MyRequestDetailPage() {
 
             {/* APPROVAL JADWAL */}
             {isSchedule && data.status === 'approved' && (
-                <div className="alert alert-success border-0 shadow-sm rounded-4 p-4 mb-4">
+                <div className="alert alert-success border-0 shadow-sm ui-radius-panel p-4 mb-4">
                     <h5 className="fw-black">
                         <i className="bi bi-calendar2-check-fill me-2" />
                         Jadwal Direktorat Disetujui
@@ -761,7 +761,7 @@ export default function MyRequestDetailPage() {
                     )}
                     <Link
                         to={`${basePath}/director-schedule`}
-                        className="btn btn-sm btn-success rounded-pill px-3"
+                        className="btn btn-sm btn-success ui-radius-control px-3"
                     >
                         Lihat Kalender
                     </Link>
@@ -779,7 +779,7 @@ export default function MyRequestDetailPage() {
             {/* REVISI MERCHANDISE */}
             {type === 'merchandise' && data.status === 'revision' && (
                 <>
-                    <div className="alert alert-info rounded-4 border-0 p-4 mb-4">
+                    <div className="alert alert-info ui-radius-panel border-0 p-4 mb-4">
                         <h5 className="fw-black">Pengajuan Perlu Direvisi</h5>
                         <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>
                             {data.admin_note || 'Silakan perbaiki data pengajuan.'}
@@ -794,7 +794,7 @@ export default function MyRequestDetailPage() {
 
             {/* HASIL HUMAS */}
             {type === 'humas' && data.status === 'completed' && (
-                <section className="card border-0 shadow-sm rounded-5 mb-4">
+                <section className="card border-0 shadow-sm ui-radius-card mb-4">
                     <div className="card-body p-4">
                         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                             <div>
@@ -812,7 +812,7 @@ export default function MyRequestDetailPage() {
                                     href={resultsLink}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="btn btn-success rounded-pill"
+                                    className="btn btn-success ui-radius-control"
                                 >
                                     Buka Link Hasil
                                 </a>
@@ -855,7 +855,7 @@ export default function MyRequestDetailPage() {
 
             {/* BUKTI SEKPiM */}
             {isBorrowing && (handover || (isBorrow && returnEvidence)) && (
-                <section className="card border-0 shadow-sm rounded-5 mb-4">
+                <section className="card border-0 shadow-sm ui-radius-card mb-4">
                     <div className="card-body p-4">
                         <h4 className="fw-black mb-3">
                             {isBorrow
@@ -887,7 +887,7 @@ export default function MyRequestDetailPage() {
             <div className="row g-4">
                 <div className="col-xl-8">
                     {/* INFORMASI */}
-                    <section className="card border-0 shadow-sm rounded-5 mb-4">
+                    <section className="card border-0 shadow-sm ui-radius-card mb-4">
                         <div className="card-body p-4">
                             <h4 className="fw-black mb-1">
                                 Informasi Pengajuan
@@ -1199,7 +1199,7 @@ export default function MyRequestDetailPage() {
 
                     {/* DOKUMEN PENDUKUNG */}
                     {!isSchedule && (
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Dokumen Pendukung
@@ -1222,7 +1222,7 @@ export default function MyRequestDetailPage() {
                                     {type === 'merchandise' &&
                                         data.handover_evidence_name && (
                                             <div className="col-md-6">
-                                                <div className="border rounded-3 p-3">
+                                                <div className="border ui-radius-panel p-3">
                                                     <div className="fw-semibold mb-1">
                                                         Bukti Penyerahan
                                                     </div>
@@ -1233,7 +1233,7 @@ export default function MyRequestDetailPage() {
 
                                                     <button
                                                         type="button"
-                                                        className="btn btn-sm btn-outline-success rounded-pill"
+                                                        className="btn btn-sm btn-outline-success ui-radius-control"
                                                         onClick={() =>
                                                             downloadMerchandiseHandover(data.id)
                                                         }
@@ -1282,14 +1282,14 @@ export default function MyRequestDetailPage() {
 
                 {/* KOLOM STATUS */}
                 <div className="col-xl-4">
-                    <section className="card border-0 shadow-sm rounded-5 mb-4">
+                    <section className="card border-0 shadow-sm ui-radius-card mb-4">
                         <div className="card-body p-4">
                             <h4 className="fw-black mb-1">Status Pengajuan</h4>
                             <p className="text-muted mb-4">
                                 Perkembangan proses pelayanan.
                             </p>
 
-                            <div className="rounded-4 bg-light p-4 text-center mb-4">
+                            <div className="ui-radius-panel bg-light p-4 text-center mb-4">
                                 <div
                                     className={`status-circle text-bg-${status[1]}`}
                                 >
@@ -1312,7 +1312,7 @@ export default function MyRequestDetailPage() {
                             </div>
 
                             {isSchedule && (
-                                <div className="p-3 bg-danger-subtle rounded-4 mb-4">
+                                <div className="p-3 bg-danger-subtle ui-radius-panel mb-4">
                                     <small className="text-muted d-block">
                                         Jadwal yang Diajukan
                                     </small>
@@ -1336,7 +1336,7 @@ export default function MyRequestDetailPage() {
                             )}
 
                             {type === 'merchandise' && data.pickup_date && (
-                                <div className="p-3 bg-primary-subtle rounded-4 mb-4">
+                                <div className="p-3 bg-primary-subtle ui-radius-panel mb-4">
                                     <small className="d-block text-muted">
                                         Pengambilan Merchandise
                                     </small>
@@ -1347,7 +1347,7 @@ export default function MyRequestDetailPage() {
                             )}
 
                             {isBorrowing && data.borrow_date && (
-                                <div className="p-3 bg-success-subtle rounded-4 mb-4">
+                                <div className="p-3 bg-success-subtle ui-radius-panel mb-4">
                                     <small className="d-block text-muted">
                                         Pengambilan Barang
                                     </small>
@@ -1372,18 +1372,18 @@ export default function MyRequestDetailPage() {
                         </div>
                     </section>
 
-                    <section className="card border-0 shadow-sm rounded-5">
+                    <section className="card border-0 shadow-sm ui-radius-card">
                         <div className="card-body p-4 d-grid gap-2">
                             <Link
                                 to={historyPath}
-                                className="btn btn-danger rounded-pill"
+                                className="btn btn-danger ui-radius-control"
                             >
                                 <i className="bi bi-arrow-left me-2" />
                                 Kembali ke Riwayat
                             </Link>
                             <button
                                 type="button"
-                                className="btn btn-outline-secondary rounded-pill"
+                                className="btn btn-outline-secondary ui-radius-control"
                                 onClick={() => navigate(dashboardPath)}
                             >
                                 <i className="bi bi-house-door-fill me-2" />
@@ -1405,7 +1405,7 @@ export default function MyRequestDetailPage() {
                     flex: 0 0 72px;
                     width: 72px;
                     height: 72px;
-                    border-radius: 18px;
+                    border-radius: var(--ui-radius-control);
                 }
 
                 .my-detail-page .detail-info-icon {
@@ -1457,7 +1457,7 @@ export default function MyRequestDetailPage() {
                     height: 40px;
                     background: #dcfce7;
                     color: #15803d;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     z-index: 1;
                 }
 

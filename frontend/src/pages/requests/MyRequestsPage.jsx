@@ -434,7 +434,7 @@ function normalizeDirectorateSchedule(item) {
 function StatisticCard({ label, value, icon, className }) {
     return (
         <div className="col-6 col-md-4 col-xl-2">
-            <div className="card border-0 shadow-sm rounded-4 h-100">
+            <div className="card border-0 shadow-sm ui-radius-card h-100">
                 <div className="card-body p-3 p-lg-4">
                     <div className="d-flex align-items-center justify-content-between gap-3">
                         <div>
@@ -686,7 +686,7 @@ export default function MyRequestsPage() {
     if (loading) {
         return (
             <div className="container-fluid px-0">
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body py-5 text-center">
                         <div className="spinner-border text-danger mb-3" />
 
@@ -707,7 +707,7 @@ export default function MyRequestsPage() {
         <div className="container-fluid px-0 my-requests-page">
             {/* HEADER */}
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4 p-lg-5">
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-4">
                         <div>
@@ -742,7 +742,7 @@ export default function MyRequestsPage() {
             {/* PERINGATAN ENDPOINT */}
 
             {endpointErrors.length > 0 && (
-                <div className="alert alert-warning border-0 rounded-4 shadow-sm mb-4">
+                <div className="alert alert-warning border-0 ui-radius-panel shadow-sm mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-exclamation-triangle-fill fs-4" />
 
@@ -810,7 +810,7 @@ export default function MyRequestsPage() {
 
             {/* PENCARIAN DAN FILTER */}
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="row g-3 align-items-end">
                         <div className="col-lg-5">
@@ -862,7 +862,7 @@ export default function MyRequestsPage() {
                             <div className="d-flex flex-wrap justify-content-lg-end gap-2">
                                 <button
                                     type="button"
-                                    className="btn btn-outline-secondary rounded-pill"
+                                    className="btn btn-outline-secondary ui-radius-control"
                                     onClick={resetFilters}
                                 >
                                     <i className="bi bi-arrow-counterclockwise me-2" />
@@ -871,7 +871,7 @@ export default function MyRequestsPage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-danger rounded-pill"
+                                    className="btn btn-danger ui-radius-control"
                                     onClick={() => fetchRequests(true)}
                                     disabled={refreshing}
                                 >
@@ -895,7 +895,7 @@ export default function MyRequestsPage() {
 
             {/* DAFTAR PENGAJUAN */}
 
-            <section className="card border shadow-sm rounded-3 overflow-hidden">
+            <section className="card border shadow-sm ui-radius-card overflow-hidden">
                 <div className="card-header bg-white border-0 p-3">
                     <div className="row align-items-center g-2">
                         <div className="col-md">
@@ -956,7 +956,7 @@ export default function MyRequestsPage() {
 
                             <button
                                 type="button"
-                                className="btn btn-outline-danger rounded-pill"
+                                className="btn btn-outline-danger ui-radius-control"
                                 onClick={resetFilters}
                             >
                                 Tampilkan Semua

@@ -1213,7 +1213,7 @@ export default function Sidebar({
 
                     {allowedGroups.length === 0 && (
                         <div className="p-3">
-                            <div className="alert alert-warning border-0 rounded-4 mb-0">
+                            <div className="alert alert-warning border-0 ui-radius-panel mb-0">
                                 <div className="fw-bold mb-1">
                                     Tidak ada menu
                                 </div>

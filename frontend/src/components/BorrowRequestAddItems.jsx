@@ -521,7 +521,7 @@ export default function BorrowRequestAddItems({
 
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-primary rounded-pill px-3"
+                        className="btn btn-sm btn-outline-primary ui-radius-control px-3"
                         disabled={
                             busy ||
                             loading ||
@@ -543,7 +543,7 @@ export default function BorrowRequestAddItems({
 
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                        className="btn btn-sm btn-outline-secondary ui-radius-control px-3"
                         onClick={() =>
                             setShowHistory(
                                 (previous) => !previous
@@ -582,7 +582,7 @@ export default function BorrowRequestAddItems({
 
             {open && (
 
-                <div className="border rounded-4 p-3 p-lg-4 mt-3">
+                <div className="border ui-radius-panel p-3 p-lg-4 mt-3">
 
                     <h6 className="fw-bold mb-3">
                         Tambah Barang pada Pengajuan
@@ -704,7 +704,7 @@ export default function BorrowRequestAddItems({
 
                                 <div className="col-12">
 
-                                    <div className="bg-light border rounded-3 p-3 small">
+                                    <div className="bg-light border ui-radius-panel p-3 small">
 
                                         <div>
                                             Jumlah sebelumnya: {existingQuantity}
@@ -824,7 +824,7 @@ export default function BorrowRequestAddItems({
 
             {showHistory && history.length > 0 && (
 
-                <div className="border rounded-4 p-3 mt-3">
+                <div className="border ui-radius-panel p-3 mt-3">
 
                     <h6 className="fw-bold mb-3">
 

@@ -1,3 +1,4 @@
+import ServicePageHeader from '../../components/ServicePageHeader';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../api/axios';
 import { ServiceContactPanel } from '../settings/ServiceContactsPage';
@@ -247,7 +248,7 @@ function GuestPositionDropdown({
                 style={{
                     minHeight: 40,
                     fontSize: '0.875rem',
-                    borderRadius: 8,
+                    borderRadius: 'var(--ui-radius-control)',
                 }}
             >
                 <span
@@ -276,7 +277,7 @@ function GuestPositionDropdown({
                     id={`${id}-menu`}
                     role="group"
                     aria-label={menuLabel}
-                    className="position-absolute bg-white border rounded-3 shadow-sm w-100 mt-1 py-1"
+                    className="position-absolute bg-white border ui-radius-panel shadow-sm w-100 mt-1 py-1"
                     style={{
                         zIndex: 1050,
                         maxHeight: 180,
@@ -1424,7 +1425,7 @@ export default function MerchandiseRequestPage() {
             {/* ERROR PENGATURAN */}
 
             {settingError && (
-                <div className="alert alert-danger border-0 shadow-sm rounded-4 mb-4 d-flex align-items-start gap-3">
+                <div className="alert alert-danger border-0 shadow-sm ui-radius-panel mb-4 d-flex align-items-start gap-3">
                     <i className="bi bi-exclamation-triangle-fill fs-4" />
 
                     <div className="flex-grow-1">
@@ -1439,7 +1440,7 @@ export default function MerchandiseRequestPage() {
 
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-danger rounded-pill"
+                        className="btn btn-sm btn-outline-danger ui-radius-control"
                         onClick={fetchSubmissionSetting}
                     >
                         Muat Ulang
@@ -1451,57 +1452,17 @@ export default function MerchandiseRequestPage() {
                 {/* KATALOG MERCHANDISE */}
 
                 <div className="col-xl-8">
-                    <section
-                        className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
-                        style={{
-                            background:
-                                'linear-gradient(135deg,rgba(37,99,235,.95),rgba(15,23,42,.98))',
-                        }}
-                    >
-                        <div className="card-body p-4 p-lg-5 text-white">
-                            <span className="badge bg-white text-primary rounded-pill px-3 py-2 mb-3">
-                                Merchandise HUMAS
-                            </span>
-
-                            <h1 className="display-6 fw-black mb-3">
-                                Pilih merchandise untuk tamu dan kegiatan.
-                            </h1>
-
-                            <p
-                                className="mb-3 text-white-50"
-                                style={{
-                                    maxWidth: 720,
-                                    lineHeight: 1.8,
-                                }}
-                            >
-                                Klik foto atau nama barang untuk
-                                melihat semua foto dan deskripsi
-                                lengkap. Tambahkan barang ke
-                                keranjang sebelum mengirim pengajuan.
-                            </p>
-
-                            <div
-                                className="d-inline-flex align-items-center gap-2 rounded-pill px-3 py-2"
-                                style={{
-                                    background:
-                                        'rgba(255,255,255,.12)',
-                                }}
-                            >
-                                <i className="bi bi-calendar-check-fill" />
-
-                                <span className="small fw-bold">
-                                    {settingLoading
-                                        ? 'Memuat ketentuan waktu...'
-                                        : `Pengajuan minimal H-${minimumDays} sebelum kegiatan`}
-                                </span>
-                            </div>
-                        </div>
-                    </section>
+                    <ServicePageHeader
+            title="Pengajuan Merchandise"
+            description="Pilih merchandise untuk tamu dan kegiatan. Klik barang untuk melihat foto dan deskripsi sebelum mengajukan."
+            loading={settingLoading}
+            rule={`Pengajuan minimal H-${minimumDays} sebelum kegiatan`}
+        />
 
                     {/* LOADING */}
 
                     {loading ? (
-                        <div className="card border-0 shadow-sm rounded-5 p-5 text-center">
+                        <div className="card border-0 shadow-sm ui-radius-card p-5 text-center">
                             <span className="spinner-border text-primary mx-auto" />
 
                             <p className="text-muted mt-3 mb-0">
@@ -1511,7 +1472,7 @@ export default function MerchandiseRequestPage() {
                     ) : products.length === 0 ? (
                         /* KATALOG KOSONG */
 
-                        <div className="card border-0 shadow-sm rounded-5 p-5 text-center">
+                        <div className="card border-0 shadow-sm ui-radius-card p-5 text-center">
                             <i className="bi bi-inbox fs-1 text-muted" />
 
                             <h5 className="fw-black mt-3">
@@ -1565,7 +1526,7 @@ export default function MerchandiseRequestPage() {
                     >
                         {/* KERANJANG */}
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <div>
@@ -1584,7 +1545,7 @@ export default function MerchandiseRequestPage() {
                                 </div>
 
                                 {selectedItems.length === 0 ? (
-                                    <div className="p-4 rounded-4 bg-light text-center">
+                                    <div className="p-4 ui-radius-panel bg-light text-center">
                                         <i className="bi bi-cart-x fs-1 text-muted" />
 
                                         <p className="text-muted mt-2 mb-0">
@@ -1597,7 +1558,7 @@ export default function MerchandiseRequestPage() {
                                             (item) => (
                                                 <div
                                                     key={item.product_id}
-                                                    className="p-3 rounded-4 border d-flex justify-content-between gap-2"
+                                                    className="p-3 ui-radius-panel border d-flex justify-content-between gap-2"
                                                 >
                                                     <div>
                                                         <h6 className="fw-bold mb-1">
@@ -1611,7 +1572,7 @@ export default function MerchandiseRequestPage() {
 
                                                     <button
                                                         type="button"
-                                                        className="btn btn-sm btn-outline-danger rounded-pill"
+                                                        className="btn btn-sm btn-outline-danger ui-radius-control"
                                                         aria-label={`Hapus ${item.product.name}`}
                                                         onClick={() =>
                                                             handleRemoveItem(
@@ -1631,7 +1592,7 @@ export default function MerchandiseRequestPage() {
 
                         {/* FORM PENGAJUAN */}
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Informasi Tamu &amp; Kegiatan
@@ -1657,7 +1618,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-event-name"
                                             type="text"
                                             name="event_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={form.event_name}
                                             onChange={handleChange}
                                             required
@@ -1678,7 +1639,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-pic-name"
                                             type="text"
                                             name="pic_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={form.pic_name}
                                             onChange={handleChange}
                                             required
@@ -1699,7 +1660,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-pic-phone"
                                             type="tel"
                                             name="pic_phone"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             placeholder="Contoh: 081234567890"
                                             value={form.pic_phone}
                                             onChange={handleChange}
@@ -1760,7 +1721,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-activity-date"
                                             type="date"
                                             name="activity_date"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             min={
                                                 minimumDate ||
                                                 undefined
@@ -1797,7 +1758,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-pickup-date"
                                             type="date"
                                             name="pickup_date"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             min={todayDate}
                                             max={
                                                 form.activity_date ||
@@ -1831,7 +1792,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-institution"
                                             type="text"
                                             name="institution_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={form.institution_name}
                                             onChange={handleChange}
                                             required
@@ -1852,7 +1813,7 @@ export default function MerchandiseRequestPage() {
                                             id="merch-guest-name"
                                             type="text"
                                             name="guest_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={form.guest_name}
                                             onChange={handleChange}
                                             required
@@ -1938,7 +1899,7 @@ export default function MerchandiseRequestPage() {
 
                                         <label
                                             htmlFor="proof_file"
-                                            className="d-block p-3 rounded-4 border bg-light"
+                                            className="d-block p-3 ui-radius-panel border bg-light"
                                             style={{
                                                 cursor: 'pointer',
                                             }}
@@ -1978,7 +1939,7 @@ export default function MerchandiseRequestPage() {
                                         <textarea
                                             id="merch-user-note"
                                             name="user_note"
-                                            className="form-control rounded-4"
+                                            className="form-control ui-radius-control"
                                             rows={4}
                                             value={form.user_note}
                                             onChange={handleChange}
@@ -1991,7 +1952,7 @@ export default function MerchandiseRequestPage() {
                                     <div className="d-grid gap-2">
                                         <button
                                             type="submit"
-                                            className="btn btn-primary rounded-pill"
+                                            className="btn btn-primary ui-radius-control"
                                             disabled={
                                                 submitting ||
                                                 settingLoading ||
@@ -2010,7 +1971,7 @@ export default function MerchandiseRequestPage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-outline-dark rounded-pill"
+                                            className="btn btn-outline-dark ui-radius-control"
                                             onClick={handleReset}
                                             disabled={submitting}
                                         >
@@ -2054,7 +2015,7 @@ export default function MerchandiseRequestPage() {
 
             <style>{`
                 .merch-card {
-                    border-radius: 22px;
+                    border-radius: var(--ui-radius-card);
                     overflow: hidden;
                     background: #fff;
                     transition:
@@ -2230,7 +2191,7 @@ export default function MerchandiseRequestPage() {
                 .merch-card-stock {
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-card);
                     padding: 11px 12px;
                     display: flex;
                     align-items: center;
@@ -2292,7 +2253,7 @@ export default function MerchandiseRequestPage() {
                     width: 42px;
                     border: 0;
                     background: #2563eb;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     color: #fff;
                     cursor: pointer;
                 }
@@ -2301,7 +2262,7 @@ export default function MerchandiseRequestPage() {
                     height: 42px;
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-card);
                     display: grid;
                     place-items: center;
                     font-weight: 800;

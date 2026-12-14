@@ -806,7 +806,7 @@ export default function NotificationCenter({ currentUser }) {
 
                         <button
                             type="button"
-                            className="btn btn-sm btn-outline-danger rounded-pill"
+                            className="btn btn-sm btn-outline-danger ui-radius-control"
                             onClick={refresh}
                             disabled={loading}
                         >

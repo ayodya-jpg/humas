@@ -948,7 +948,7 @@ export default function ProductFormPage() {
 
     if (loading) {
         return (
-            <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
+            <div className="card border-0 shadow-sm ui-radius-card p-5 text-center">
                 <span className="spinner-border text-success" />
 
                 <p className="text-muted mt-3 mb-0">
@@ -966,7 +966,7 @@ export default function ProductFormPage() {
 
     if (error) {
         return (
-            <div className="card border-0 shadow-sm rounded-4 p-4">
+            <div className="card border-0 shadow-sm ui-radius-card p-4">
                 <div className="alert alert-danger mb-3">
                     {error}
                 </div>
@@ -991,7 +991,7 @@ export default function ProductFormPage() {
         <div className="container-fluid px-0">
             {/* HEADER */}
 
-            <div className="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4">
                 <div
                     className="card-body text-white p-4"
                     style={{
@@ -1025,7 +1025,7 @@ export default function ProductFormPage() {
                     {/* KOLOM INFORMASI PRODUK */}
 
                     <div className="col-lg-8">
-                        <div className="card border-0 shadow-sm rounded-4 mb-3">
+                        <div className="card border-0 shadow-sm ui-radius-card mb-3">
                             <div className="card-body p-4">
                                 <h5 className="fw-bold mb-3">
                                     Informasi Produk
@@ -1215,14 +1215,14 @@ export default function ProductFormPage() {
                                             </span>
                                         </div>
 
-                                        <div className="border rounded-4 p-3 bg-light">
+                                        <div className="border ui-radius-panel p-3 bg-light">
                                             <div className="row g-3 align-items-center">
                                                 <div className="col-12 col-sm-auto">
                                                     {displayedImage ? (
                                                         <img
                                                             src={displayedImage}
                                                             alt={`Foto utama ${form.name || 'produk'}`}
-                                                            className="rounded-3 border bg-white"
+                                                            className="ui-radius-panel border bg-white"
                                                             style={{
                                                                 width: 160,
                                                                 height: 140,
@@ -1232,7 +1232,7 @@ export default function ProductFormPage() {
                                                         />
                                                     ) : (
                                                         <div
-                                                            className="d-flex flex-column align-items-center justify-content-center rounded-3 border bg-white text-muted"
+                                                            className="d-flex flex-column align-items-center justify-content-center ui-radius-panel border bg-white text-muted"
                                                             style={{
                                                                 width: 160,
                                                                 height: 140,
@@ -1280,7 +1280,7 @@ export default function ProductFormPage() {
                                                         {imageFile && (
                                                             <button
                                                                 type="button"
-                                                                className="btn btn-sm btn-outline-secondary rounded-pill"
+                                                                className="btn btn-sm btn-outline-secondary ui-radius-control"
                                                                 onClick={cancelNewImage}
                                                                 disabled={saving}
                                                             >
@@ -1292,7 +1292,7 @@ export default function ProductFormPage() {
                                                             !removeImage && (
                                                                 <button
                                                                     type="button"
-                                                                    className="btn btn-sm btn-outline-danger rounded-pill"
+                                                                    className="btn btn-sm btn-outline-danger ui-radius-control"
                                                                     onClick={removeCurrentImage}
                                                                     disabled={saving}
                                                                 >
@@ -1305,7 +1305,7 @@ export default function ProductFormPage() {
                                                             removeImage && (
                                                                 <button
                                                                     type="button"
-                                                                    className="btn btn-sm btn-outline-success rounded-pill"
+                                                                    className="btn btn-sm btn-outline-success ui-radius-control"
                                                                     onClick={() =>
                                                                         setRemoveImage(false)
                                                                     }
@@ -1476,7 +1476,7 @@ export default function ProductFormPage() {
                                             {/* BATALKAN HAPUS FOTO LAMA */}
 
                                             {removedGallery.length > 0 && (
-                                                <div className="alert alert-warning border-0 rounded-4 mb-0">
+                                                <div className="alert alert-warning border-0 ui-radius-panel mb-0">
                                                     <div className="fw-semibold small mb-2">
                                                         <i className="bi bi-exclamation-circle me-2" />
                                                         {removedGallery.length} foto ditandai untuk dihapus
@@ -1494,7 +1494,7 @@ export default function ProductFormPage() {
                                                                 <button
                                                                     key={url}
                                                                     type="button"
-                                                                    className="btn btn-sm btn-outline-dark rounded-pill"
+                                                                    className="btn btn-sm btn-outline-dark ui-radius-control"
                                                                     onClick={() =>
                                                                         restoreExistingGalleryImage(url)
                                                                     }
@@ -1518,7 +1518,7 @@ export default function ProductFormPage() {
                     {/* KOLOM PILIHAN LAYANAN */}
 
                     <div className="col-lg-4">
-                        <div className="card border-0 shadow-sm rounded-4 mb-3">
+                        <div className="card border-0 shadow-sm ui-radius-card mb-3">
                             <div className="card-body p-4">
                                 <h5 className="fw-bold mb-2">
                                     Digunakan untuk Layanan *
@@ -1534,7 +1534,7 @@ export default function ProductFormPage() {
                                     {SERVICE_OPTIONS.map((option) => (
                                         <label
                                             key={option.value}
-                                            className={`border rounded-3 p-3 d-flex gap-3 align-items-start ${
+                                            className={`border ui-radius-panel p-3 d-flex gap-3 align-items-start ${
                                                 form.services.includes(
                                                     option.value
                                                 )
@@ -1588,7 +1588,7 @@ export default function ProductFormPage() {
 
                         {/* RINGKASAN FOTO */}
 
-                        <div className="card border-0 shadow-sm rounded-4 mb-3">
+                        <div className="card border-0 shadow-sm ui-radius-card mb-3">
                             <div className="card-body p-4">
                                 <h6 className="fw-bold mb-3">
                                     <i className="bi bi-card-image me-2 text-success" />
@@ -1640,7 +1640,7 @@ export default function ProductFormPage() {
 
                         <div className="d-grid gap-2">
                             <button
-                                className="btn btn-success rounded-pill py-2 fw-semibold"
+                                className="btn btn-success ui-radius-control py-2 fw-semibold"
                                 type="submit"
                                 disabled={
                                     saving ||
@@ -1664,7 +1664,7 @@ export default function ProductFormPage() {
                             </button>
 
                             <Link
-                                className="btn btn-light rounded-pill"
+                                className="btn btn-light ui-radius-control"
                                 to="/admin/products"
                             >
                                 Batal
@@ -1680,7 +1680,7 @@ export default function ProductFormPage() {
                 .product-gallery-panel {
                     padding: 20px;
                     border: 1px solid #dbe5e1;
-                    border-radius: 18px;
+                    border-radius: var(--ui-radius-card);
                     background: linear-gradient(
                         145deg,
                         #f8fffb,
@@ -1703,7 +1703,7 @@ export default function ProductFormPage() {
                     position: relative;
                     width: 100%;
                     aspect-ratio: 1 / 1;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     overflow: visible;
                 }
 
@@ -1711,7 +1711,7 @@ export default function ProductFormPage() {
                     width: 100%;
                     height: 100%;
                     object-fit: cover;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     border: 1px solid #e2e8f0;
                     background: #fff;
                 }
@@ -1759,7 +1759,7 @@ export default function ProductFormPage() {
                 .product-gallery-empty {
                     padding: 32px 16px;
                     border: 1px dashed #cbd5e1;
-                    border-radius: 15px;
+                    border-radius: var(--ui-radius-control);
                     text-align: center;
                     background: #fff;
                 }
@@ -1776,7 +1776,7 @@ export default function ProductFormPage() {
                     }
 
                     .product-gallery-image-box {
-                        border-radius: 10px;
+                        border-radius: var(--ui-radius-control);
                     }
                 }
             `}</style>

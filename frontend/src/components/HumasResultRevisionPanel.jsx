@@ -307,7 +307,7 @@ export default function HumasResultRevisionPanel({
     const rows = pagination?.data || [];
 
     return (
-        <section className="card border rounded-3 mb-4">
+        <section className="card border ui-radius-card mb-4">
             <div className="card-body p-3 p-md-4">
 
                 <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -363,7 +363,7 @@ export default function HumasResultRevisionPanel({
                     data?.can_request &&
                     showForm && (
                     <form
-                        className="border rounded p-3 mb-3"
+                        className="border ui-radius-panel p-3 mb-3"
                         onSubmit={submitRevision}
                     >
                         <label className="form-label">
@@ -413,7 +413,7 @@ export default function HumasResultRevisionPanel({
                 {rows.map(row => (
                     <div
                         key={row.id}
-                        className="border rounded-3 p-3 mb-3"
+                        className="border ui-radius-panel p-3 mb-3"
                     >
                         <div className="d-flex justify-content-between flex-wrap gap-2 mb-2">
                             <strong>Revisi ke-{row.revision_number}</strong>

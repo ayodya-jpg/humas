@@ -107,7 +107,7 @@ export default function PasswordRecoveryForm() {
     };
 
     return (
-        <section className="card border-0 shadow-lg rounded-5 director-login-card">
+        <section className="card border-0 shadow-lg ui-radius-card director-login-card">
             <div className="card-body p-4 p-lg-5">
                 <div className="text-center mb-4">
                     <div className="login-icon mx-auto mb-3">
@@ -137,7 +137,7 @@ export default function PasswordRecoveryForm() {
 
                 {success ? (
                     <div className="text-center">
-                        <div className="alert alert-success rounded-4">
+                        <div className="alert alert-success ui-radius-panel">
                             <i className="bi bi-check-circle-fill me-2" />
                             {success}
                         </div>
@@ -151,7 +151,7 @@ export default function PasswordRecoveryForm() {
 
                         <button
                             type="button"
-                            className="btn btn-danger rounded-pill px-4 w-100"
+                            className="btn btn-danger ui-radius-control px-4 w-100"
                             onClick={() => navigate('/login', {
                                 replace: true,
                             })}
@@ -161,14 +161,14 @@ export default function PasswordRecoveryForm() {
                     </div>
                 ) : isReset && (!token || !emailFromLink) ? (
                     <div className="text-center">
-                        <div className="alert alert-warning rounded-4">
+                        <div className="alert alert-warning ui-radius-panel">
                             Tautan pemulihan tidak lengkap atau tidak valid.
                             Silakan meminta tautan baru.
                         </div>
 
                         <Link
                             to="/login?mode=forgot"
-                            className="btn btn-danger rounded-pill w-100"
+                            className="btn btn-danger ui-radius-control w-100"
                         >
                             Minta Tautan Baru
                         </Link>
@@ -177,7 +177,7 @@ export default function PasswordRecoveryForm() {
                     <form onSubmit={handleSubmit}>
                         {error && (
                             <div
-                                className="alert alert-danger rounded-4"
+                                className="alert alert-danger ui-radius-panel"
                                 role="alert"
                             >
                                 <i className="bi bi-exclamation-circle me-2" />
@@ -315,7 +315,7 @@ export default function PasswordRecoveryForm() {
 
                         <button
                             type="submit"
-                            className="btn btn-danger btn-lg rounded-pill w-100"
+                            className="btn btn-danger btn-lg ui-radius-control w-100"
                             disabled={loading}
                         >
                             {loading ? (
@@ -342,7 +342,7 @@ export default function PasswordRecoveryForm() {
                     </Link>
                 </div>
 
-                <div className="alert alert-light border rounded-4 small mt-4 mb-0">
+                <div className="alert alert-light border ui-radius-panel small mt-4 mb-0">
                     <i className="bi bi-shield-check text-success me-2" />
                     Tautan pemulihan berlaku 60 menit dan hanya dapat
                     digunakan satu kali.

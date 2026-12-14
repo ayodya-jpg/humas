@@ -219,7 +219,7 @@ export default function HumasServiceApprovalPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4"
                 style={{
                     background:
                         'linear-gradient(135deg,#111827 0%,#7f1d1d 55%,#dc2626 100%)',
@@ -249,7 +249,7 @@ export default function HumasServiceApprovalPage() {
                                     ['Selesai', countStatus('completed')],
                                 ].map(([label, value]) => (
                                     <div className="col-6" key={label}>
-                                        <div className="bg-white bg-opacity-10 rounded-4 p-3">
+                                        <div className="bg-white bg-opacity-10 ui-radius-panel p-3">
                                             <div className="fs-3 fw-black">
                                                 {value}
                                             </div>
@@ -265,7 +265,7 @@ export default function HumasServiceApprovalPage() {
                 </div>
             </section>
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="row g-3">
                         <div className="col-lg-7">
@@ -326,7 +326,7 @@ export default function HumasServiceApprovalPage() {
 </select>
                                 <button
                                     type="button"
-                                    className="btn btn-light border rounded-pill"
+                                    className="btn btn-light border ui-radius-control"
                                     onClick={() => {
                                         setSearch('');
                                         setSelectedService('all');
@@ -337,7 +337,7 @@ export default function HumasServiceApprovalPage() {
                                 </button>
                                 <button
                                     type="button"
-                                    className="btn btn-light border rounded-pill"
+                                    className="btn btn-light border ui-radius-control"
                                     onClick={() => loadRequests()}
                                 >
                                     <i className="bi bi-arrow-clockwise me-2" />
@@ -350,7 +350,7 @@ export default function HumasServiceApprovalPage() {
             </section>
 
             {error && (
-                <div className="alert alert-danger rounded-4">
+                <div className="alert alert-danger ui-radius-panel">
                     {error}
                     <button
                         type="button"
@@ -363,7 +363,7 @@ export default function HumasServiceApprovalPage() {
             )}
 
             {loading ? (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
                         <div className="spinner-border text-danger mb-3" />
                         <h5 className="fw-black">
@@ -372,7 +372,7 @@ export default function HumasServiceApprovalPage() {
                     </div>
                 </div>
             ) : filteredRequests.length === 0 ? (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
                         <i className="bi bi-inbox fs-1 text-muted" />
                         <h5 className="fw-black mt-3">

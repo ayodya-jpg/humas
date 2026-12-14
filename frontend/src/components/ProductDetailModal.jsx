@@ -702,7 +702,7 @@ export default function ProductDetailModal({
 
                 .hum-modal-window {
                     background: #fff;
-                    border-radius: 23px;
+                    border-radius: var(--ui-radius-modal);
                     width: min(1030px,100%);
                     max-height: 94dvh;
                     overflow: hidden;
@@ -744,7 +744,7 @@ export default function ProductDetailModal({
                     height: 39px;
                     flex-shrink: 0;
                     border: 1px solid #ffffff50;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     background: #ffffff20;
                     color: white;
                 }
@@ -767,7 +767,7 @@ export default function ProductDetailModal({
                     align-items: center;
                     background: #f1f5f9;
                     border: 1px solid #e2e8f0;
-                    border-radius: 18px;
+                    border-radius: var(--ui-radius-control);
                     overflow: hidden;
                     touch-action: pan-y;
                 }
@@ -793,7 +793,7 @@ export default function ProductDetailModal({
                     right: 12px;
                     background: #ffffffee;
                     border: 1px solid #cbd5e1;
-                    border-radius: 20px;
+                    border-radius: var(--ui-radius-control);
                     padding: 7px 12px;
                     font-weight: 700;
                     font-size: 12px;
@@ -828,7 +828,7 @@ export default function ProductDetailModal({
                     background: #0f172acc;
                     color: #fff;
                     padding: 5px 12px;
-                    border-radius: 20px;
+                    border-radius: var(--ui-radius-control);
                     font-size: 12px;
                 }
 
@@ -845,7 +845,7 @@ export default function ProductDetailModal({
                     height: 66px;
                     background: #f8fafc;
                     border: 2px solid #e2e8f0;
-                    border-radius: 11px;
+                    border-radius: var(--ui-radius-control);
                     padding: 4px;
                     overflow: hidden;
                 }
@@ -882,7 +882,7 @@ export default function ProductDetailModal({
                     background: #f1f5f9;
                     color: #334155;
                     padding: 6px 11px;
-                    border-radius: 20px;
+                    border-radius: var(--ui-radius-control);
                     font-size: 12px;
                     font-weight: 700;
                 }
@@ -911,7 +911,7 @@ export default function ProductDetailModal({
                     gap: 14px;
                     background: #ecfdf5;
                     border: 1px solid #d1fae5;
-                    border-radius: 15px;
+                    border-radius: var(--ui-radius-control);
                     padding: 15px;
                     margin: 18px 0;
                     color: #047857;
@@ -946,7 +946,7 @@ export default function ProductDetailModal({
                 .hum-modal-note {
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     padding: 12px;
                     font-size: 12px;
                     color: #64748b;
@@ -961,7 +961,7 @@ export default function ProductDetailModal({
                 }
 
                 .hum-modal-actions button {
-                    border-radius: 30px;
+                    border-radius: var(--ui-radius-control);
                     padding: 11px 17px;
                     font-size: 13px;
                     font-weight: 700;
@@ -1022,7 +1022,7 @@ export default function ProductDetailModal({
                     color: white;
                     border: 1px solid #ffffff55;
                     background: #ffffff22;
-                    border-radius: 10px;
+                    border-radius: var(--ui-radius-control);
                     width: 40px;
                     height: 40px;
                     flex-shrink: 0;

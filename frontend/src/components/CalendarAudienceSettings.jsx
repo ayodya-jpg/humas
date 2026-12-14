@@ -124,7 +124,7 @@ export default function CalendarAudienceSettings({ canManage }) {
     };
 
     return (
-        <section className="card border-0 shadow-sm rounded-4 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-3 p-md-4">
                 <h5 className="fw-bold mb-2">
                     Pengaturan Kalender

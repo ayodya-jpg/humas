@@ -1058,7 +1058,7 @@ export default function EventScheduleActivityPage() {
 
                 <Link
                     to="/admin/director-schedule"
-                    className="btn btn-outline-danger rounded-pill px-4 fw-bold"
+                    className="btn btn-outline-danger ui-radius-control px-4 fw-bold"
                 >
                     <i className="bi bi-calendar3 me-2" />
 
@@ -1137,7 +1137,7 @@ export default function EventScheduleActivityPage() {
 
                     <button
                         type="button"
-                        className="btn btn-sm btn-light border rounded-pill px-3"
+                        className="btn btn-sm btn-light border ui-radius-control px-3"
                         onClick={
                             resetFilters
                         }
@@ -1397,7 +1397,7 @@ export default function EventScheduleActivityPage() {
 
                         <button
                             type="button"
-                            className="btn btn-outline-danger rounded-pill px-4"
+                            className="btn btn-outline-danger ui-radius-control px-4"
                             onClick={
                                 resetFilters
                             }
@@ -1580,7 +1580,7 @@ export default function EventScheduleActivityPage() {
                         <div className="d-flex align-items-center gap-1 flex-wrap">
                             <button
                                 type="button"
-                                className="btn btn-sm btn-light border rounded-pill"
+                                className="btn btn-sm btn-light border ui-radius-control"
                                 disabled={
                                     currentPage <=
                                         1 ||
@@ -1611,7 +1611,7 @@ export default function EventScheduleActivityPage() {
                                         key={
                                             page
                                         }
-                                        className={`btn btn-sm rounded-pill activity-page-button ${
+                                        className={`btn btn-sm ui-radius-control activity-page-button ${
                                             page ===
                                             currentPage
                                                 ? 'active'
@@ -1633,7 +1633,7 @@ export default function EventScheduleActivityPage() {
 
                             <button
                                 type="button"
-                                className="btn btn-sm btn-light border rounded-pill"
+                                className="btn btn-sm btn-light border ui-radius-control"
                                 disabled={
                                     currentPage >=
                                         pagination.last_page ||
@@ -1692,7 +1692,7 @@ export default function EventScheduleActivityPage() {
                         min-height: 82px;
                         padding: 13px 14px;
                         border: 1px solid #e2e8f0;
-                        border-radius: 18px;
+                        border-radius: var(--ui-radius-card);
                         background: #ffffff;
                         color: #334155;
                         text-align: left;
@@ -1717,7 +1717,7 @@ export default function EventScheduleActivityPage() {
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        border-radius: 14px;
+                        border-radius: var(--ui-radius-control);
                         background: #f1f5f9;
                         color: #475569;
                     }
@@ -1758,7 +1758,7 @@ export default function EventScheduleActivityPage() {
                     .activity-filter-card,
                     .activity-list-card {
                         border: 1px solid #e2e8f0;
-                        border-radius: 22px;
+                        border-radius: var(--ui-radius-card);
                         background: #ffffff;
                         box-shadow: 0 6px 24px rgba(15, 23, 42, .04);
                     }
@@ -1805,7 +1805,7 @@ export default function EventScheduleActivityPage() {
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        border-radius: 20px;
+                        border-radius: var(--ui-radius-control);
                         background: #fff7f7;
                         color: #7f1d1d;
                         font-size: 1.45rem;
@@ -1847,7 +1847,7 @@ export default function EventScheduleActivityPage() {
                         align-items: center;
                         justify-content: center;
                         border: 4px solid #ffffff;
-                        border-radius: 15px;
+                        border-radius: var(--ui-radius-control);
                         background: #f1f5f9;
                         color: #475569;
                         box-shadow: 0 0 0 1px #e2e8f0;
@@ -1872,7 +1872,7 @@ export default function EventScheduleActivityPage() {
                         min-width: 0;
                         padding: 14px 15px;
                         border: 1px solid #e2e8f0;
-                        border-radius: 18px;
+                        border-radius: var(--ui-radius-control);
                         background: #f8fafc;
                     }
 
@@ -1946,7 +1946,7 @@ export default function EventScheduleActivityPage() {
                     .activity-change-card {
                         padding: 9px 10px;
                         border: 1px solid #e2e8f0;
-                        border-radius: 12px;
+                        border-radius: var(--ui-radius-card);
                         background: #ffffff;
                     }
 
@@ -1971,7 +1971,7 @@ export default function EventScheduleActivityPage() {
                         min-width: 0;
                         flex: 1;
                         padding: 6px 8px;
-                        border-radius: 8px;
+                        border-radius: var(--ui-radius-control);
                         word-break: break-word;
                     }
 
@@ -2000,7 +2000,7 @@ export default function EventScheduleActivityPage() {
                     .activity-snapshot-item {
                         min-width: 0;
                         padding: 9px 10px;
-                        border-radius: 11px;
+                        border-radius: var(--ui-radius-control);
                         background: #ffffff;
                         border: 1px solid #e2e8f0;
                     }
@@ -2024,7 +2024,7 @@ export default function EventScheduleActivityPage() {
                     .activity-note {
                         grid-column: 1 / -1;
                         padding: 10px 12px;
-                        border-radius: 11px;
+                        border-radius: var(--ui-radius-control);
                         background: #ffffff;
                         color: #64748b;
                         font-size: .72rem;
@@ -2098,7 +2098,7 @@ export default function EventScheduleActivityPage() {
                         .activity-marker {
                             width: 36px;
                             height: 36px;
-                            border-radius: 11px;
+                            border-radius: var(--ui-radius-control);
                         }
 
                         .activity-item:not(:last-child)::before {

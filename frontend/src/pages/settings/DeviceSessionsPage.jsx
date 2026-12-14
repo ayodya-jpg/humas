@@ -541,7 +541,7 @@ export default function DeviceSessionsPage() {
 
             {/* DEVICE TABLE */}
 
-            <div className="card border rounded-3">
+            <div className="card border ui-radius-card">
 
                 <div className="card-body p-3">
 

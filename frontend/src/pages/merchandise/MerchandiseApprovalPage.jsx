@@ -393,7 +393,7 @@ export default function MerchandiseApprovalPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(37,99,235,0.95), rgba(15,23,42,0.98))',
@@ -425,7 +425,7 @@ export default function MerchandiseApprovalPage() {
                         <div className="col-lg-4">
                             <div className="row g-3">
                                 <div className="col-6">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {summary.all || 0}
                                         </div>
@@ -437,7 +437,7 @@ export default function MerchandiseApprovalPage() {
                                 </div>
 
                                 <div className="col-6">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {summary.pending || 0}
                                         </div>
@@ -449,7 +449,7 @@ export default function MerchandiseApprovalPage() {
                                 </div>
 
                                 <div className="col-6">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {summary.approved || 0}
                                         </div>
@@ -461,7 +461,7 @@ export default function MerchandiseApprovalPage() {
                                 </div>
 
                                 <div className="col-6">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {summary.completed || 0}
                                         </div>
@@ -477,7 +477,7 @@ export default function MerchandiseApprovalPage() {
                 </div>
             </section>
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="row g-3 align-items-end">
                         <div className="col-lg-5">
@@ -531,7 +531,7 @@ export default function MerchandiseApprovalPage() {
                     <div className="d-flex flex-wrap justify-content-end gap-2 mt-3">
                         <button
                             type="button"
-                            className="btn btn-sm btn-outline-secondary rounded-pill"
+                            className="btn btn-sm btn-outline-secondary ui-radius-control"
                             onClick={resetFilters}
                         >
                             <i className="bi bi-arrow-counterclockwise me-2" />
@@ -541,7 +541,7 @@ export default function MerchandiseApprovalPage() {
 
                         <button
                             type="button"
-                            className="btn btn-sm btn-outline-primary rounded-pill"
+                            className="btn btn-sm btn-outline-primary ui-radius-control"
                             onClick={() =>
                                 fetchOrders(true)
                             }
@@ -566,7 +566,7 @@ export default function MerchandiseApprovalPage() {
             </section>
 
             {loading ? (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
                         <div className="spinner-border text-primary mb-3" />
 
@@ -577,10 +577,10 @@ export default function MerchandiseApprovalPage() {
                 </div>
             ) : filteredOrders.length ===
               0 ? (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
                         <div
-                            className="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-5 bg-light text-secondary"
+                            className="mx-auto mb-3 d-flex align-items-center justify-content-center ui-radius-panel bg-light text-secondary"
                             style={{
                                 width: 76,
                                 height: 76,
@@ -599,7 +599,7 @@ export default function MerchandiseApprovalPage() {
 
                         <button
                             type="button"
-                            className="btn btn-outline-primary rounded-pill"
+                            className="btn btn-outline-primary ui-radius-control"
                             onClick={resetFilters}
                         >
                             Tampilkan Semua

@@ -89,7 +89,7 @@ export default function AccountSecurityPage() {
             className="container-fluid px-0"
             style={{ maxWidth: 920 }}
         >
-            <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div className="card border-0 shadow-sm ui-radius-card overflow-hidden">
                 <div
                     className="p-4 text-white"
                     style={{
@@ -251,7 +251,7 @@ export default function AccountSecurityPage() {
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="btn btn-danger rounded-pill px-4"
+                                    className="btn btn-danger ui-radius-control px-4"
                                 >
                                     {saving
                                         ? 'Menyimpan...'

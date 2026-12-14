@@ -133,7 +133,7 @@ export default function StartWorkButton({
             {hasStarted ? (
 
                 <div
-                    className="border rounded-4 p-3 text-success small fw-semibold"
+                    className="border ui-radius-panel p-3 text-success small fw-semibold"
                     role="status"
                 >
 
@@ -149,7 +149,7 @@ export default function StartWorkButton({
 
                     <button
                         type="button"
-                        className="btn btn-outline-primary rounded-pill w-100"
+                        className="btn btn-outline-primary ui-radius-control w-100"
                         disabled={processing}
                         onClick={handleStart}
                     >

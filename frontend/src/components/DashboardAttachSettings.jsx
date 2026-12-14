@@ -89,7 +89,7 @@ export default function DashboardAttachSettings() {
     };
 
     return (
-        <section className="card border-0 shadow-sm rounded-4 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <h4 className="fw-bold mb-2">
                     <i
@@ -144,7 +144,7 @@ export default function DashboardAttachSettings() {
                     <div className="d-flex justify-content-end gap-2 mt-3">
                         <button
                             type="button"
-                            className="btn btn-outline-secondary rounded-pill"
+                            className="btn btn-outline-secondary ui-radius-control"
                             disabled={busy}
                             onClick={reload}
                         >
@@ -154,7 +154,7 @@ export default function DashboardAttachSettings() {
                         {canManage && (
                             <button
                                 type="submit"
-                                className="btn btn-danger rounded-pill"
+                                className="btn btn-danger ui-radius-control"
                                 disabled={busy || version === null}
                             >
                                 {busy

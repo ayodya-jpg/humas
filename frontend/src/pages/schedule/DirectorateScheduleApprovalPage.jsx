@@ -167,7 +167,7 @@ function StatusBadge({ status }) {
 function DetailItem({ label, value }) {
     return (
         <div className="col-12 col-md-6">
-            <div className="bg-light rounded-4 p-3 h-100">
+            <div className="bg-light ui-radius-panel p-3 h-100">
                 <div className="small text-muted mb-1">
                     {label}
                 </div>
@@ -212,7 +212,7 @@ function EditDocument({
 }) {
     return (
         <div className="col-12 col-md-6">
-            <div className="border rounded-4 p-3 h-100">
+            <div className="border ui-radius-panel p-3 h-100">
                 <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
                     <strong className="small">
                         {title}
@@ -250,7 +250,7 @@ function EditDocument({
 
                 <label
                     htmlFor={id}
-                    className="d-flex align-items-center justify-content-center gap-2 border border-2 border-dashed rounded-4 bg-light p-3 w-100"
+                    className="d-flex align-items-center justify-content-center gap-2 border border-2 border-dashed ui-radius-panel bg-light p-3 w-100"
                     style={{
                         minHeight: 64,
                         cursor: disabled
@@ -1082,7 +1082,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
         if (loading) {
 
             return (
-                <div className="card border shadow-sm rounded-3">
+                <div className="card border shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
 
                         <span
@@ -1115,7 +1115,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                         Kembali ke Approval Jadwal Direktorat
                     </button>
 
-                    <div className="card border shadow-sm rounded-3">
+                    <div className="card border shadow-sm ui-radius-card">
                         <div className="card-body p-5 text-center">
 
                             <i className="bi bi-exclamation-circle text-danger fs-1" />
@@ -1196,7 +1196,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                 </header>
 
                 {!canProcess && (
-                    <div className="alert alert-info border-0 rounded-3 mb-4">
+                    <div className="alert alert-info border-0 ui-radius-panel mb-4">
 
                         <i className="bi bi-eye me-2" />
 
@@ -1206,7 +1206,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                     </div>
                 )}
 
-                <section className="card border shadow-sm rounded-3 mb-4">
+                <section className="card border shadow-sm ui-radius-card mb-4">
 
                     <div className="card-header bg-white border-bottom p-3">
 
@@ -1648,7 +1648,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                             />
                         </div>
 
-                        <div className="bg-light rounded-4 p-3 mb-4">
+                        <div className="bg-light ui-radius-panel p-3 mb-4">
                             <strong className="d-block mb-2">
                                 Deskripsi / Keperluan
                             </strong>
@@ -1707,7 +1707,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                         )}
 
                         {selected.status === 'rejected' && (
-                            <div className="alert alert-danger border-0 rounded-4 mt-3 mb-0">
+                            <div className="alert alert-danger border-0 ui-radius-panel mt-3 mb-0">
                                 <strong>
                                     Alasan Penolakan
                                 </strong>
@@ -1721,7 +1721,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                 )}
 
                 {canProcess && rejectOpen && !editing && (
-                    <div className="border rounded-4 p-3 mt-3">
+                    <div className="border ui-radius-panel p-3 mt-3">
                         <label className="form-label fw-bold">
                             Alasan Penolakan
                         </label>
@@ -1750,7 +1750,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                 <button
                     type="button"
-                    className="btn btn-light border rounded-pill"
+                    className="btn btn-light border ui-radius-control"
                     disabled={processing}
                     onClick={closeDetail}
                 >
@@ -1762,7 +1762,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                         <>
                             <button
                                 type="button"
-                                className="btn btn-outline-secondary rounded-pill"
+                                className="btn btn-outline-secondary ui-radius-control"
                                 disabled={processing}
                                 onClick={cancelEdit}
                             >
@@ -1771,7 +1771,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                             <button
                                 type="button"
-                                className="btn btn-primary rounded-pill"
+                                className="btn btn-primary ui-radius-control"
                                 disabled={processing}
                                 onClick={saveEdit}
                             >
@@ -1792,7 +1792,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                         <>
                             <button
                                 type="button"
-                                className="btn btn-outline-secondary rounded-pill"
+                                className="btn btn-outline-secondary ui-radius-control"
                                 disabled={processing}
                                 onClick={startEdit}
                             >
@@ -1803,7 +1803,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                             {rejectOpen ? (
                                 <button
                                     type="button"
-                                    className="btn btn-danger rounded-pill"
+                                    className="btn btn-danger ui-radius-control"
                                     disabled={processing}
                                     onClick={reject}
                                 >
@@ -1812,7 +1812,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                             ) : (
                                 <button
                                     type="button"
-                                    className="btn btn-outline-danger rounded-pill"
+                                    className="btn btn-outline-danger ui-radius-control"
                                     disabled={processing}
                                     onClick={() =>
                                         setRejectOpen(true)
@@ -1824,7 +1824,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                             <button
                                 type="button"
-                                className="btn btn-success rounded-pill"
+                                className="btn btn-success ui-radius-control"
                                 disabled={processing}
                                 onClick={approve}
                             >
@@ -1867,7 +1867,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                 <Link
                     to="/admin/director-schedule"
-                    className="btn btn-outline-danger rounded-pill px-4"
+                    className="btn btn-outline-danger ui-radius-control px-4"
                 >
                     <i className="bi bi-calendar3 me-2" />
                     Lihat Kalender
@@ -1887,7 +1887,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                     >
                         <button
                             type="button"
-                            className="card border-0 shadow-sm rounded-4 w-100 text-start h-100"
+                            className="card border-0 shadow-sm ui-radius-card w-100 text-start h-100"
                             onClick={() =>
                                 setStatusFilter(
                                     key === 'total' ? 'all' : key
@@ -1912,7 +1912,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
                 ))}
             </div>
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h5 className="fw-bold mb-0">
@@ -1921,7 +1921,7 @@ Silakan edit jadwal pengajuan terlebih dahulu.`
 
                         <button
                             type="button"
-                            className="btn btn-light border rounded-pill"
+                            className="btn btn-light border ui-radius-control"
                             disabled={loading}
                             onClick={loadRequests}
                         >

@@ -435,7 +435,7 @@ const InfoBox = ({
         'bi-info-circle',
 }) => {
     return (
-        <div className="p-3 rounded-4 bg-light h-100">
+        <div className="p-3 ui-radius-panel bg-light h-100">
             <div className="d-flex align-items-start gap-3">
                 <div
                     className="rounded-circle bg-white text-success d-flex align-items-center justify-content-center flex-shrink-0"
@@ -535,7 +535,7 @@ const SelectedFileCard = ({
     }
 
     return (
-        <div className="mt-3 p-3 rounded-4 border bg-light">
+        <div className="mt-3 p-3 ui-radius-panel border bg-light">
             <div className="d-flex align-items-start gap-3">
                 <div
                     className="rounded-circle bg-white text-success d-flex align-items-center justify-content-center flex-shrink-0"
@@ -603,10 +603,10 @@ const EvidenceCard = ({
     }
 
     return (
-        <div className="border rounded-4 p-4 bg-light">
+        <div className="border ui-radius-panel p-4 bg-light">
             <div className="d-flex align-items-center gap-3 flex-wrap">
                 <div
-                    className="rounded-4 bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0"
+                    className="ui-radius-panel bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0"
                     style={{
                         width:
                             54,
@@ -647,7 +647,7 @@ const EvidenceCard = ({
                     }
                     target="_blank"
                     rel="noreferrer"
-                    className="btn btn-outline-success rounded-pill"
+                    className="btn btn-outline-success ui-radius-control"
                 >
                     <i className="bi bi-eye-fill me-2" />
 
@@ -1679,7 +1679,7 @@ export default function BorrowingApprovalDetailPage() {
         loading
     ) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-success mb-3" />
 
@@ -1705,7 +1705,7 @@ export default function BorrowingApprovalDetailPage() {
         !borrowRequest
     ) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto mb-3 rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center"
@@ -1730,7 +1730,7 @@ export default function BorrowingApprovalDetailPage() {
 
                     <Link
                         to="/admin/borrow-requests"
-                        className="btn btn-success rounded-pill px-4"
+                        className="btn btn-success ui-radius-control px-4"
                     >
                         <i className="bi bi-arrow-left me-2" />
 
@@ -1867,7 +1867,7 @@ export default function BorrowingApprovalDetailPage() {
             </header>
 
             {!canProcess && (
-                <div className="alert alert-info border-0 shadow-sm rounded-4 mb-4">
+                <div className="alert alert-info border-0 shadow-sm ui-radius-panel mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-eye-fill fs-4" />
 
@@ -1886,7 +1886,7 @@ export default function BorrowingApprovalDetailPage() {
 
             <div className="row g-4 align-items-start">
                 <div className="col-xl-8">
-                    <section className="card border-0 shadow-sm rounded-5 mb-4">
+                    <section className="card border-0 shadow-sm ui-radius-card mb-4">
                         <div className="card-body p-4 p-lg-5">
                             <div className="d-flex align-items-center justify-content-between gap-3 mb-4">
                                 <div>
@@ -2058,7 +2058,7 @@ export default function BorrowingApprovalDetailPage() {
                                 </div>
 
                                 <div className="col-12">
-                                    <div className="p-4 rounded-4 border bg-light">
+                                    <div className="p-4 ui-radius-panel border bg-light">
                                         <div className="small fw-bold text-muted mb-2">
                                             <i className="bi bi-card-text me-2" />
 
@@ -2085,7 +2085,7 @@ export default function BorrowingApprovalDetailPage() {
                         </div>
                     </section>
 
-                    <section className="card border-0 shadow-sm rounded-5 mb-4">
+                    <section className="card border-0 shadow-sm ui-radius-card mb-4">
                         <div className="card-body p-4 p-lg-5">
                             <div className="d-flex align-items-center justify-content-between gap-3 mb-4">
                                 <div>
@@ -2125,11 +2125,11 @@ export default function BorrowingApprovalDetailPage() {
 
                             {requestItems.length ===
                             0 ? (
-                                <div className="alert alert-warning rounded-4 mb-0">
+                                <div className="alert alert-warning ui-radius-panel mb-0">
                                     Tidak ada item barang pada pengajuan ini.
                                 </div>
                             ) : (
-                                <div className="table-responsive rounded-4 border">
+                                <div className="table-responsive ui-radius-panel border">
                                     <table className="table align-middle mb-0">
                                         <thead className="table-light">
                                             <tr>
@@ -2240,7 +2240,7 @@ export default function BorrowingApprovalDetailPage() {
 
                     {(handoverEvidenceUrl ||
                         returnEvidenceUrl) && (
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4 p-lg-5">
                                 <div className="d-flex align-items-center justify-content-between gap-3 mb-4">
                                     <div>
@@ -2311,14 +2311,14 @@ export default function BorrowingApprovalDetailPage() {
                         </section>
                     )}
 
-                    <section className="card border-0 shadow-sm rounded-5">
+                    <section className="card border-0 shadow-sm ui-radius-card">
                         <div className="card-body p-4 p-lg-5">
                             <h4 className="fw-black mb-3">
                                 Catatan Admin
                             </h4>
 
                             <div
-                                className={`p-4 rounded-4 border ${
+                                className={`p-4 ui-radius-panel border ${
                                     borrowRequest
                                         .status ===
                                     'rejected'
@@ -2352,7 +2352,7 @@ export default function BorrowingApprovalDetailPage() {
                                 110,
                         }}
                     >
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Informasi Status
@@ -2479,7 +2479,7 @@ export default function BorrowingApprovalDetailPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Tindakan Admin
@@ -2490,7 +2490,7 @@ export default function BorrowingApprovalDetailPage() {
                                 </p>
 
                                 {!canProcess ? (
-                                    <div className="p-4 rounded-4 bg-light border text-center">
+                                    <div className="p-4 ui-radius-panel bg-light border text-center">
                                         <i className="bi bi-shield-lock-fill fs-2 text-secondary" />
 
                                         <h6 className="fw-black mt-3 mb-2">
@@ -2512,7 +2512,7 @@ export default function BorrowingApprovalDetailPage() {
                                                 </label>
 
                                                 <textarea
-                                                    className="form-control rounded-4 mb-2"
+                                                    className="form-control ui-radius-control mb-2"
                                                     rows={
                                                         5
                                                     }
@@ -2547,7 +2547,7 @@ export default function BorrowingApprovalDetailPage() {
                                                 <div className="d-grid gap-2">
                                                     <button
                                                         type="button"
-                                                        className="btn btn-primary rounded-pill"
+                                                        className="btn btn-primary ui-radius-control"
                                                         onClick={
                                                             handleApprove
                                                         }
@@ -2562,7 +2562,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                     <button
                                                         type="button"
-                                                        className="btn btn-outline-danger rounded-pill"
+                                                        className="btn btn-outline-danger ui-radius-control"
                                                         onClick={
                                                             handleReject
                                                         }
@@ -2583,7 +2583,7 @@ export default function BorrowingApprovalDetailPage() {
                                             'approved' &&
                                             isBorrow && (
                                                 <>
-                                                    <div className="p-3 rounded-4 bg-success-subtle mb-4">
+                                                    <div className="p-3 ui-radius-panel bg-success-subtle mb-4">
                                                         <div className="d-flex gap-3">
                                                             <i className="bi bi-check-circle-fill text-success fs-5" />
 
@@ -2606,7 +2606,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                         <input
                                                             type="file"
-                                                            className="form-control rounded-4"
+                                                            className="form-control ui-radius-control"
                                                             accept=".pdf,.jpg,.jpeg,.png"
                                                             onChange={
                                                                 handleHandoverEvidenceChange
@@ -2636,7 +2636,7 @@ export default function BorrowingApprovalDetailPage() {
                                                         />
                                                     </div>
 
-                                                    <div className="alert alert-light border rounded-4 small">
+                                                    <div className="alert alert-light border ui-radius-panel small">
                                                         <i className="bi bi-info-circle me-2 text-primary" />
 
                                                         Stok barang baru akan dikurangi ketika proses serah terima berhasil.
@@ -2644,7 +2644,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                     <button
                                                         type="button"
-                                                        className="btn btn-success rounded-pill w-100"
+                                                        className="btn btn-success ui-radius-control w-100"
                                                         onClick={
                                                             handleBorrowed
                                                         }
@@ -2676,7 +2676,7 @@ export default function BorrowingApprovalDetailPage() {
                                                 <>
 
 
-                                                    <div className="p-3 rounded-4 bg-primary-subtle mb-4">
+                                                    <div className="p-3 ui-radius-panel bg-primary-subtle mb-4">
                                                         <div className="d-flex gap-3">
                                                             <i className="bi bi-box2-heart-fill text-primary fs-5" />
 
@@ -2699,7 +2699,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                         <input
                                                             type="file"
-                                                            className="form-control rounded-4"
+                                                            className="form-control ui-radius-control"
                                                             accept=".pdf,.jpg,.jpeg,.png"
                                                             onChange={
                                                                 handleHandoverEvidenceChange
@@ -2729,7 +2729,7 @@ export default function BorrowingApprovalDetailPage() {
                                                         />
                                                     </div>
 
-                                                    <div className="alert alert-warning border-0 rounded-4 small">
+                                                    <div className="alert alert-warning border-0 ui-radius-panel small">
                                                         <i className="bi bi-exclamation-triangle-fill me-2" />
 
                                                         Setelah diselesaikan, stok akan dikurangi permanen karena Request Kop, Amplop & Map tidak memiliki proses pengembalian.
@@ -2737,7 +2737,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                     <button
                                                         type="button"
-                                                        className="btn btn-success rounded-pill w-100"
+                                                        className="btn btn-success ui-radius-control w-100"
                                                         onClick={
                                                             handleCompleteAssetRequest
                                                         }
@@ -2767,7 +2767,7 @@ export default function BorrowingApprovalDetailPage() {
                                                 .status ===
                                                 'borrowed' && (
                                                 <>
-                                                    <div className="p-3 rounded-4 bg-warning-subtle mb-4">
+                                                    <div className="p-3 ui-radius-panel bg-warning-subtle mb-4">
                                                         <div className="d-flex gap-3">
                                                             <i className="bi bi-clock-history text-warning-emphasis fs-5" />
 
@@ -2795,7 +2795,7 @@ export default function BorrowingApprovalDetailPage() {
                                                                 }
                                                                 target="_blank"
                                                                 rel="noreferrer"
-                                                                className="btn btn-outline-success rounded-pill w-100"
+                                                                className="btn btn-outline-success ui-radius-control w-100"
                                                             >
                                                                 <i className="bi bi-eye-fill me-2" />
 
@@ -2811,7 +2811,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                         <input
                                                             type="file"
-                                                            className="form-control rounded-4"
+                                                            className="form-control ui-radius-control"
                                                             accept=".pdf,.jpg,.jpeg,.png"
                                                             onChange={
                                                                 handleReturnEvidenceChange
@@ -2841,7 +2841,7 @@ export default function BorrowingApprovalDetailPage() {
                                                         />
                                                     </div>
 
-                                                    <div className="alert alert-light border rounded-4 small">
+                                                    <div className="alert alert-light border ui-radius-panel small">
                                                         <i className="bi bi-info-circle me-2 text-success" />
 
                                                         Stok akan ditambahkan kembali setelah proses pengembalian berhasil.
@@ -2849,7 +2849,7 @@ export default function BorrowingApprovalDetailPage() {
 
                                                     <button
                                                         type="button"
-                                                        className="btn btn-success rounded-pill w-100"
+                                                        className="btn btn-success ui-radius-control w-100"
                                                         onClick={
                                                             handleReturned
                                                         }
@@ -2882,7 +2882,7 @@ export default function BorrowingApprovalDetailPage() {
                                             borrowRequest
                                                 .status
                                         ) && (
-                                            <div className="alert alert-light border rounded-4 mb-0">
+                                            <div className="alert alert-light border ui-radius-panel mb-0">
                                                 Pengajuan berstatus{' '}
 
                                                 <strong>

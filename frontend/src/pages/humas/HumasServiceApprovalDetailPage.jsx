@@ -140,7 +140,7 @@ const formatFileSize = (bytes) => {
 
 function InfoBox({ label, value, icon = 'bi-info-circle' }) {
     return (
-        <div className="p-3 rounded-4 bg-light h-100">
+        <div className="p-3 ui-radius-panel bg-light h-100">
             <div className="d-flex align-items-start gap-3">
                 <div
                     className="rounded-circle bg-white text-danger d-flex align-items-center justify-content-center flex-shrink-0"
@@ -159,7 +159,7 @@ function InfoBox({ label, value, icon = 'bi-info-circle' }) {
 
 function Section({ title, description, icon, children }) {
     return (
-        <section className="card border-0 shadow-sm rounded-5 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4 p-lg-5">
                 <div className="d-flex justify-content-between gap-3 mb-4">
                     <div>
@@ -178,9 +178,9 @@ function DocumentCard({ title, name, url, icon = 'bi-file-earmark' }) {
     if (!url) return null;
 
     return (
-        <div className="border rounded-4 p-3 bg-light">
+        <div className="border ui-radius-panel p-3 bg-light">
             <div className="d-flex align-items-center flex-wrap gap-3">
-                <div className="rounded-4 bg-white text-danger p-3">
+                <div className="ui-radius-panel bg-white text-danger p-3">
                     <i className={`bi ${icon} fs-4`} />
                 </div>
                 <div className="flex-grow-1 min-w-0">
@@ -193,7 +193,7 @@ function DocumentCard({ title, name, url, icon = 'bi-file-earmark' }) {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-outline-danger rounded-pill"
+                    className="btn btn-outline-danger ui-radius-control"
                 >
                     <i className="bi bi-eye-fill me-2" />
                     Buka File
@@ -436,7 +436,7 @@ export default function HumasServiceApprovalDetailPage() {
 
     if (loading) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-danger mb-3" />
                     <h5 className="fw-black">Memuat Detail HUMAS</h5>
@@ -447,7 +447,7 @@ export default function HumasServiceApprovalDetailPage() {
 
     if (error || !requestData) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <i className="bi bi-exclamation-triangle-fill fs-1 text-danger" />
                     <h4 className="fw-black mt-3">Detail Gagal Dimuat</h4>
@@ -456,14 +456,14 @@ export default function HumasServiceApprovalDetailPage() {
                     <div className="d-flex justify-content-center gap-2">
                         <button
                             type="button"
-                            className="btn btn-outline-danger rounded-pill"
+                            className="btn btn-outline-danger ui-radius-control"
                             onClick={loadDetail}
                         >
                             Coba Lagi
                         </button>
                         <Link
                             to="/admin/humas-services"
-                            className="btn btn-danger rounded-pill"
+                            className="btn btn-danger ui-radius-control"
                         >
                             Kembali ke Approval HUMAS
                         </Link>
@@ -539,7 +539,7 @@ export default function HumasServiceApprovalDetailPage() {
             </header>
 
             {!canProcess && (
-                <div className="alert alert-info border-0 rounded-4">
+                <div className="alert alert-info border-0 ui-radius-panel">
                     <i className="bi bi-eye-fill me-2" />
                     Mode hanya lihat. Kamu tidak memiliki izin
                     memproses approval HUMAS.
@@ -620,7 +620,7 @@ export default function HumasServiceApprovalDetailPage() {
                                 />
                             </div>
                             <div className="col-12">
-                                <div className="bg-light rounded-4 p-4">
+                                <div className="bg-light ui-radius-panel p-4">
                                     <div className="small fw-bold text-muted mb-2">
                                         Detail / Brief Kegiatan
                                     </div>
@@ -635,7 +635,7 @@ export default function HumasServiceApprovalDetailPage() {
                                         href={referenceUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="btn btn-outline-danger rounded-pill"
+                                        className="btn btn-outline-danger ui-radius-control"
                                     >
                                         <i className="bi bi-link-45deg me-2" />
                                         Buka Link Referensi
@@ -660,7 +660,7 @@ export default function HumasServiceApprovalDetailPage() {
                                 url={requestData.article_draft_url}
                             />
                         ) : (
-                            <div className="alert alert-warning rounded-4 mb-0">
+                            <div className="alert alert-warning ui-radius-panel mb-0">
                                 Lampiran belum tersedia.
                             </div>
                         )}
@@ -676,7 +676,7 @@ export default function HumasServiceApprovalDetailPage() {
                         >
                             <div className="d-flex flex-column gap-3">
                                 {resultUrl && (
-                                    <div className="border rounded-4 p-3 bg-success-subtle">
+                                    <div className="border ui-radius-panel p-3 bg-success-subtle">
                                         <div className="fw-bold mb-2">
                                             Tautan Hasil
                                         </div>
@@ -684,7 +684,7 @@ export default function HumasServiceApprovalDetailPage() {
                                             href={resultUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="btn btn-success rounded-pill"
+                                            className="btn btn-success ui-radius-control"
                                         >
                                             <i className="bi bi-box-arrow-up-right me-2" />
                                             Buka Hasil Pekerjaan
@@ -703,7 +703,7 @@ export default function HumasServiceApprovalDetailPage() {
                                 />
 
                                 {requestData.result_note && (
-                                    <div className="p-3 bg-light rounded-4">
+                                    <div className="p-3 bg-light ui-radius-panel">
                                         <div className="small fw-bold text-muted mb-2">
                                             Catatan Hasil
                                         </div>
@@ -733,7 +733,7 @@ export default function HumasServiceApprovalDetailPage() {
 
                 <div className="col-xl-4">
                     <div className="position-sticky" style={{ top: 100 }}>
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-3">
                                     Status Pengajuan
@@ -780,7 +780,7 @@ export default function HumasServiceApprovalDetailPage() {
                                     )}
 
                                     {requestData.admin_note && (
-                                        <div className="alert alert-warning rounded-4 mb-0">
+                                        <div className="alert alert-warning ui-radius-panel mb-0">
                                             <div className="fw-bold mb-2">
                                                 Catatan Admin
                                             </div>
@@ -791,7 +791,7 @@ export default function HumasServiceApprovalDetailPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-2">
                                     Tindakan Admin
@@ -808,7 +808,7 @@ export default function HumasServiceApprovalDetailPage() {
                                     <div className="d-grid gap-2">
                                         <button
                                             type="button"
-                                            className="btn btn-primary rounded-pill"
+                                            className="btn btn-primary ui-radius-control"
                                             disabled={processing}
                                             onClick={handleApprove}
                                         >
@@ -818,7 +818,7 @@ export default function HumasServiceApprovalDetailPage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-outline-danger rounded-pill"
+                                            className="btn btn-outline-danger ui-radius-control"
                                             disabled={processing}
                                             onClick={handleReject}
                                         >
@@ -848,7 +848,7 @@ export default function HumasServiceApprovalDetailPage() {
 
                                         {requestData.work_started_at && (
     <>
-        <div className="alert alert-primary rounded-4">
+        <div className="alert alert-primary ui-radius-panel">
                                             Masukkan link hasil atau unggah
                                             file hasil sebelum menyelesaikan request.
                                         </div>
@@ -858,7 +858,7 @@ export default function HumasServiceApprovalDetailPage() {
                                         </label>
                                         <input
                                             type="url"
-                                            className="form-control rounded-4 mb-3"
+                                            className="form-control ui-radius-control mb-3"
                                             value={resultLink}
                                             placeholder="https://drive.google.com/..."
                                             onChange={(e) =>
@@ -872,7 +872,7 @@ export default function HumasServiceApprovalDetailPage() {
                                         </label>
                                         <input
                                             type="file"
-                                            className="form-control rounded-4"
+                                            className="form-control ui-radius-control"
                                             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.zip"
                                             onChange={handleFileChange}
                                             disabled={processing}
@@ -884,7 +884,7 @@ export default function HumasServiceApprovalDetailPage() {
                                         </div>
 
                                         {resultFile && (
-                                            <div className="border bg-light rounded-4 p-3 mb-3">
+                                            <div className="border bg-light ui-radius-panel p-3 mb-3">
                                                 <div className="fw-bold text-break">
                                                     {resultFile.name}
                                                 </div>
@@ -910,7 +910,7 @@ export default function HumasServiceApprovalDetailPage() {
                                             Catatan Hasil
                                         </label>
                                         <textarea
-                                            className="form-control rounded-4 mb-3"
+                                            className="form-control ui-radius-control mb-3"
                                             rows={4}
                                             maxLength={3000}
                                             value={resultNote}
@@ -923,7 +923,7 @@ export default function HumasServiceApprovalDetailPage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-success rounded-pill w-100"
+                                            className="btn btn-success ui-radius-control w-100"
                                             disabled={processing}
                                             onClick={handleComplete}
                                         >
@@ -934,7 +934,7 @@ export default function HumasServiceApprovalDetailPage() {
 )}
                                     </div>
                                 ) : (
-                                    <div className="alert alert-light border rounded-4 mb-0">
+                                    <div className="alert alert-light border ui-radius-panel mb-0">
                                         Request berstatus{' '}
                                         <strong>{status.label}</strong> dan
                                         tidak memiliki tindakan lanjutan.

@@ -39,7 +39,7 @@ export function DashboardUnitRanking({ data }) {
     const rows = expanded ? units : units.slice(0, 5);
 
     return (
-        <section className="card border-0 shadow-sm rounded-4 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <div className="d-flex justify-content-between align-items-center gap-3 mb-3 flex-wrap">
                     <h4 className="fw-bold mb-0">
@@ -49,7 +49,7 @@ export function DashboardUnitRanking({ data }) {
                     {units.length > 5 && (
                         <button
                             type="button"
-                            className="btn btn-sm btn-outline-danger rounded-pill"
+                            className="btn btn-sm btn-outline-danger ui-radius-control"
                             onClick={() => setExpanded(value => !value)}
                         >
                             {expanded
@@ -169,7 +169,7 @@ export function DashboardUnitTrend({ data }) {
     };
 
     return (
-        <section className="card border-0 shadow-sm rounded-4 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <div className="d-flex align-items-center justify-content-between gap-3 mb-3 flex-wrap">
                     <h4 className="fw-bold mb-0">
@@ -214,7 +214,7 @@ export function DashboardUnitTrend({ data }) {
                     {units.map(unit => (
                         <label
                             key={unit.key}
-                            className="d-inline-flex align-items-center gap-2 border rounded-3 px-3 py-2 small text-nowrap"
+                            className="d-inline-flex align-items-center gap-2 border ui-radius-panel px-3 py-2 small text-nowrap"
                         >
                             <input
                                 type="checkbox"
@@ -336,7 +336,7 @@ export function DashboardLists({
 }) {
     return (
         <>
-            <section className="card border-0 shadow-sm rounded-4 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <h4 className="fw-bold mb-3">Akses Cepat</h4>
 
@@ -384,7 +384,7 @@ export function DashboardLists({
                 </div>
             </section>
 
-            <section className="card border-0 shadow-sm rounded-4 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <h4 className="fw-bold mb-3">Aktivitas Terbaru</h4>
 

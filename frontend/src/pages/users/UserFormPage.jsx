@@ -2058,7 +2058,7 @@ export default function UserFormPage() {
 
     if (loading) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-danger mb-3" />
 
@@ -2076,7 +2076,7 @@ export default function UserFormPage() {
 
     if (!canManage) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center mb-4"
@@ -2098,7 +2098,7 @@ export default function UserFormPage() {
 
                     <Link
                         to="/admin/users"
-                        className="btn btn-danger rounded-pill px-4"
+                        className="btn btn-danger ui-radius-control px-4"
                     >
                         <i className="bi bi-arrow-left me-2" />
 
@@ -2111,7 +2111,7 @@ export default function UserFormPage() {
 
     if (loadError) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center mb-4"
@@ -2134,7 +2134,7 @@ export default function UserFormPage() {
                     <div className="d-flex flex-wrap justify-content-center gap-2">
                         <button
                             type="button"
-                            className="btn btn-outline-danger rounded-pill"
+                            className="btn btn-outline-danger ui-radius-control"
                             onClick={
                                 fetchFormData
                             }
@@ -2146,7 +2146,7 @@ export default function UserFormPage() {
 
                         <Link
                             to="/admin/users"
-                            className="btn btn-danger rounded-pill"
+                            className="btn btn-danger ui-radius-control"
                         >
                             <i className="bi bi-arrow-left me-2" />
 
@@ -2161,7 +2161,7 @@ export default function UserFormPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(220,38,38,0.95), rgba(15,23,42,0.98))',
@@ -2195,7 +2195,7 @@ export default function UserFormPage() {
 
                         <Link
                             to="/admin/users"
-                            className="btn btn-light rounded-pill px-4"
+                            className="btn btn-light ui-radius-control px-4"
                         >
                             <i className="bi bi-arrow-left me-2" />
 
@@ -2206,7 +2206,7 @@ export default function UserFormPage() {
             </section>
 
             {isCurrentAccount && (
-                <div className="alert alert-warning border-0 shadow-sm rounded-4 mb-4">
+                <div className="alert alert-warning border-0 shadow-sm ui-radius-panel mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-exclamation-triangle-fill fs-4" />
 
@@ -2230,7 +2230,7 @@ export default function UserFormPage() {
             >
                 <div className="row g-4">
                     <div className="col-xl-8">
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <div className="d-flex align-items-center justify-content-between gap-3 mb-4">
                                     <div>
@@ -2261,7 +2261,7 @@ export default function UserFormPage() {
                                             id="name"
                                             type="text"
                                             name="name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             placeholder="Contoh: Ayodya Ganas Wasesa"
                                             value={
                                                 form.name
@@ -2289,7 +2289,7 @@ export default function UserFormPage() {
                                             id="username"
                                             type="text"
                                             name="username"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             placeholder="contoh: ayodya"
                                             value={
                                                 form.username
@@ -2321,7 +2321,7 @@ export default function UserFormPage() {
                                             id="email"
                                             type="email"
                                             name="email"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             placeholder="nama@email.com"
                                             value={
                                                 form.email
@@ -2352,7 +2352,7 @@ export default function UserFormPage() {
                                         <select
                                             id="unit_id"
                                             name="unit_id"
-                                            className="form-select rounded-pill"
+                                            className="form-select ui-radius-control"
                                             value={form.unit_id}
                                             onChange={handleChange}
                                             disabled={submitting || !canEditAccount}
@@ -2536,7 +2536,7 @@ export default function UserFormPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
                                     <div>
@@ -2567,7 +2567,7 @@ export default function UserFormPage() {
                                 </div>
 
                                 {isSuperadminRole && (
-                                    <div className="alert alert-danger border-0 rounded-4">
+                                    <div className="alert alert-danger border-0 ui-radius-panel">
                                         <div className="d-flex gap-3">
                                             <i className="bi bi-shield-lock-fill fs-4" />
 
@@ -2587,7 +2587,7 @@ export default function UserFormPage() {
                                 <div className="d-flex flex-wrap gap-2 mb-4">
                                     <button
                                         type="button"
-                                        className="btn btn-sm btn-outline-danger rounded-pill"
+                                        className="btn btn-sm btn-outline-danger ui-radius-control"
                                         onClick={applyDefaultPermissions}
                                         disabled={
                                             submitting ||
@@ -2601,7 +2601,7 @@ export default function UserFormPage() {
 
                                     <button
                                         type="button"
-                                        className="btn btn-sm btn-outline-primary rounded-pill"
+                                        className="btn btn-sm btn-outline-primary ui-radius-control"
                                         onClick={
                                             selectAllPermissions
                                         }
@@ -2618,7 +2618,7 @@ export default function UserFormPage() {
 
                                     <button
                                         type="button"
-                                        className="btn btn-sm btn-outline-secondary rounded-pill"
+                                        className="btn btn-sm btn-outline-secondary ui-radius-control"
                                         onClick={
                                             clearAllPermissions
                                         }
@@ -2683,7 +2683,7 @@ export default function UserFormPage() {
                                                         group.key
                                                     }
                                                 >
-                                                    <div className="border rounded-4 h-100 overflow-hidden">
+                                                    <div className="border ui-radius-panel h-100 overflow-hidden">
                                                         <div className="p-3 bg-light border-bottom">
                                                             <div className="d-flex align-items-start justify-content-between gap-3">
                                                                 <div className="d-flex align-items-start gap-3">
@@ -2710,7 +2710,7 @@ export default function UserFormPage() {
 
                                                                 <button
                                                                     type="button"
-                                                                    className={`btn btn-sm rounded-pill ${
+                                                                    className={`btn btn-sm ui-radius-control ${
                                                                         isGroupFullySelected
                                                                             ? 'btn-danger'
                                                                             : 'btn-outline-danger'
@@ -2789,7 +2789,7 @@ export default function UserFormPage() {
                                                                                 key={
                                                                                     permission.value
                                                                                 }
-                                                                                className={`p-3 rounded-4 border ${
+                                                                                className={`p-3 ui-radius-panel border ${
                                                                                     isEffective
                                                                                         ? 'border-danger bg-danger-subtle'
                                                                                         : 'bg-white'
@@ -2874,7 +2874,7 @@ export default function UserFormPage() {
                     </div>
 
                     <div className="col-xl-4">
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Role Utama
@@ -2909,7 +2909,7 @@ export default function UserFormPage() {
                                                     key={
                                                         roleOption.value
                                                     }
-                                                    className={`p-3 rounded-4 border ${
+                                                    className={`p-3 ui-radius-panel border ${
                                                         selected
                                                             ? `border-${roleOption.color} bg-${roleOption.color}-subtle`
                                                             : 'bg-white'
@@ -2973,13 +2973,13 @@ export default function UserFormPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-3">
                                     Preview Akun
                                 </h4>
 
-                                <div className="p-3 rounded-4 bg-light">
+                                <div className="p-3 ui-radius-panel bg-light">
                                     <div className="d-flex align-items-center gap-3">
                                         <div className="profile-avatar bg-danger text-white">
                                             {(
@@ -3037,12 +3037,12 @@ export default function UserFormPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <div className="d-grid gap-2">
                                     <button
                                         type="submit"
-                                        className="btn btn-danger rounded-pill"
+                                        className="btn btn-danger ui-radius-control"
                                         disabled={
                                             submitting
                                         }
@@ -3066,7 +3066,7 @@ export default function UserFormPage() {
 
                                     <Link
                                         to="/admin/users"
-                                        className="btn btn-outline-dark rounded-pill"
+                                        className="btn btn-outline-dark ui-radius-control"
                                     >
                                         Batal
                                     </Link>

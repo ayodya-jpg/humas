@@ -300,7 +300,7 @@ export default function NotFoundPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(37,99,235,0.95), rgba(15,23,42,0.98))',
@@ -328,7 +328,7 @@ export default function NotFoundPage() {
                                 atau route tersebut belum tersedia di sistem.
                             </p>
 
-                            <div className="p-3 rounded-4 bg-white bg-opacity-10 mb-4">
+                            <div className="p-3 ui-radius-panel bg-white bg-opacity-10 mb-4">
                                 <div className="small text-white-50 mb-1">
                                     URL yang dibuka
                                 </div>
@@ -343,7 +343,7 @@ export default function NotFoundPage() {
                                     to={
                                         defaultPath
                                     }
-                                    className="btn btn-light rounded-pill px-4"
+                                    className="btn btn-light ui-radius-control px-4"
                                 >
                                     <i className="bi bi-house-door-fill me-2" />
 
@@ -352,7 +352,7 @@ export default function NotFoundPage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-outline-light rounded-pill px-4"
+                                    className="btn btn-outline-light ui-radius-control px-4"
                                     onClick={
                                         handleBack
                                     }
@@ -365,7 +365,7 @@ export default function NotFoundPage() {
                         </div>
 
                         <div className="col-lg-5">
-                            <div className="bg-white bg-opacity-10 rounded-5 p-4 p-lg-5 text-center">
+                            <div className="bg-white bg-opacity-10 ui-radius-panel p-4 p-lg-5 text-center">
                                 <div
                                     className="mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle bg-white text-primary"
                                     style={{
@@ -396,7 +396,7 @@ export default function NotFoundPage() {
             </section>
 
             <section className="mt-4">
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-4">
                         <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                             <div>
@@ -418,7 +418,7 @@ export default function NotFoundPage() {
 
                         {recommendedMenus.length ===
                         0 ? (
-                            <div className="alert alert-warning border-0 rounded-4 mb-0">
+                            <div className="alert alert-warning border-0 ui-radius-panel mb-0">
                                 <i className="bi bi-exclamation-triangle-fill me-2" />
 
                                 Akun belum memiliki menu yang dapat dibuka.
@@ -437,7 +437,7 @@ export default function NotFoundPage() {
                                                 }
                                                 className="text-decoration-none"
                                             >
-                                                <div className="p-3 rounded-4 border action-card h-100">
+                                                <div className="p-3 ui-radius-panel border action-card h-100">
                                                     <div className="d-flex align-items-start gap-3">
                                                         <div
                                                             className={`icon-box bg-${menu.color}-subtle text-${menu.color}`}

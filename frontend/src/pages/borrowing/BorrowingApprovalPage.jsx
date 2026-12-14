@@ -88,7 +88,7 @@ export default function BorrowingApprovalPage() {
 
     return (
         <div className="container-fluid px-0">
-            <div className="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
+            <div className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-3">
                 <div
                     className="card-body text-white p-4"
                     style={{ background: 'linear-gradient(115deg,#047857,#0f172a)' }}
@@ -106,7 +106,7 @@ export default function BorrowingApprovalPage() {
                 </div>
             </div>
 
-            <div className="card border-0 shadow-sm rounded-4 mb-3">
+            <div className="card border-0 shadow-sm ui-radius-card mb-3">
                 <div className="card-body p-3 p-lg-4">
                     <div className="row g-3">
                         <div className="col-lg-4">
@@ -144,7 +144,7 @@ export default function BorrowingApprovalPage() {
             {loading ? (
                 <div className="text-center p-5"><span className="spinner-border text-success" /></div>
             ) : filteredRequests.length === 0 ? (
-                <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
+                <div className="card border-0 shadow-sm ui-radius-card p-5 text-center">
                     <i className="bi bi-inbox fs-1 text-muted" />
                     <h5 className="mt-3">Tidak ada pengajuan</h5>
                     <p className="text-muted mb-0">Coba gunakan pencarian atau status lainnya.</p>

@@ -2,7 +2,7 @@
     max-height: 266px;
     overflow: auto;
     border: 1px solid #e5e7eb;
-    border-radius: 10px;
+    border-radius: var(--ui-radius-control);
 }
 
 .dashboard-five-rows table {

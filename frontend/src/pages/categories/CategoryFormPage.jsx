@@ -512,7 +512,7 @@ export default function CategoryFormPage() {
 
     if (loading) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-primary mb-3" />
 
@@ -530,7 +530,7 @@ export default function CategoryFormPage() {
 
     if (!canManage) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center mb-4"
@@ -558,7 +558,7 @@ export default function CategoryFormPage() {
 
                     <Link
                         to="/admin/categories"
-                        className="btn btn-primary rounded-pill px-4"
+                        className="btn btn-primary ui-radius-control px-4"
                     >
                         <i className="bi bi-arrow-left me-2" />
 
@@ -571,7 +571,7 @@ export default function CategoryFormPage() {
 
     if (loadError) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center mb-4"
@@ -594,7 +594,7 @@ export default function CategoryFormPage() {
                     <div className="d-flex flex-wrap justify-content-center gap-2">
                         <button
                             type="button"
-                            className="btn btn-outline-primary rounded-pill"
+                            className="btn btn-outline-primary ui-radius-control"
                             onClick={
                                 fetchCategory
                             }
@@ -606,7 +606,7 @@ export default function CategoryFormPage() {
 
                         <Link
                             to="/admin/categories"
-                            className="btn btn-primary rounded-pill"
+                            className="btn btn-primary ui-radius-control"
                         >
                             <i className="bi bi-arrow-left me-2" />
 
@@ -621,7 +621,7 @@ export default function CategoryFormPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(124,58,237,0.96), rgba(15,23,42,0.98))',
@@ -655,7 +655,7 @@ export default function CategoryFormPage() {
 
                         <Link
                             to="/admin/categories"
-                            className="btn btn-light rounded-pill px-4"
+                            className="btn btn-light ui-radius-control px-4"
                         >
                             <i className="bi bi-arrow-left me-2" />
 
@@ -672,7 +672,7 @@ export default function CategoryFormPage() {
             >
                 <div className="row g-4">
                     <div className="col-xl-8">
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Informasi Kategori
@@ -695,7 +695,7 @@ export default function CategoryFormPage() {
                                             id="name"
                                             type="text"
                                             name="name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             placeholder="Contoh: Merchandise"
                                             value={
                                                 form.name
@@ -730,7 +730,7 @@ export default function CategoryFormPage() {
                                             id="slug"
                                             type="text"
                                             name="slug"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             placeholder="merchandise"
                                             value={
                                                 form.slug
@@ -764,7 +764,7 @@ export default function CategoryFormPage() {
                                         <textarea
                                             id="description"
                                             name="description"
-                                            className="form-control rounded-4"
+                                            className="form-control ui-radius-control"
                                             rows="7"
                                             placeholder="Deskripsi singkat kategori..."
                                             value={
@@ -792,7 +792,7 @@ export default function CategoryFormPage() {
                     </div>
 
                     <div className="col-xl-4">
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Pengaturan
@@ -853,7 +853,7 @@ export default function CategoryFormPage() {
                                 <div className="d-grid gap-2">
                                     <button
                                         type="submit"
-                                        className="btn btn-primary rounded-pill"
+                                        className="btn btn-primary ui-radius-control"
                                         disabled={
                                             submitting
                                         }
@@ -877,7 +877,7 @@ export default function CategoryFormPage() {
 
                                     <Link
                                         to="/admin/categories"
-                                        className="btn btn-outline-dark rounded-pill"
+                                        className="btn btn-outline-dark ui-radius-control"
                                     >
                                         Batal
                                     </Link>
@@ -885,13 +885,13 @@ export default function CategoryFormPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-3">
                                     Preview Singkat
                                 </h4>
 
-                                <div className="p-3 rounded-4 bg-light">
+                                <div className="p-3 ui-radius-panel bg-light">
                                     <div className="d-flex flex-wrap gap-2 mb-3">
                                         <span className="badge rounded-pill text-bg-primary">
                                             Kategori

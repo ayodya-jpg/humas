@@ -902,7 +902,7 @@ export default function HumasSettingsPage() {
         loading
     ) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-danger mb-3" />
 
@@ -928,7 +928,7 @@ export default function HumasSettingsPage() {
         errorMessage
     ) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center mb-3"
@@ -953,7 +953,7 @@ export default function HumasSettingsPage() {
 
                     <button
                         type="button"
-                        className="btn btn-danger rounded-pill"
+                        className="btn btn-danger ui-radius-control"
                         onClick={
                             loadSettings
                         }
@@ -977,7 +977,7 @@ export default function HumasSettingsPage() {
         <div className="container-fluid px-0">
             {/* HERO */}
 
-            <section className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4">
                 <div
                     className="card-body p-4 p-lg-5 text-white"
                     style={{
@@ -1010,7 +1010,7 @@ export default function HumasSettingsPage() {
                         </div>
 
                         <div className="col-lg-4">
-                            <div className="bg-white bg-opacity-10 border border-white border-opacity-25 rounded-5 p-4">
+                            <div className="bg-white bg-opacity-10 border border-white border-opacity-25 ui-radius-panel p-4">
                                 <div className="small text-white-50 mb-2">
                                     Tanggal Server
                                 </div>
@@ -1049,7 +1049,7 @@ export default function HumasSettingsPage() {
 
             <section className="row g-3 mb-4">
                 <div className="col-md-4">
-                    <div className="card border-0 shadow-sm rounded-4 h-100">
+                    <div className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="small text-muted mb-1">
                                 Total Layanan Humas
@@ -1067,7 +1067,7 @@ export default function HumasSettingsPage() {
                 </div>
 
                 <div className="col-md-4">
-                    <div className="card border-0 shadow-sm rounded-4 h-100">
+                    <div className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="small text-muted mb-1">
                                 Dibuka
@@ -1081,7 +1081,7 @@ export default function HumasSettingsPage() {
                 </div>
 
                 <div className="col-md-4">
-                    <div className="card border-0 shadow-sm rounded-4 h-100">
+                    <div className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="small text-muted mb-1">
                                 Ditutup
@@ -1097,7 +1097,7 @@ export default function HumasSettingsPage() {
 
             {/* HUMAS AVAILABILITY */}
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4 p-lg-5">
                     <div className="d-flex align-items-start justify-content-between gap-3 flex-wrap mb-4">
                         <div>
@@ -1164,7 +1164,7 @@ export default function HumasSettingsPage() {
                                             }
                                         >
                                             <div
-                                                className={`border rounded-5 p-4 h-100 ${
+                                                className={`border ui-radius-panel p-4 h-100 ${
                                                     isActive
                                                         ? 'bg-white'
                                                         : 'bg-light'
@@ -1172,7 +1172,7 @@ export default function HumasSettingsPage() {
                                             >
                                                 <div className="d-flex align-items-start gap-3">
                                                     <div
-                                                        className={`rounded-4 d-flex align-items-center justify-content-center flex-shrink-0 ${
+                                                        className={`ui-radius-panel d-flex align-items-center justify-content-center flex-shrink-0 ${
                                                             isActive
                                                                 ? 'bg-success-subtle text-success'
                                                                 : 'bg-danger-subtle text-danger'
@@ -1230,7 +1230,7 @@ export default function HumasSettingsPage() {
 
                                                             <button
                                                                 type="button"
-                                                                className={`btn rounded-pill ${
+                                                                className={`btn ui-radius-control ${
                                                                     isActive
                                                                         ? 'btn-outline-danger'
                                                                         : 'btn-success'
@@ -1277,7 +1277,7 @@ export default function HumasSettingsPage() {
 
             {/* H-N GLOBAL */}
 
-            <section className="card border-0 shadow-sm rounded-5">
+            <section className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-4 p-lg-5">
                     <div className="d-flex align-items-start justify-content-between gap-3 flex-wrap mb-4">
                         <div>
@@ -1295,7 +1295,7 @@ export default function HumasSettingsPage() {
                         </div>
 
                         {!canManageRule && (
-                            <div className="alert alert-warning border-0 rounded-4 mb-0">
+                            <div className="alert alert-warning border-0 ui-radius-panel mb-0">
                                 <i className="bi bi-lock-fill me-2" />
 
                                 Anda tidak memiliki izin mengubah aturan H-n.
@@ -1349,10 +1349,10 @@ export default function HumasSettingsPage() {
                                             serviceKey
                                         }
                                     >
-                                        <div className="border rounded-5 p-4 h-100">
+                                        <div className="border ui-radius-panel p-4 h-100">
                                             <div className="d-flex align-items-start gap-3 mb-4">
                                                 <div
-                                                    className={`rounded-4 d-flex align-items-center justify-content-center flex-shrink-0 ${config.backgroundClass} ${config.className}`}
+                                                    className={`ui-radius-panel d-flex align-items-center justify-content-center flex-shrink-0 ${config.backgroundClass} ${config.className}`}
                                                     style={{
                                                         width:
                                                             54,
@@ -1427,7 +1427,7 @@ export default function HumasSettingsPage() {
 
                                             <div className="row g-3 mb-4">
                                                 <div className="col-sm-6">
-                                                    <div className="p-3 rounded-4 bg-light border h-100">
+                                                    <div className="p-3 ui-radius-panel bg-light border h-100">
                                                         <div className="small text-muted mb-1">
                                                             Aturan Tersimpan
                                                         </div>
@@ -1443,7 +1443,7 @@ export default function HumasSettingsPage() {
                                                 </div>
 
                                                 <div className="col-sm-6">
-                                                    <div className="p-3 rounded-4 bg-light border h-100">
+                                                    <div className="p-3 ui-radius-panel bg-light border h-100">
                                                         <div className="small text-muted mb-1">
                                                             Tanggal Paling Cepat
                                                         </div>
@@ -1465,7 +1465,7 @@ export default function HumasSettingsPage() {
                                                 {canManageRule && (
                                                     <button
                                                         type="button"
-                                                        className="btn btn-danger rounded-pill px-4"
+                                                        className="btn btn-danger ui-radius-control px-4"
                                                         onClick={() =>
                                                             handleSaveSubmissionRule(
                                                                 serviceKey

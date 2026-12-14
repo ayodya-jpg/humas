@@ -1,3 +1,4 @@
+import ServicePageHeader from '../../components/ServicePageHeader';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../../api/axios';
@@ -1139,7 +1140,7 @@ export default function SekpimBorrowingRequestPage() {
             {/* ERROR PENGATURAN */}
 
             {settingError && (
-                <div className="alert alert-danger rounded-4 d-flex justify-content-between align-items-center gap-3">
+                <div className="alert alert-danger ui-radius-panel d-flex justify-content-between align-items-center gap-3">
                     <span>
                         Aturan pengajuan gagal dimuat:
                         {' '}{settingError}
@@ -1164,7 +1165,7 @@ export default function SekpimBorrowingRequestPage() {
                         returnReminder?.daysRemaining < 0
                             ? 'alert-danger'
                             : 'alert-warning'
-                    } rounded-4`}
+                    } ui-radius-panel`}
                 >
 
                     <div className="d-flex flex-wrap justify-content-between gap-3">
@@ -1261,26 +1262,10 @@ export default function SekpimBorrowingRequestPage() {
             )}
 {/* HEADER */}
 
-            <div
-                className="rounded-4 shadow-sm p-4 p-lg-5 text-white mb-4"
-                style={{
-                    background:
-                        'linear-gradient(125deg, #047857, #0f172a)',
-                }}
-            >
-                <span className="badge bg-white text-success rounded-pill mb-3">
-                    Layanan SEKPiM
-                </span>
-
-                <h2 className="fw-bold mb-2">
-                    Peminjaman dan Request Kop, Amplop, map
-                </h2>
-
-                <p className="mb-0 opacity-75">
-                    Pilih jenis layanan, lihat detail dan foto barang,
-                    kemudian kirim pengajuan.
-                </p>
-            </div>
+            <ServicePageHeader
+            title="Peminjaman & Request Kop, Amplop & Map"
+            description="Pilih jenis layanan, lihat detail barang, lalu lengkapi pengajuan Anda."
+        />
 
             {/* PILIH JENIS LAYANAN */}
 
@@ -1353,7 +1338,7 @@ export default function SekpimBorrowingRequestPage() {
                 {/* KATALOG */}
 
                 <div className="col-xl-8">
-                    <div className="card border-0 shadow-sm rounded-4 mb-3">
+                    <div className="card border-0 shadow-sm ui-radius-card mb-3">
                         <div className="card-body p-3 p-lg-4">
                             <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
                                 <div>
@@ -1390,7 +1375,7 @@ export default function SekpimBorrowingRequestPage() {
                     {/* DAFTAR BARANG */}
 
                     {loading ? (
-                        <div className="card border-0 rounded-4 shadow-sm p-5 text-center">
+                        <div className="card border-0 ui-radius-card shadow-sm p-5 text-center">
                             <div className="spinner-border text-success mx-auto" />
 
                             <p className="mt-3 mb-0">
@@ -1398,7 +1383,7 @@ export default function SekpimBorrowingRequestPage() {
                             </p>
                         </div>
                     ) : filteredProducts.length === 0 ? (
-                        <div className="card border-0 rounded-4 shadow-sm p-5 text-center text-muted">
+                        <div className="card border-0 ui-radius-card shadow-sm p-5 text-center text-muted">
                             <i className="bi bi-inbox fs-1" />
 
                             <p className="mt-2 mb-0">
@@ -1440,7 +1425,7 @@ export default function SekpimBorrowingRequestPage() {
                     <div className="sk-side">
                         {/* KERANJANG */}
 
-                        <div className="card border-0 shadow-sm rounded-4 mb-3">
+                        <div className="card border-0 shadow-sm ui-radius-card mb-3">
                             <div className="card-body p-4">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <h3 className="h5 fw-bold mb-0">
@@ -1453,7 +1438,7 @@ export default function SekpimBorrowingRequestPage() {
                                 </div>
 
                                 {!selectedItems.length ? (
-                                    <div className="bg-light rounded-4 p-4 text-center text-muted">
+                                    <div className="bg-light ui-radius-panel p-4 text-center text-muted">
                                         Belum ada barang dipilih.
                                     </div>
                                 ) : (
@@ -1475,7 +1460,7 @@ export default function SekpimBorrowingRequestPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="btn btn-sm btn-outline-danger rounded-pill"
+                                                    className="btn btn-sm btn-outline-danger ui-radius-control"
                                                     onClick={() =>
                                                         removeItem(
                                                             item.product_id
@@ -1494,7 +1479,7 @@ export default function SekpimBorrowingRequestPage() {
 
                         {/* FORM PENGAJUAN */}
 
-                        <div className="card border-0 shadow-sm rounded-4">
+                        <div className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h3 className="h5 fw-bold">
                                     Form {serviceName}
@@ -1520,7 +1505,7 @@ export default function SekpimBorrowingRequestPage() {
                                         <select
                                             id="sk-unit"
                                             name="unit_id"
-                                            className="form-select rounded-3"
+                                            className="form-select ui-radius-control"
                                             value={form.unit_id}
                                             onChange={changeForm}
                                             disabled={
@@ -1588,7 +1573,7 @@ export default function SekpimBorrowingRequestPage() {
                                         <input
                                             id="sk-pic"
                                             name="pic_name"
-                                            className="form-control rounded-3"
+                                            className="form-control ui-radius-control"
                                             required
                                             minLength={3}
                                             value={form.pic_name}
@@ -1608,7 +1593,7 @@ export default function SekpimBorrowingRequestPage() {
                                             id="sk-phone"
                                             name="pic_phone"
                                             type="tel"
-                                            className="form-control rounded-3"
+                                            className="form-control ui-radius-control"
                                             required
                                             minLength={8}
                                             value={form.pic_phone}
@@ -1629,7 +1614,7 @@ export default function SekpimBorrowingRequestPage() {
                                             aria-describedby="sk-activity-help"
                                             name="activity_date"
                                             type="date"
-                                            className="form-control rounded-3"
+                                            className="form-control ui-radius-control"
                                             required
                                             min={minimumDate || today}
                                             disabled={
@@ -1671,7 +1656,7 @@ export default function SekpimBorrowingRequestPage() {
                                             id="sk-borrow"
                                             name="borrow_date"
                                             type="date"
-                                            className="form-control rounded-3"
+                                            className="form-control ui-radius-control"
                                             required
                                             min={today}
                                             max={
@@ -1698,7 +1683,7 @@ export default function SekpimBorrowingRequestPage() {
                                                 id="sk-return"
                                                 name="return_date"
                                                 type="date"
-                                                className="form-control rounded-3"
+                                                className="form-control ui-radius-control"
                                                 required
                                                 min={
                                                     form.borrow_date ||
@@ -1723,7 +1708,7 @@ export default function SekpimBorrowingRequestPage() {
                                         <textarea
                                             id="sk-purpose"
                                             name="purpose"
-                                            className="form-control rounded-3"
+                                            className="form-control ui-radius-control"
                                             rows={4}
                                             minLength={5}
                                             maxLength={3000}
@@ -1744,7 +1729,7 @@ export default function SekpimBorrowingRequestPage() {
                                             isBorrow
                                                 ? 'warning'
                                                 : 'primary'
-                                        } small rounded-3`}
+                                        } small ui-radius-panel`}
                                     >
                                         <i className="bi bi-info-circle me-2" />
 
@@ -1758,7 +1743,7 @@ export default function SekpimBorrowingRequestPage() {
                                     <div className="d-grid gap-2">
                                         <button
                                             type="submit"
-                                            className={`btn btn-${theme} rounded-pill fw-semibold`}
+                                            className={`btn btn-${theme} ui-radius-control fw-semibold`}
                                             disabled={
                                                 submitting ||
                                                 checkingBorrow ||
@@ -1781,7 +1766,7 @@ export default function SekpimBorrowingRequestPage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-outline-secondary rounded-pill"
+                                            className="btn btn-outline-secondary ui-radius-control"
                                             onClick={reset}
                                             disabled={submitting}
                                         >
@@ -1829,7 +1814,7 @@ export default function SekpimBorrowingRequestPage() {
                     align-items: center;
                     gap: 16px;
                     border: 1px solid #e2e8f0;
-                    border-radius: 20px;
+                    border-radius: var(--ui-radius-control);
                     background: white;
                     padding: 22px;
                     min-height: 110px;
@@ -1852,7 +1837,7 @@ export default function SekpimBorrowingRequestPage() {
                     width: 52px;
                     height: 52px;
                     flex-shrink: 0;
-                    border-radius: 15px;
+                    border-radius: var(--ui-radius-control);
                     color: #047857;
                     background: #d1fae5;
                     font-size: 23px;
@@ -1865,7 +1850,7 @@ export default function SekpimBorrowingRequestPage() {
                     display: flex;
                     flex-direction: column;
                     height: 100%;
-                    border-radius: 21px;
+                    border-radius: var(--ui-radius-card);
                     overflow: hidden;
                     background: white;
                     box-shadow: 0 4px 17px #0f172a13;
@@ -2041,7 +2026,7 @@ export default function SekpimBorrowingRequestPage() {
                     padding: 11px 12px;
                     background: #f8fafc;
                     border: 1px solid #e2e8f0;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     margin-bottom: 12px;
                 }
 
@@ -2083,7 +2068,7 @@ export default function SekpimBorrowingRequestPage() {
                     width: 42px;
                     height: 42px;
                     border: 0;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     background: var(--accent);
                     color: white;
                 }
@@ -2093,7 +2078,7 @@ export default function SekpimBorrowingRequestPage() {
                     place-items: center;
                     min-height: 42px;
                     border: 1px solid #e2e8f0;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     background: #f8fafc;
                 }
 

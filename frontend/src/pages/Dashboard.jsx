@@ -1683,7 +1683,7 @@ export default function Dashboard() {
         loading
     ) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-danger mb-3" />
 
@@ -1702,7 +1702,7 @@ export default function Dashboard() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(220,38,38,0.96), rgba(15,23,42,0.98))',
@@ -1749,7 +1749,7 @@ export default function Dashboard() {
                         </div>
 
                         <div className="col-lg-4">
-                            <div className="bg-white bg-opacity-10 rounded-5 p-4">
+                            <div className="bg-white bg-opacity-10 ui-radius-panel p-4">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="profile-avatar bg-white text-danger">
                                         {(
@@ -1796,7 +1796,7 @@ export default function Dashboard() {
                 </div>
             </section>
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                         <div>
@@ -1815,7 +1815,7 @@ export default function Dashboard() {
                             {(!personalDashboard && hasPermission(currentUser, 'sla.settings.manage')) && <SlaTargetSettings />}
                             <button
                                 type="button"
-                                className="btn btn-outline-secondary rounded-pill"
+                                className="btn btn-outline-secondary ui-radius-control"
                                 onClick={
                                     handleRefresh
                                 }
@@ -1835,7 +1835,7 @@ export default function Dashboard() {
 
                             <button
                                 type="button"
-                                className="btn btn-success rounded-pill"
+                                className="btn btn-success ui-radius-control"
 
                                 onClick={
                                     handleExport
@@ -1888,7 +1888,7 @@ export default function Dashboard() {
                             </label>
                             <input
                                 id="dashboard-request-scope"
-                                className="form-control rounded-4"
+                                className="form-control ui-radius-control"
                                 readOnly
                                 value={
                                     personalDashboard
@@ -1905,7 +1905,7 @@ export default function Dashboard() {
                             </label>
 
                             <select
-                                className="form-select rounded-4"
+                                className="form-select ui-radius-control"
                                 value={
                                     serviceFilter
                                 }
@@ -1960,7 +1960,7 @@ export default function Dashboard() {
                             </label>
 
                             <select
-                                className="form-select rounded-4"
+                                className="form-select ui-radius-control"
                                 value={
                                     statusFilter
                                 }
@@ -2015,7 +2015,7 @@ export default function Dashboard() {
                             </label>
 
                             <select
-                                className="form-select rounded-4"
+                                className="form-select ui-radius-control"
                                 value={unitFilter}
                                 onChange={(e) =>
                                     setUnitFilter(e.target.value)
@@ -2059,7 +2059,7 @@ export default function Dashboard() {
                             </label>
 
                             <select
-                                className="form-select rounded-4"
+                                className="form-select ui-radius-control"
                                 value={
                                     rangePreset
                                 }
@@ -2100,7 +2100,7 @@ export default function Dashboard() {
 
                             <input
                                 type="date"
-                                className="form-control rounded-4"
+                                className="form-control ui-radius-control"
                                 value={
                                     startDate
                                 }
@@ -2130,7 +2130,7 @@ export default function Dashboard() {
 
                             <input
                                 type="date"
-                                className="form-control rounded-4"
+                                className="form-control ui-radius-control"
                                 value={
                                     endDate
                                 }
@@ -2156,7 +2156,7 @@ export default function Dashboard() {
                         <div className="col-md-6 col-xl-1">
                             <button
                                 type="button"
-                                className="btn btn-primary rounded-pill w-100"
+                                className="btn btn-primary ui-radius-control w-100"
                                 onClick={
                                     handleApplyFilter
                                 }
@@ -2194,7 +2194,7 @@ export default function Dashboard() {
 
 
             {errorMessage && (
-                <div className="alert alert-danger border-0 shadow-sm rounded-4 mb-4">
+                <div className="alert alert-danger border-0 shadow-sm ui-radius-panel mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-exclamation-triangle-fill fs-4" />
 
@@ -2212,7 +2212,7 @@ export default function Dashboard() {
 
                         <button
                             type="button"
-                            className="btn btn-sm btn-outline-danger rounded-pill"
+                            className="btn btn-sm btn-outline-danger ui-radius-control"
                             onClick={
                                 handleRefresh
                             }
@@ -2237,7 +2237,7 @@ export default function Dashboard() {
                                 card.title
                             }
                         >
-                            <div className="card border-0 shadow-sm rounded-5 h-100">
+                            <div className="card border-0 shadow-sm ui-radius-card h-100">
                                 <div className="card-body p-4">
                                     <div className="d-flex align-items-start justify-content-between gap-3">
                                         <div>
@@ -2270,7 +2270,7 @@ export default function Dashboard() {
             </div>
 
             {availableServices.includes('agenda') && (
-                <div className="card border-0 shadow-sm rounded-5 mb-4">
+                <div className="card border-0 shadow-sm ui-radius-card mb-4">
                     <div className="card-body p-4">
                         <h4 className="fw-black mb-3">Agenda Direktorat</h4>
                         <div className="row g-3">
@@ -2279,7 +2279,7 @@ export default function Dashboard() {
                               ['Agenda Mendatang', analytics.agenda_summary?.upcoming],
                               ['Rapat Terlaksana', analytics.meeting_summary?.available ? analytics.meeting_summary.held : '—']].map(([label, value]) => (
                                 <div className="col-md-6 col-xl-3" key={label}>
-                                    <div className="border rounded-4 p-3">
+                                    <div className="border ui-radius-panel p-3">
                                         <div className="small text-muted">{label}</div>
                                         <h3 className="fw-black mb-0">{Number(value || 0).toLocaleString('id-ID')}</h3>
                                     </div>
@@ -2290,7 +2290,7 @@ export default function Dashboard() {
                         <div className="row g-2">
                             {(analytics.agenda_summary?.by_directorate || []).map(item => (
                                 <div className="col-sm-6 col-xl-3" key={item.key}>
-                                    <div className="rounded-3 bg-light p-3 d-flex justify-content-between gap-2">
+                                    <div className="ui-radius-panel bg-light p-3 d-flex justify-content-between gap-2">
                                         <span className="small">{item.label}</span>
                                         <strong>{item.total}</strong>
                                     </div>
@@ -2318,7 +2318,7 @@ export default function Dashboard() {
             )}
 
             {(analytics.year_on_year?.items || []).length > 0 && (
-                <div className="card border-0 shadow-sm rounded-5 mb-4">
+                <div className="card border-0 shadow-sm ui-radius-card mb-4">
                     <div className="card-body p-4">
                         <h4 className="fw-black mb-1">Year-on-Year Seluruh Layanan</h4>
                         <p className="text-muted small">Dibandingkan dengan {formatDate(analytics.year_on_year.previous_start)} s.d. {formatDate(analytics.year_on_year.previous_end)}.</p>
@@ -2342,7 +2342,7 @@ export default function Dashboard() {
 
             <div className="row g-4 mb-4">
                 <div className={personalDashboard ? "col-12" : "col-xl-8"}>
-                    <section className="card border-0 shadow-sm rounded-5 h-100">
+                    <section className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="mb-4">
                                 <h4 className="fw-black mb-1">
@@ -2499,7 +2499,7 @@ export default function Dashboard() {
                 </div>
 
 {!personalDashboard && (                <div className="col-xl-4">
-                    <section className="card border-0 shadow-sm rounded-5 h-100">
+                    <section className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="mb-4">
                                 <h4 className="fw-black mb-1">
@@ -2588,7 +2588,7 @@ export default function Dashboard() {
                 </div>)}
             </div>
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
 
                 {/* DIRECTORATE GROUPED BAR CHART */}
 

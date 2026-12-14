@@ -116,7 +116,7 @@ export default function UnauthorizedPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(220,38,38,0.95), rgba(15,23,42,0.98))',
@@ -157,7 +157,7 @@ export default function UnauthorizedPage() {
                                     to={
                                         defaultPath
                                     }
-                                    className="btn btn-light rounded-pill px-4"
+                                    className="btn btn-light ui-radius-control px-4"
                                 >
                                     <i className="bi bi-house-door-fill me-2" />
 
@@ -167,7 +167,7 @@ export default function UnauthorizedPage() {
                                 {canViewHistory && (
                                     <Link
                                         to={`${basePath}/my-requests`}
-                                        className="btn btn-outline-light rounded-pill px-4"
+                                        className="btn btn-outline-light ui-radius-control px-4"
                                     >
                                         <i className="bi bi-clock-history me-2" />
 
@@ -177,7 +177,7 @@ export default function UnauthorizedPage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-outline-light rounded-pill px-4"
+                                    className="btn btn-outline-light ui-radius-control px-4"
                                     onClick={
                                         handleLogout
                                     }
@@ -190,7 +190,7 @@ export default function UnauthorizedPage() {
                         </div>
 
                         <div className="col-lg-5">
-                            <div className="bg-white bg-opacity-10 rounded-5 p-4 p-lg-5 text-center">
+                            <div className="bg-white bg-opacity-10 ui-radius-panel p-4 p-lg-5 text-center">
                                 <div
                                     className="mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle bg-white text-danger"
                                     style={{
@@ -222,7 +222,7 @@ export default function UnauthorizedPage() {
 
             <section className="row g-4 mt-1">
                 <div className="col-md-4">
-                    <div className="card border-0 shadow-sm rounded-5 h-100">
+                    <div className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="icon-box bg-primary-subtle text-primary mb-3">
                                 <i className="bi bi-person-badge-fill" />
@@ -242,7 +242,7 @@ export default function UnauthorizedPage() {
                 </div>
 
                 <div className="col-md-4">
-                    <div className="card border-0 shadow-sm rounded-5 h-100">
+                    <div className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="icon-box bg-success-subtle text-success mb-3">
                                 <i className="bi bi-key-fill" />
@@ -265,7 +265,7 @@ export default function UnauthorizedPage() {
                 </div>
 
                 <div className="col-md-4">
-                    <div className="card border-0 shadow-sm rounded-5 h-100">
+                    <div className="card border-0 shadow-sm ui-radius-card h-100">
                         <div className="card-body p-4">
                             <div className="icon-box bg-danger-subtle text-danger mb-3">
                                 <i className="bi bi-house-door-fill" />
