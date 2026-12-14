@@ -497,7 +497,7 @@ export function OnlineDevicesPage() {
                 </div>
             )}
 
-            <div className="card border rounded-3">
+            <div className="card border ui-radius-card">
 
                 <div className="card-body p-3">
 
@@ -905,7 +905,7 @@ export function ActionHistoryPage() {
 
             </div>
 
-            <div className="card border rounded-3 mb-3">
+            <div className="card border ui-radius-card mb-3">
 
                 <div className="card-body p-3">
 
@@ -978,7 +978,7 @@ export function ActionHistoryPage() {
 
             )}
 
-            <div className="card border rounded-3">
+            <div className="card border ui-radius-card">
 
                 <div className="card-body p-3">
 
@@ -1255,7 +1255,7 @@ export function RequestActionHistory({
 
     return (
 
-        <section className="card border rounded-3 mt-3 mb-4">
+        <section className="card border ui-radius-card mt-3 mb-4">
 
             <div className="card-body p-3 p-lg-4">
 

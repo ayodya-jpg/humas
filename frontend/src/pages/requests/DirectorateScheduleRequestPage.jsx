@@ -1,3 +1,4 @@
+import ServicePageHeader from '../../components/ServicePageHeader';
 import { validCalendarRange } from '../../utils/calendarSpan';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -119,7 +120,7 @@ function FileUpload({
     disabled,
 }) {
     return (
-        <div className="border rounded-4 p-3 h-100">
+        <div className="border ui-radius-panel p-3 h-100">
             <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
                 <span className="small fw-bold">
                     {label}
@@ -138,7 +139,7 @@ function FileUpload({
 
             <label
                 htmlFor={id}
-                className="d-flex align-items-center justify-content-center gap-2 border border-2 border-dashed rounded-4 bg-light px-3 py-3 w-100"
+                className="d-flex align-items-center justify-content-center gap-2 border border-2 border-dashed ui-radius-panel bg-light px-3 py-3 w-100"
                 style={{
                     cursor: disabled
                         ? 'not-allowed'
@@ -533,26 +534,13 @@ export default function DirectorateScheduleRequestPage() {
 
     return (
         <div className="container-fluid px-0">
-            <header className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                <div>
-                    <span className="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-3">
-                        SEKRETARIAT PIMPINAN
-                    </span>
-
-                    <h2 className="fw-black mb-2">
-                        Request Jadwal Direktorat
-                    </h2>
-
-                    <p className="text-muted mb-0">
-                        Ajukan agenda dengan pimpinan
-                        Telkom University Surabaya.
-                    </p>
-                </div>
-
-                <div className="d-flex flex-wrap gap-2">
+            <ServicePageHeader
+            title="Pengajuan Jadwal Direktorat"
+            description="Ajukan agenda dengan pimpinan Telkom University Surabaya."
+        ><div className="d-flex flex-wrap gap-2">
                     <Link
                         to={historyPath}
-                        className="btn btn-outline-danger rounded-pill"
+                        className="btn btn-outline-danger ui-radius-control"
                     >
                         <i className="bi bi-clock-history me-2" />
                         Riwayat Pengajuan
@@ -560,18 +548,17 @@ export default function DirectorateScheduleRequestPage() {
 
                     <Link
                         to={calendarPath}
-                        className="btn btn-light border rounded-pill"
+                        className="btn btn-light border ui-radius-control"
                     >
                         <i className="bi bi-calendar3 me-2" />
                         Lihat Kalender
                     </Link>
-                </div>
-            </header>
+                </div></ServicePageHeader>
 
             <div className="row g-4">
                 <div className="col-xl-8">
                     <form onSubmit={handleSubmit}>
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h5 className="fw-black mb-4">
                                     <i className="bi bi-person-lines-fill text-danger me-2" />
@@ -646,7 +633,7 @@ export default function DirectorateScheduleRequestPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h5 className="fw-black mb-4">
                                     <i className="bi bi-calendar2-event-fill text-danger me-2" />
@@ -664,8 +651,8 @@ export default function DirectorateScheduleRequestPage() {
                                                     type="button"
                                                     className={
                                                         form.directorate === item.value
-                                                            ? 'btn btn-outline-danger border-2 rounded-4 p-3 text-start w-100 h-100 bg-danger-subtle'
-                                                            : 'btn btn-light border rounded-4 p-3 text-start w-100 h-100'
+                                                            ? 'btn btn-outline-danger border-2 ui-radius-control p-3 text-start w-100 h-100 bg-danger-subtle'
+                                                            : 'btn btn-light border ui-radius-control p-3 text-start w-100 h-100'
                                                     }
                                                     onClick={() =>
                                                         changeField(
@@ -766,7 +753,7 @@ export default function DirectorateScheduleRequestPage() {
                                     </div>
                                 </div>
 
-                                <div className="d-flex justify-content-between align-items-center rounded-4 bg-light p-3 mb-3">
+                                <div className="d-flex justify-content-between align-items-center ui-radius-panel bg-light p-3 mb-3">
                                     <div>
                                         <strong>Sepanjang Hari</strong>
                                         <div className="small text-muted">
@@ -855,7 +842,7 @@ export default function DirectorateScheduleRequestPage() {
                                     />
                                 </FormField>
 
-                                <div className="d-flex justify-content-between align-items-center bg-light rounded-4 p-3">
+                                <div className="d-flex justify-content-between align-items-center bg-light ui-radius-panel p-3">
                                     <div>
                                         <strong>Agenda Publik</strong>
                                         <div className="small text-muted">
@@ -879,7 +866,7 @@ export default function DirectorateScheduleRequestPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h5 className="fw-black mb-2">
                                     <i className="bi bi-paperclip text-danger me-2" />
@@ -940,7 +927,7 @@ export default function DirectorateScheduleRequestPage() {
                             </div>
                         </section>
 
-                        <div className="alert alert-info border-0 rounded-4">
+                        <div className="alert alert-info border-0 ui-radius-panel">
                             <i className="bi bi-info-circle-fill me-2" />
                             Jadwal baru masuk kalender setelah
                             disetujui oleh admin.
@@ -949,7 +936,7 @@ export default function DirectorateScheduleRequestPage() {
                         <div className="d-flex justify-content-end flex-wrap gap-2 mb-4">
                             <button
                                 type="button"
-                                className="btn btn-light border rounded-pill px-4"
+                                className="btn btn-light border ui-radius-control px-4"
                                 disabled={saving}
                                 onClick={resetForm}
                             >
@@ -958,7 +945,7 @@ export default function DirectorateScheduleRequestPage() {
 
                             <button
                                 type="submit"
-                                className="btn btn-danger rounded-pill px-4"
+                                className="btn btn-danger ui-radius-control px-4"
                                 disabled={saving || !isFormValid}
                             >
                                 {saving ? (
@@ -983,7 +970,7 @@ export default function DirectorateScheduleRequestPage() {
                 </div>
 
                 <div className="col-xl-4">
-                    <section className="card border-0 shadow-sm rounded-5 mb-4">
+                    <section className="card border-0 shadow-sm ui-radius-card mb-4">
                         <div className="card-body p-4">
                             <h5 className="fw-black mb-3">
                                 Ringkasan Pengajuan

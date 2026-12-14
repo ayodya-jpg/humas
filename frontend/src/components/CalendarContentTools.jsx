@@ -140,7 +140,7 @@ export default function CalendarContentTools({
     ];
     return <>
 
-        {canExport && <button type="button" className="btn btn-outline-danger rounded-pill" disabled={!range || busy}
+        {canExport && <button type="button" className="btn btn-outline-danger ui-radius-control" disabled={!range || busy}
             onClick={() => { setExportDates({ ...range }); setError(''); }}>Export Kalender</button>}
         {error && !form && !exportDates && <span role="alert" className="text-danger small">{error}</span>}
                 {((canView && form) || (canExport && exportDates)) && <div className="modal d-block" role="dialog" aria-modal="true"

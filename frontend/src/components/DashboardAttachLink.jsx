@@ -58,7 +58,7 @@ export default function DashboardAttachLink() {
     );
 
     const className =
-        'btn btn-light text-danger rounded-pill px-4 py-2 ' +
+        'btn btn-light text-danger ui-radius-control px-4 py-2 ' +
         'd-inline-flex align-items-center gap-2 fw-bold ' +
         'shadow-sm text-nowrap flex-shrink-0';
 

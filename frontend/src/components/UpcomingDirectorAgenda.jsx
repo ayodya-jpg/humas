@@ -388,7 +388,7 @@ export default function UpcomingDirectorAgenda({
                     </div>
                 </div>
             ) : hasError ? (
-                <div className="p-3 rounded-4 bg-light border">
+                <div className="p-3 ui-radius-panel bg-light border">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-exclamation-circle-fill text-warning" />
 
@@ -411,7 +411,7 @@ export default function UpcomingDirectorAgenda({
                 </div>
             ) : visibleAgendas.length ===
               0 ? (
-                <div className="p-4 rounded-4 bg-light border text-center">
+                <div className="p-4 ui-radius-panel bg-light border text-center">
                     <div
                         className="mx-auto mb-3 rounded-circle bg-white text-secondary d-flex align-items-center justify-content-center"
                         style={{
@@ -443,11 +443,11 @@ export default function UpcomingDirectorAgenda({
                                 key={
                                     agenda.id
                                 }
-                                className="p-3 rounded-4 border bg-white"
+                                className="p-3 ui-radius-panel border bg-white"
                             >
                                 <div className="d-flex align-items-start gap-3">
                                     <div
-                                        className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                        className="ui-radius-panel d-flex align-items-center justify-content-center flex-shrink-0"
                                         style={{
                                             width:
                                                 44,

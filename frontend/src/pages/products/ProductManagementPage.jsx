@@ -459,7 +459,7 @@ export default function ProductManagementPage() {
 
             {/* HEADER */}
 
-            <div className="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
+            <div className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-3">
                 <div
                     className="card-body text-white p-4"
                     style={{
@@ -487,7 +487,7 @@ export default function ProductManagementPage() {
                         {canManage && (
                             <Link
                                 to="/admin/products/create"
-                                className="btn btn-light text-success fw-bold rounded-pill px-4"
+                                className="btn btn-light text-success fw-bold ui-radius-control px-4"
                             >
                                 <i className="bi bi-plus-lg me-2" />
                                 Tambah Produk
@@ -526,9 +526,9 @@ export default function ProductManagementPage() {
                         key={item.label}
                         className="col-6 col-lg-3"
                     >
-                        <div className="card border-0 shadow-sm rounded-4 h-100">
+                        <div className="card border-0 shadow-sm ui-radius-card h-100">
                             <div className="card-body d-flex align-items-center gap-3 p-3">
-                                <div className="rounded-3 bg-success-subtle text-success p-3">
+                                <div className="ui-radius-panel bg-success-subtle text-success p-3">
                                     <i
                                         className={`bi ${item.icon} fs-4`}
                                     />
@@ -551,7 +551,7 @@ export default function ProductManagementPage() {
 
             {/* FILTER */}
 
-            <div className="card border-0 shadow-sm rounded-4 mb-3">
+            <div className="card border-0 shadow-sm ui-radius-card mb-3">
                 <div className="card-body p-3 p-lg-4">
                     <div className="row g-3 align-items-end">
                         <div className="col-lg-5">
@@ -667,7 +667,7 @@ export default function ProductManagementPage() {
             {/* LOADING */}
 
             {loading ? (
-                <div className="card border-0 shadow-sm rounded-4 text-center p-5">
+                <div className="card border-0 shadow-sm ui-radius-card text-center p-5">
                     <span className="spinner-border text-success mx-auto" />
 
                     <p className="text-muted mt-3 mb-0">
@@ -677,7 +677,7 @@ export default function ProductManagementPage() {
             ) : error ? null : filteredProducts.length === 0 ? (
                 /* DATA KOSONG */
 
-                <div className="card border-0 shadow-sm rounded-4 text-center p-5">
+                <div className="card border-0 shadow-sm ui-radius-card text-center p-5">
                     <i className="bi bi-inbox fs-1 text-muted" />
 
                     <h5 className="mt-3">
@@ -691,7 +691,7 @@ export default function ProductManagementPage() {
             ) : (
                 /* TABEL PRODUK */
 
-                <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div className="card border-0 shadow-sm ui-radius-card overflow-hidden">
                     <div className="table-responsive">
                         <table className="table table-hover align-middle mb-0">
                             <thead className="table-light">
@@ -833,7 +833,7 @@ export default function ProductManagementPage() {
                                             <td>
                                                 <button
                                                     type="button"
-                                                    className="btn btn-sm btn-light border rounded-pill"
+                                                    className="btn btn-sm btn-light border ui-radius-control"
                                                     onClick={() =>
                                                         handlePreview(product)
                                                     }
@@ -873,7 +873,7 @@ export default function ProductManagementPage() {
                                                 <div className="d-flex justify-content-end gap-2 flex-wrap">
                                                     <button
                                                         type="button"
-                                                        className="btn btn-sm btn-outline-primary rounded-pill"
+                                                        className="btn btn-sm btn-outline-primary ui-radius-control"
                                                         onClick={() =>
                                                             handlePreview(product)
                                                         }
@@ -886,7 +886,7 @@ export default function ProductManagementPage() {
                                                         <>
                                                             <Link
                                                                 to={`/admin/products/${product.id}/edit`}
-                                                                className="btn btn-sm btn-outline-success rounded-pill"
+                                                                className="btn btn-sm btn-outline-success ui-radius-control"
                                                             >
                                                                 <i className="bi bi-pencil-square me-1" />
                                                                 Edit
@@ -894,7 +894,7 @@ export default function ProductManagementPage() {
 
                                                             <button
                                                                 type="button"
-                                                                className="btn btn-sm btn-outline-danger rounded-pill"
+                                                                className="btn btn-sm btn-outline-danger ui-radius-control"
                                                                 disabled={
                                                                     deletingId !== null
                                                                 }
@@ -969,7 +969,7 @@ export default function ProductManagementPage() {
                     min-width: 58px;
                     padding: 0;
                     border: 1px solid #e2e8f0;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     background: #f8fafc;
                     color: #94a3b8;
                     font-size: 23px;
@@ -989,7 +989,7 @@ export default function ProductManagementPage() {
                     bottom: 3px;
                     background: rgba(15,23,42,.85);
                     color: #fff;
-                    border-radius: 6px;
+                    border-radius: var(--ui-radius-control);
                     padding: 2px 5px;
                     font-size: 10px;
                     font-weight: 700;

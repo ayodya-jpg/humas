@@ -363,7 +363,7 @@ export default function CategoryManagementPage() {
     return (
         <div className="container-fluid px-0">
             <section
-                className="card border-0 shadow-sm rounded-5 overflow-hidden mb-4"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-4"
                 style={{
                     background:
                         'linear-gradient(135deg, rgba(124,58,237,0.96), rgba(15,23,42,0.98))',
@@ -398,7 +398,7 @@ export default function CategoryManagementPage() {
                         <div className="col-lg-4">
                             <div className="row g-3">
                                 <div className="col-4">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {
                                                 summary.total
@@ -412,7 +412,7 @@ export default function CategoryManagementPage() {
                                 </div>
 
                                 <div className="col-4">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {
                                                 summary.active
@@ -426,7 +426,7 @@ export default function CategoryManagementPage() {
                                 </div>
 
                                 <div className="col-4">
-                                    <div className="bg-white bg-opacity-10 rounded-5 p-3 h-100">
+                                    <div className="bg-white bg-opacity-10 ui-radius-panel p-3 h-100">
                                         <div className="fs-3 fw-black">
                                             {
                                                 summary.inactive
@@ -445,7 +445,7 @@ export default function CategoryManagementPage() {
             </section>
 
             {!canManage && (
-                <div className="alert alert-info border-0 shadow-sm rounded-4 mb-4">
+                <div className="alert alert-info border-0 shadow-sm ui-radius-panel mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-eye-fill fs-4" />
 
@@ -467,7 +467,7 @@ export default function CategoryManagementPage() {
                 </div>
             )}
 
-            <section className="card border-0 shadow-sm rounded-5 mb-4">
+            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="row g-3 align-items-end">
                         <div
@@ -556,7 +556,7 @@ export default function CategoryManagementPage() {
                             {canManage ? (
                                 <Link
                                     to="/admin/categories/create"
-                                    className="btn btn-primary rounded-pill w-100"
+                                    className="btn btn-primary ui-radius-control w-100"
                                 >
                                     <i className="bi bi-plus-lg me-2" />
 
@@ -565,7 +565,7 @@ export default function CategoryManagementPage() {
                             ) : (
                                 <button
                                     type="button"
-                                    className="btn btn-outline-secondary rounded-pill w-100"
+                                    className="btn btn-outline-secondary ui-radius-control w-100"
                                     onClick={
                                         resetFilters
                                     }
@@ -581,7 +581,7 @@ export default function CategoryManagementPage() {
                         <div className="d-flex justify-content-end mt-3">
                             <button
                                 type="button"
-                                className="btn btn-sm btn-outline-secondary rounded-pill"
+                                className="btn btn-sm btn-outline-secondary ui-radius-control"
                                 onClick={
                                     resetFilters
                                 }
@@ -596,7 +596,7 @@ export default function CategoryManagementPage() {
             </section>
 
             {loading ? (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
                         <div className="spinner-border text-primary mb-3" />
 
@@ -611,10 +611,10 @@ export default function CategoryManagementPage() {
                 </div>
             ) : filteredCategories.length ===
               0 ? (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-5 text-center">
                         <div
-                            className="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-5 bg-light text-secondary"
+                            className="mx-auto mb-3 d-flex align-items-center justify-content-center ui-radius-panel bg-light text-secondary"
                             style={{
                                 width: 76,
                                 height: 76,
@@ -633,7 +633,7 @@ export default function CategoryManagementPage() {
 
                         <button
                             type="button"
-                            className="btn btn-outline-secondary rounded-pill"
+                            className="btn btn-outline-secondary ui-radius-control"
                             onClick={
                                 resetFilters
                             }
@@ -652,7 +652,7 @@ export default function CategoryManagementPage() {
                                     category.id
                                 }
                             >
-                                <div className="card border-0 shadow-sm rounded-5 overflow-hidden">
+                                <div className="card border-0 shadow-sm ui-radius-card overflow-hidden">
                                     <div className="card-body p-4">
                                         <div className="row g-4 align-items-center">
                                             <div
@@ -718,7 +718,7 @@ export default function CategoryManagementPage() {
                                                     <div className="d-flex flex-wrap justify-content-lg-end gap-2">
                                                         <Link
                                                             to={`/admin/categories/${category.id}/edit`}
-                                                            className="btn btn-outline-primary rounded-pill"
+                                                            className="btn btn-outline-primary ui-radius-control"
                                                         >
                                                             <i className="bi bi-pencil-square me-2" />
 
@@ -727,7 +727,7 @@ export default function CategoryManagementPage() {
 
                                                         <button
                                                             type="button"
-                                                            className="btn btn-outline-danger rounded-pill"
+                                                            className="btn btn-outline-danger ui-radius-control"
                                                             onClick={() =>
                                                                 handleDelete(
                                                                     category
@@ -762,7 +762,7 @@ export default function CategoryManagementPage() {
 
                                         {category.products_count !==
                                             undefined && (
-                                            <div className="mt-3 p-3 rounded-4 bg-light border">
+                                            <div className="mt-3 p-3 ui-radius-panel bg-light border">
                                                 <div className="d-flex align-items-center justify-content-between gap-3">
                                                     <div>
                                                         <div className="small text-muted">

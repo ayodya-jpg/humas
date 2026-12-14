@@ -257,7 +257,7 @@ function UnitSynchronization({ disabled }) {
 
     return (
 
-        <div className="card shadow-sm border rounded-3 mb-3">
+        <div className="card shadow-sm border ui-radius-card mb-3">
 
             <div className="card-body p-3">
 
@@ -337,7 +337,7 @@ function UnitSynchronization({ disabled }) {
                                                 key={label}
                                             >
 
-                                                <div className="border rounded-3 p-3">
+                                                <div className="border ui-radius-panel p-3">
 
                                                     <div className="small text-muted">
                                                         {label}
@@ -403,7 +403,7 @@ function UnitSynchronization({ disabled }) {
                                 {!error && (
 
                                     <div
-                                        className="table-responsive border rounded-3"
+                                        className="table-responsive border ui-radius-panel"
                                         style={{ maxHeight: 480 }}
                                     >
 
@@ -1089,7 +1089,7 @@ export default function UnitManagementPage() {
 
             {formOpen && (
 
-                <section className="card border shadow-sm rounded-3 mb-3">
+                <section className="card border shadow-sm ui-radius-card mb-3">
 
                     <div className="card-body p-3 p-lg-4">
 
@@ -1234,7 +1234,7 @@ export default function UnitManagementPage() {
 
             {/* TABEL MASTER UNIT */}
 
-            <section className="card border shadow-sm rounded-3">
+            <section className="card border shadow-sm ui-radius-card">
 
                 <div className="card-body p-3">
 
@@ -1384,7 +1384,7 @@ export default function UnitManagementPage() {
 
                     ) : (
 
-                        <div className="table-responsive border rounded-3">
+                        <div className="table-responsive border ui-radius-panel">
 
                             <table
                                 className="table table-hover align-middle small mb-0"

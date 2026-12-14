@@ -124,7 +124,7 @@ export default function DashboardSlaActions({
         <>
             <button
                 type="button"
-                className="btn btn-outline-primary rounded-pill"
+                className="btn btn-outline-primary ui-radius-control"
                 onClick={openReport}
                 disabled={unavailable || exporting}
                 title="Lihat SLA berdasarkan tanggal selesai"
@@ -136,7 +136,7 @@ export default function DashboardSlaActions({
             {canExport && (
                 <button
                     type="button"
-                    className="btn btn-outline-success rounded-pill"
+                    className="btn btn-outline-success ui-radius-control"
                     disabled={unavailable || exporting}
                     onClick={() => onExport('sla')}
                     title="Export SLA berdasarkan tanggal selesai, bukan status pengajuan"
@@ -150,7 +150,7 @@ export default function DashboardSlaActions({
                 ref={dialog}
                 onClose={closeReport}
                 aria-labelledby="sla-report-title"
-                className="border-0 rounded-4 shadow p-0"
+                className="border-0 ui-radius-modal shadow p-0"
                 style={{
                     width: '94vw',
                     maxWidth: 1100,
@@ -234,7 +234,7 @@ export default function DashboardSlaActions({
                             </div>
 
                             <div
-                                className="table-responsive border rounded-3"
+                                className="table-responsive border ui-radius-panel"
                                 style={{ maxHeight: '52vh' }}
                             >
                                 <table className="table table-sm table-hover align-middle mb-0">

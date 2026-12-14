@@ -556,7 +556,7 @@ export default function RecoveryPage() {
             }}
         >
             <section
-                className="card border rounded-3 w-100"
+                className="card border ui-radius-card w-100"
                 style={{
                     maxWidth: 480,
                     borderColor: '#e5e7eb',

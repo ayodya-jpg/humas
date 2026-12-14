@@ -79,7 +79,7 @@ export default function SlaTargetSettings() {
         <>
             <button
                 type="button"
-                className="btn btn-outline-dark rounded-pill"
+                className="btn btn-outline-dark ui-radius-control"
                 onClick={open}
             >
                 Pengaturan SLA
@@ -87,7 +87,7 @@ export default function SlaTargetSettings() {
 
             <dialog
                 ref={dialog}
-                className="border-0 rounded-4 shadow p-4"
+                className="border-0 ui-radius-modal shadow p-4"
                 style={{ width: 'min(850px, 94vw)' }}
                 onCancel={event => {
                     if (busy) event.preventDefault();

@@ -571,7 +571,7 @@ function UserProfileEditor() {
     */
 
     return (
-        <section className="card border-0 shadow-sm rounded-4">
+        <section className="card border-0 shadow-sm ui-radius-card">
             <div className="card-body p-4 p-lg-5">
 
                 {/* HEADER */}
@@ -701,7 +701,7 @@ function UserProfileEditor() {
                         </div>
 
                         <div
-                            className="table-responsive border rounded-3 mb-2"
+                            className="table-responsive border ui-radius-panel mb-2"
                             style={{
                                 maxHeight: 350,
                                 overflowY: 'auto',
@@ -928,7 +928,7 @@ function UserProfileEditor() {
 
                                 {/* PASSWORD CONFIRMATION */}
 
-                                <div className="border rounded-3 p-3 mt-4 bg-light">
+                                <div className="border ui-radius-panel p-3 mt-4 bg-light">
                                     <h4 className="h6 fw-bold mb-2">
                                         Konfirmasi Perubahan
                                     </h4>

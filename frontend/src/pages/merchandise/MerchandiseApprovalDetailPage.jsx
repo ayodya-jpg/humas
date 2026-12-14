@@ -118,7 +118,7 @@ function errorMessage(error) {
 
 function InfoItem({ label, value, icon = 'bi-info-circle' }) {
     return (
-        <div className="h-100 p-3 p-lg-4 bg-light rounded-4">
+        <div className="h-100 p-3 p-lg-4 bg-light ui-radius-panel">
             <div className="d-flex align-items-start gap-3">
                 <div
                     className="bg-white text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -144,7 +144,7 @@ function InfoItem({ label, value, icon = 'bi-info-circle' }) {
 
 function SectionCard({ title, subtitle, icon, children }) {
     return (
-        <section className="card border-0 shadow-sm rounded-5 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4 p-lg-5">
                 <div className="d-flex align-items-start justify-content-between gap-3 mb-4">
                     <div>
@@ -155,7 +155,7 @@ function SectionCard({ title, subtitle, icon, children }) {
                     </div>
 
                     <div
-                        className="bg-danger-subtle text-danger rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"
+                        className="bg-danger-subtle text-danger ui-radius-panel d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{ width: 48, height: 48 }}
                     >
                         <i className={`bi ${icon} fs-5`} />
@@ -233,13 +233,13 @@ function StatusTimeline({ order }) {
             ))}
 
             {order.status === 'pending' && (
-                <div className="alert alert-warning rounded-4 mb-0">
+                <div className="alert alert-warning ui-radius-panel mb-0">
                     Pengajuan sedang menunggu keputusan admin.
                 </div>
             )}
 
             {order.status === 'revision' && (
-                <div className="alert alert-info rounded-4 mb-0">
+                <div className="alert alert-info ui-radius-panel mb-0">
                     Pemohon perlu memperbaiki pengajuan sebelum
                     dapat diperiksa kembali.
                 </div>
@@ -457,7 +457,7 @@ export default function MerchandiseApprovalDetailPage() {
 
     if (loading) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div className="spinner-border text-danger mb-3" />
                     <h5 className="fw-bold">Memuat Detail Merchandise</h5>
@@ -471,7 +471,7 @@ export default function MerchandiseApprovalDetailPage() {
 
     if (error || !order) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto mb-3 rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center"
@@ -491,7 +491,7 @@ export default function MerchandiseApprovalDetailPage() {
                     <div className="d-flex justify-content-center gap-2 flex-wrap">
                         <button
                             type="button"
-                            className="btn btn-outline-danger rounded-pill"
+                            className="btn btn-outline-danger ui-radius-control"
                             onClick={loadDetail}
                         >
                             <i className="bi bi-arrow-clockwise me-2" />
@@ -500,7 +500,7 @@ export default function MerchandiseApprovalDetailPage() {
 
                         <button
                             type="button"
-                            className="btn btn-danger rounded-pill"
+                            className="btn btn-danger ui-radius-control"
                             onClick={() => navigate('/admin/orders')}
                         >
                             <i className="bi bi-arrow-left me-2" />
@@ -572,7 +572,7 @@ export default function MerchandiseApprovalDetailPage() {
             </header>
 
             {!canProcess && (
-                <div className="alert alert-info rounded-4 border-0 mb-4">
+                <div className="alert alert-info ui-radius-panel border-0 mb-4">
                     <i className="bi bi-eye-fill me-2" />
                     Kamu dapat melihat detail pengajuan, tetapi tidak
                     memiliki izin memproses approval.
@@ -685,7 +685,7 @@ export default function MerchandiseApprovalDetailPage() {
                         {(order.reason ||
                             order.purpose ||
                             order.notes) && (
-                            <div className="bg-light p-4 rounded-4 mt-3">
+                            <div className="bg-light p-4 ui-radius-panel mt-3">
                                 <div className="small text-muted fw-bold mb-2">
                                     Alasan / Catatan Pengajuan
                                 </div>
@@ -704,7 +704,7 @@ export default function MerchandiseApprovalDetailPage() {
                         icon="bi-gift-fill"
                     >
                         <div className="d-flex align-items-center gap-3 mb-4">
-                            <div className="bg-danger-subtle text-danger rounded-4 p-3">
+                            <div className="bg-danger-subtle text-danger ui-radius-panel p-3">
                                 <i className="bi bi-box-seam fs-3" />
                             </div>
 
@@ -719,7 +719,7 @@ export default function MerchandiseApprovalDetailPage() {
                         </div>
 
                         {items.length === 0 ? (
-                            <div className="alert alert-warning rounded-4 mb-0">
+                            <div className="alert alert-warning ui-radius-panel mb-0">
                                 Tidak ada detail produk pada respons API.
                             </div>
                         ) : (
@@ -775,7 +775,7 @@ export default function MerchandiseApprovalDetailPage() {
                         icon="bi-file-earmark-check"
                     >
                         {proofUrl ? (
-                            <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 rounded-4 border bg-light">
+                            <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 ui-radius-panel border bg-light">
                                 <div className="d-flex align-items-center gap-3">
                                     <i className="bi bi-file-earmark-pdf text-danger fs-2" />
                                     <div>
@@ -794,14 +794,14 @@ export default function MerchandiseApprovalDetailPage() {
                                     href={proofUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="btn btn-danger rounded-pill"
+                                    className="btn btn-danger ui-radius-control"
                                 >
                                     <i className="bi bi-eye me-2" />
                                     Lihat Bukti
                                 </a>
                             </div>
                         ) : (
-                            <div className="alert alert-light border rounded-4 mb-0">
+                            <div className="alert alert-light border ui-radius-panel mb-0">
                                 URL lampiran belum tersedia pada data
                                 pengajuan yang diterima.
                             </div>
@@ -821,7 +821,7 @@ export default function MerchandiseApprovalDetailPage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-sm btn-outline-success rounded-pill"
+                                    className="btn btn-sm btn-outline-success ui-radius-control"
                                     onClick={() =>
                                         downloadMerchandiseHandover(order.id)
                                     }
@@ -839,7 +839,7 @@ export default function MerchandiseApprovalDetailPage() {
                             icon="bi-journal-text"
                         >
                             {order.admin_note && (
-                                <div className="alert alert-warning rounded-4">
+                                <div className="alert alert-warning ui-radius-panel">
                                     <div className="fw-bold mb-2">
                                         Catatan Admin
                                     </div>
@@ -852,7 +852,7 @@ export default function MerchandiseApprovalDetailPage() {
                             {revisionHistories.map((history, index) => (
                                 <div
                                     key={history.id || index}
-                                    className="border rounded-4 p-3 mb-2"
+                                    className="border ui-radius-panel p-3 mb-2"
                                 >
                                     <div className="fw-bold">
                                         Revisi #{index + 1}
@@ -877,7 +877,7 @@ export default function MerchandiseApprovalDetailPage() {
                         className="position-sticky"
                         style={{ top: 100 }}
                     >
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Status Pengajuan
@@ -890,7 +890,7 @@ export default function MerchandiseApprovalDetailPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4">
                                 <h4 className="fw-black mb-1">
                                     Tindakan Admin
@@ -900,7 +900,7 @@ export default function MerchandiseApprovalDetailPage() {
                                 </p>
 
                                 {!canProcess ? (
-                                    <div className="alert alert-secondary rounded-4 mb-0">
+                                    <div className="alert alert-secondary ui-radius-panel mb-0">
                                         Akun hanya memiliki izin melihat.
                                     </div>
                                 ) : (
@@ -909,7 +909,7 @@ export default function MerchandiseApprovalDetailPage() {
                                             <div className="d-grid gap-2">
                                                 <button
                                                     type="button"
-                                                    className="btn btn-primary rounded-pill"
+                                                    className="btn btn-primary ui-radius-control"
                                                     disabled={processing}
                                                     onClick={handleApprove}
                                                 >
@@ -919,7 +919,7 @@ export default function MerchandiseApprovalDetailPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="btn btn-outline-warning rounded-pill"
+                                                    className="btn btn-outline-warning ui-radius-control"
                                                     disabled={processing}
                                                     onClick={handleRevision}
                                                 >
@@ -929,7 +929,7 @@ export default function MerchandiseApprovalDetailPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="btn btn-outline-danger rounded-pill"
+                                                    className="btn btn-outline-danger ui-radius-control"
                                                     disabled={processing}
                                                     onClick={handleReject}
                                                 >
@@ -943,7 +943,7 @@ export default function MerchandiseApprovalDetailPage() {
                                             <div className="d-grid gap-3">
 
 
-                                                <div className="alert alert-primary rounded-4 mb-0">
+                                                <div className="alert alert-primary ui-radius-panel mb-0">
                                                     Pengajuan sudah disetujui.
                                                     Pastikan proses penyerahan
                                                     merchandise selesai.
@@ -951,7 +951,7 @@ export default function MerchandiseApprovalDetailPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="btn btn-success rounded-pill"
+                                                    className="btn btn-success ui-radius-control"
                                                     disabled={processing}
                                                     onClick={handleComplete}
                                                 >
@@ -962,7 +962,7 @@ export default function MerchandiseApprovalDetailPage() {
                                         )}
 
                                         {order.status === 'revision' && (
-                                            <div className="alert alert-info rounded-4 mb-0">
+                                            <div className="alert alert-info ui-radius-panel mb-0">
                                                 Menunggu pengajuan ulang
                                                 dari pemohon.
                                             </div>
@@ -971,7 +971,7 @@ export default function MerchandiseApprovalDetailPage() {
                                         {['rejected', 'completed'].includes(
                                             order.status
                                         ) && (
-                                            <div className="alert alert-light border rounded-4 mb-0">
+                                            <div className="alert alert-light border ui-radius-panel mb-0">
                                                 Tidak ada tindakan lanjutan.
                                             </div>
                                         )}

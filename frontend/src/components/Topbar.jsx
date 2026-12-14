@@ -793,7 +793,7 @@ export default function Topbar({
 
     {profileMenuOpen && (
         <div
-            className="dropdown-menu dropdown-menu-end show shadow border-0 rounded-3 py-2"
+            className="dropdown-menu dropdown-menu-end show shadow border-0 ui-radius-panel py-2"
             style={{
                 position: 'absolute',
                 top: '100%',

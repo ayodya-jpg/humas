@@ -135,7 +135,7 @@ export function ServiceContactPanel({
 
     return (
 
-        <section className="border rounded-4 bg-white p-3 mb-3 mt-3">
+        <section className="border ui-radius-panel bg-white p-3 mb-3 mt-3">
 
             <div className="d-flex align-items-start gap-3">
 
@@ -206,7 +206,7 @@ export function ServiceContactPanel({
                                     }
                                 >
 
-                                    <div className="border rounded-3 p-3 h-100">
+                                    <div className="border ui-radius-panel p-3 h-100">
 
                                         <div className="small text-muted">
                                             {contact.service_label}
@@ -526,7 +526,7 @@ export default function ServiceContactsPage() {
 
                     <div className="col-md-4" key={label}>
 
-                        <div className="border bg-white rounded-3 p-3">
+                        <div className="border bg-white ui-radius-panel p-3">
 
                             <div className="small text-muted">
                                 {label}
@@ -554,7 +554,7 @@ export default function ServiceContactsPage() {
 
             {draft && (
 
-                <div className="card border shadow-sm rounded-3 mb-4">
+                <div className="card border shadow-sm ui-radius-card mb-4">
 
                     <div className="card-body p-3 p-md-4">
 
@@ -705,7 +705,7 @@ export default function ServiceContactsPage() {
 
             )}
 
-            <div className="card border rounded-3 shadow-sm">
+            <div className="card border ui-radius-card shadow-sm">
 
                 <div className="card-body p-3">
 

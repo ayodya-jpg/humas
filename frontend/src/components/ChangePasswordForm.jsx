@@ -69,7 +69,7 @@ export default function ChangePasswordForm() {
     };
 
     return (
-        <section className="card border-0 shadow-sm rounded-4 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <h4 className="fw-bold mb-2">
                     Ganti Password
@@ -182,7 +182,7 @@ export default function ChangePasswordForm() {
 
                             <button
                                 type="submit"
-                                className="btn btn-danger rounded-pill px-4"
+                                className="btn btn-danger ui-radius-control px-4"
                             >
                                 {busy
                                     ? 'Menyimpan...'

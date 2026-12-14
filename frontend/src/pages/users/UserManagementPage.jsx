@@ -1019,7 +1019,7 @@ export default function UserManagementPage() {
 
     if (!canView) {
         return (
-            <div className="card border-0 shadow-sm rounded-5">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-5 text-center">
                     <div
                         className="mx-auto rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center mb-4"
@@ -1081,7 +1081,7 @@ export default function UserManagementPage() {
                 </div>
             )}
 
-            <section className="card border shadow-sm rounded-3">
+            <section className="card border shadow-sm ui-radius-card">
 
                 <div className="card-body p-3">
 
@@ -1184,7 +1184,7 @@ export default function UserManagementPage() {
                             </div>
                         </div>
                     ) : (
-                        <div className="table-responsive border rounded-3">
+                        <div className="table-responsive border ui-radius-panel">
                             <table
                                 className="table table-hover align-middle small mb-0"
                                 style={{ minWidth: 780 }}

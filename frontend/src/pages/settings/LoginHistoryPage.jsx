@@ -390,7 +390,7 @@ export default function LoginHistoryPage() {
 
             </div>
 
-            <div className="card border rounded-3 mb-3">
+            <div className="card border ui-radius-card mb-3">
 
                 <div className="card-body p-3">
 
@@ -574,7 +574,7 @@ export default function LoginHistoryPage() {
 
             )}
 
-            <div className="card border rounded-3">
+            <div className="card border ui-radius-card">
 
                 <div className="card-body p-3">
 

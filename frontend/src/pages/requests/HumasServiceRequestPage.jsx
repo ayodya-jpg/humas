@@ -1,3 +1,4 @@
+import ServicePageHeader from '../../components/ServicePageHeader';
 import {
     useCallback,
     useEffect,
@@ -318,7 +319,7 @@ const SectionHeader = ({
     return (
         <div className="d-flex align-items-start gap-3 mb-4">
             <div
-                className="rounded-4 bg-danger-subtle text-danger d-flex align-items-center justify-content-center flex-shrink-0"
+                className="ui-radius-panel bg-danger-subtle text-danger d-flex align-items-center justify-content-center flex-shrink-0"
                 style={{
                     width: 48,
                     height: 48,
@@ -1225,89 +1226,18 @@ export default function HumasServiceRequestPage() {
 
     return (
         <div className="container-fluid px-0">
-            <section
-                className="bg-white border rounded-3 p-3 p-md-4 mb-4"
-                aria-labelledby="humas-request-heading"
-                style={{ fontFamily: 'inherit' }}
-            >
-                <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-                    <div>
-                        <h1
-                            id="humas-request-heading"
-                            className="fw-semibold mb-2"
-                            style={{
-                                fontFamily: 'inherit',
-                                fontSize: 'clamp(24px, 1.7vw, 28px)',
-                                lineHeight: 1.25,
-                            }}
-                        >
-                            Pengajuan Liputan HUMAS
-                        </h1>
-
-                        <p
-                            className="text-secondary mb-0"
-                            style={{
-                                fontSize: '1rem',
-                                lineHeight: 1.5,
-                            }}
-                        >
-                            Lengkapi data kegiatan dan tautan bahan pendukung.
-                        </p>
-                    </div>
-
-                    <div
-                        aria-live="polite"
-                        style={{
-                            fontSize: '1rem',
-                            lineHeight: 1.5,
-                        }}
-                    >
-                        {settingsLoading ? (
-                            <span className="text-secondary d-inline-flex align-items-center gap-2">
-                                <span
-                                    className="spinner-border spinner-border-sm"
-                                    aria-hidden="true"
-                                />
-                                Memuat aturan pengajuan...
-                            </span>
-                        ) : settingsError ? (
-                            <div className="d-flex flex-wrap align-items-center gap-2">
-                                <span className="text-danger">
-                                    Aturan belum dapat dimuat.
-                                </span>
-
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary"
-                                    onClick={loadSettings}
-                                    style={{ fontFamily: 'inherit' }}
-                                >
-                                    Muat ulang
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="d-flex flex-column gap-1">
-                                <div className="text-secondary">
-                                    Pengajuan minimal{' '}
-                                    <strong className="text-body">
-                                        {getRuleLabel(minimumSubmissionDays)}
-                                    </strong>
-                                </div>
-
-                                <div className="text-secondary">
-                                    Tanggal kegiatan paling awal{' '}
-                                    <strong className="text-body">
-                                        {formatDate(minimumEventDate)}
-                                    </strong>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </section>
+            <ServicePageHeader
+            title="Pengajuan Liputan HUMAS"
+            description={"Lengkapi data kegiatan dan tautan bahan pendukung."}
+            loading={settingsLoading}
+            error={Boolean(settingsError)}
+            onRetry={loadSettings}
+            rule={!settingsLoading && !settingsError ? `Pengajuan minimal ${getRuleLabel(minimumSubmissionDays)}` : null}
+            earliestDate={!settingsLoading && !settingsError ? formatDate(minimumEventDate) : null}
+        />
 
             {settingsError && (
-                <div className="alert alert-danger border-0 shadow-sm rounded-4 mb-4">
+                <div className="alert alert-danger border-0 shadow-sm ui-radius-panel mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-exclamation-triangle-fill fs-4" />
 
@@ -1323,7 +1253,7 @@ export default function HumasServiceRequestPage() {
 
                         <button
                             type="button"
-                            className="btn btn-sm btn-outline-danger rounded-pill"
+                            className="btn btn-sm btn-outline-danger ui-radius-control"
                             onClick={
                                 loadSettings
                             }
@@ -1347,7 +1277,7 @@ export default function HumasServiceRequestPage() {
             >
                 <div className="row g-4 align-items-start">
                     <div className="col-xl-8">
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4 p-lg-5">
                                 <SectionHeader
                                     icon="bi-person-vcard-fill"
@@ -1512,7 +1442,7 @@ export default function HumasServiceRequestPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4 p-lg-5">
                                 <SectionHeader
                                     icon="bi-calendar-event-fill"
@@ -1643,7 +1573,7 @@ export default function HumasServiceRequestPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4 p-lg-5">
                                 <SectionHeader
                                     icon="bi-camera-reels-fill"
@@ -1681,7 +1611,7 @@ export default function HumasServiceRequestPage() {
                                                     >
                                                         <button
                                                             type="button"
-                                                            className={`card w-100 h-100 text-start rounded-4 ${isClosed
+                                                            className={`card w-100 h-100 text-start ui-radius-card ${isClosed
                                                                     ? 'border-secondary bg-light opacity-75'
                                                                     : isSelected
                                                                         ? 'border-danger shadow-sm bg-danger-subtle'
@@ -1705,7 +1635,7 @@ export default function HumasServiceRequestPage() {
                                                             <div className="card-body p-3">
                                                                 <div className="d-flex align-items-start gap-3">
                                                                     <div
-                                                                        className={`rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 ${isClosed
+                                                                        className={`ui-radius-panel d-flex align-items-center justify-content-center flex-shrink-0 ${isClosed
                                                                                 ? 'bg-secondary-subtle text-secondary'
                                                                                 : isSelected
                                                                                     ? 'bg-danger text-white'
@@ -1775,7 +1705,7 @@ export default function HumasServiceRequestPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5 mb-4">
+                        <section className="card border-0 shadow-sm ui-radius-card mb-4">
                             <div className="card-body p-4 p-lg-5">
                                 <SectionHeader
                                     icon="bi-link-45deg"
@@ -1845,7 +1775,7 @@ export default function HumasServiceRequestPage() {
                             </div>
                         </section>
 
-                        <section className="card border-0 shadow-sm rounded-5">
+                        <section className="card border-0 shadow-sm ui-radius-card">
                             <div className="card-body p-4 p-lg-5">
                                 <SectionHeader
                                     icon="bi-file-earmark-arrow-up-fill"
@@ -1856,7 +1786,7 @@ export default function HumasServiceRequestPage() {
                                 {!articleDraft ? (
                                     <label
                                         htmlFor="article_draft"
-                                        className="border border-2 border-dashed rounded-5 p-4 p-lg-5 text-center w-100 bg-light"
+                                        className="border border-2 border-dashed ui-radius-panel p-4 p-lg-5 text-center w-100 bg-light"
                                         style={{
                                             cursor:
                                                 submitting
@@ -1904,10 +1834,10 @@ export default function HumasServiceRequestPage() {
                                         />
                                     </label>
                                 ) : (
-                                    <div className="border rounded-4 p-3 bg-light">
+                                    <div className="border ui-radius-panel p-3 bg-light">
                                         <div className="d-flex align-items-center gap-3">
                                             <div
-                                                className="rounded-4 bg-white text-danger d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+                                                className="ui-radius-panel bg-white text-danger d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
                                                 style={{
                                                     width:
                                                         52,
@@ -1971,7 +1901,7 @@ export default function HumasServiceRequestPage() {
                                 top: 110,
                             }}
                         >
-                            <section className="card border-0 shadow-sm rounded-5 mb-4">
+                            <section className="card border-0 shadow-sm ui-radius-card mb-4">
                                 <div className="card-body p-4">
                                     <h5 className="fw-bold mb-4">
                                         Ringkasan Request
@@ -2045,7 +1975,7 @@ export default function HumasServiceRequestPage() {
                                     <div className="d-grid gap-2">
                                         <button
                                             type="submit"
-                                            className="btn btn-danger btn-lg rounded-pill"
+                                            className="btn btn-danger btn-lg ui-radius-control"
                                             disabled={
                                                 submitting ||
                                                 settingsLoading ||
@@ -2071,7 +2001,7 @@ export default function HumasServiceRequestPage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-outline-secondary rounded-pill"
+                                            className="btn btn-outline-secondary ui-radius-control"
                                             onClick={
                                                 resetForm
                                             }
@@ -2086,7 +2016,7 @@ export default function HumasServiceRequestPage() {
 
                                         <Link
                                             to={`${basePath}/my-requests`}
-                                            className="btn btn-light border rounded-pill"
+                                            className="btn btn-light border ui-radius-control"
                                         >
                                             <i className="bi bi-clock-history me-2" />
 
@@ -2096,13 +2026,13 @@ export default function HumasServiceRequestPage() {
                                 </div>
                             </section>
 
-                            <section className="card border-0 shadow-sm rounded-5">
+                            <section className="card border-0 shadow-sm ui-radius-card">
                                 <div className="card-body p-4">
                                     <h5 className="fw-bold mb-3">
                                         Ketentuan Pengajuan
                                     </h5>
 
-                                    <div className="alert alert-danger-subtle rounded-4 mb-3">
+                                    <div className="alert alert-danger-subtle ui-radius-panel mb-3">
                                         <div className="fw-bold mb-1">
                                             <i className="bi bi-calendar-check me-2" />
 

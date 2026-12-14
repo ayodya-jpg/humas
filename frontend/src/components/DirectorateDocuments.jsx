@@ -188,7 +188,7 @@ export default function DirectorateDocuments({
                 className={
                     compact
                         ? 'mb-3'
-                        : 'card border-0 shadow-sm rounded-4 mb-4'
+                        : 'card border-0 shadow-sm ui-radius-card mb-4'
                 }
             >
                 <div className={compact ? '' : 'card-body p-4'}>
@@ -240,7 +240,7 @@ export default function DirectorateDocuments({
                                     className="col-12 col-md-6"
                                     key={document.key}
                                 >
-                                    <div className="border rounded-4 p-3 h-100">
+                                    <div className="border ui-radius-panel p-3 h-100">
                                         <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
                                             <div className="d-flex align-items-start gap-2">
                                                 <i
@@ -281,7 +281,7 @@ export default function DirectorateDocuments({
                                                 {pdf && (
                                                     <button
                                                         type="button"
-                                                        className="btn btn-sm btn-outline-secondary rounded-pill"
+                                                        className="btn btn-sm btn-outline-secondary ui-radius-control"
                                                         onClick={() =>
                                                             openPreview(document)
                                                         }
@@ -298,7 +298,7 @@ export default function DirectorateDocuments({
 
                                                 <button
                                                     type="button"
-                                                    className="btn btn-sm btn-outline-danger rounded-pill"
+                                                    className="btn btn-sm btn-outline-danger ui-radius-control"
                                                     onClick={() =>
                                                         downloadDocument(document)
                                                     }
@@ -346,7 +346,7 @@ export default function DirectorateDocuments({
                             marginBottom: '1rem',
                         }}
                     >
-                        <div className="modal-content border-0 rounded-4 overflow-hidden">
+                        <div className="modal-content border-0 ui-radius-modal overflow-hidden">
                             <div className="modal-header">
                                 <div className="min-w-0">
                                     <h6 className="modal-title fw-bold">
@@ -382,7 +382,7 @@ export default function DirectorateDocuments({
                             <div className="modal-footer">
                                 <button
                                     type="button"
-                                    className="btn btn-light border rounded-pill"
+                                    className="btn btn-light border ui-radius-control"
                                     onClick={clearPreview}
                                 >
                                     Tutup

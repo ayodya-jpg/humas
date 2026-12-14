@@ -218,7 +218,7 @@ export default function CompactListTable({
     }
 
     return (
-        <div className="card border rounded-3 shadow-sm">
+        <div className="card border ui-radius-card shadow-sm">
             <div className="card-body p-3">
                 {content}
             </div>

@@ -553,7 +553,7 @@ export default function LoginPage() {
 
                     <div className="col-xl-4">
 
-                        <section className="card border-0 shadow-lg rounded-5 director-login-card">
+                        <section className="card border-0 shadow-lg ui-radius-card director-login-card">
 
                             <div className="card-body p-4 p-lg-5">
 
@@ -720,7 +720,7 @@ export default function LoginPage() {
 
                                     <button
                                         type="submit"
-                                        className="btn btn-danger btn-lg rounded-pill w-100 mb-4"
+                                        className="btn btn-danger btn-lg ui-radius-control w-100 mb-4"
                                         disabled={formDisabled}
                                     >
 
@@ -825,7 +825,7 @@ export default function LoginPage() {
                     .director-login-logo {
                         width: 58px;
                         height: 58px;
-                        border-radius: 18px;
+                        border-radius: var(--ui-radius-control);
                         background: rgba(255,255,255,.13);
                         backdrop-filter: blur(12px);
                         display: flex;

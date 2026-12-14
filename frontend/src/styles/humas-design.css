@@ -1,0 +1,87 @@
+/* HUMAS_DESIGN_SYSTEM_V1 */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/inter-latin-variable.woff2') format('woff2');
+}
+:root {
+    --ui-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --ui-radius-control: 8px;
+    --ui-radius-panel: 8px;
+    --ui-radius-card: 12px;
+    --ui-radius-modal: 16px;
+    --ui-radius-pill: 999px;
+    --ui-action-color: #2563eb;
+    --bs-font-sans-serif: var(--ui-font);
+    --bs-body-font-family: var(--ui-font);
+    --bs-border-radius: var(--ui-radius-control);
+    --bs-border-radius-sm: var(--ui-radius-control);
+    --bs-border-radius-lg: var(--ui-radius-card);
+    --bs-border-radius-xl: var(--ui-radius-card);
+    --bs-border-radius-xxl: var(--ui-radius-card);
+}
+body { font-family: var(--ui-font); }
+button, input, select, textarea { font-family: inherit; }
+.card {
+    --bs-card-border-radius: var(--ui-radius-card);
+    --bs-card-inner-border-radius: calc(var(--ui-radius-card) - 1px);
+}
+.btn { --bs-btn-border-radius: var(--ui-radius-control); }
+.modal-content {
+    --bs-modal-border-radius: var(--ui-radius-modal);
+    --bs-modal-inner-border-radius: calc(var(--ui-radius-modal) - 1px);
+}
+.ui-radius-control { border-radius: var(--ui-radius-control); }
+.ui-radius-panel { border-radius: var(--ui-radius-panel); }
+.ui-radius-card { border-radius: var(--ui-radius-card); }
+.ui-radius-modal { border-radius: var(--ui-radius-modal); }
+.form-check-input:checked {
+    background-color: var(--ui-action-color);
+    border-color: var(--ui-action-color);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--ui-action-color);
+    --bs-btn-border-color: var(--ui-action-color);
+    --bs-btn-hover-bg: var(--ui-action-color);
+    --bs-btn-hover-border-color: var(--ui-action-color);
+    --bs-btn-active-bg: var(--ui-action-color);
+    --bs-btn-active-border-color: var(--ui-action-color);
+}
+.ui-service-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 20px;
+    margin-bottom: 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--ui-radius-card);
+    background: #fff;
+    color: #0f172a;
+}
+.ui-service-header-title {
+    margin: 0 0 6px;
+    font-family: inherit;
+    font-size: clamp(24px, 1.7vw, 28px);
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -.035em;
+}
+.ui-service-header-description {
+    margin: 0;
+    color: #64748b;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.ui-service-header-rule { font-size: 1rem; line-height: 1.5; }
+.ui-service-header-rule strong { font-weight: 700; }
+@media (max-width: 767.98px) {
+    .ui-service-header {
+        align-items: flex-start;
+        padding: 16px;
+        gap: 12px;
+    }
+}

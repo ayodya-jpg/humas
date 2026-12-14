@@ -1341,7 +1341,7 @@ export default function MerchandiseRevisionForm({
     }
 
     return (
-        <section className="card border-0 shadow-sm rounded-5 mb-4">
+        <section className="card border-0 shadow-sm ui-radius-card mb-4">
             <div className="card-body p-4">
                 <div className="d-flex align-items-start gap-3 mb-4">
                     <div className="icon-box bg-warning-subtle text-warning flex-shrink-0">
@@ -1359,7 +1359,7 @@ export default function MerchandiseRevisionForm({
                     </div>
                 </div>
 
-                <div className="alert alert-warning border-0 rounded-4 mb-4">
+                <div className="alert alert-warning border-0 ui-radius-panel mb-4">
                     <div className="fw-black mb-1">
                         Catatan Revisi Admin
                     </div>
@@ -1375,7 +1375,7 @@ export default function MerchandiseRevisionForm({
                     </div>
                 </div>
 
-                <div className="alert alert-info border-0 rounded-4 mb-4">
+                <div className="alert alert-info border-0 ui-radius-panel mb-4">
                     <div className="d-flex align-items-start gap-3">
                         <i className="bi bi-info-circle-fill fs-5" />
 
@@ -1418,7 +1418,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="text"
                                             name="event_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.event_name
                                             }
@@ -1441,7 +1441,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="text"
                                             name="pic_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.pic_name
                                             }
@@ -1465,7 +1465,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="tel"
                                             name="pic_phone"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.pic_phone
                                             }
@@ -1525,7 +1525,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="date"
                                             name="activity_date"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.activity_date
                                             }
@@ -1553,7 +1553,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="date"
                                             name="pickup_date"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.pickup_date
                                             }
@@ -1586,7 +1586,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="text"
                                             name="institution_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.institution_name
                                             }
@@ -1609,7 +1609,7 @@ export default function MerchandiseRevisionForm({
                                         <input
                                             type="text"
                                             name="guest_name"
-                                            className="form-control rounded-pill"
+                                            className="form-control ui-radius-control"
                                             value={
                                                 form.guest_name
                                             }
@@ -1713,7 +1713,7 @@ export default function MerchandiseRevisionForm({
                                                 fileInputKey
                                             }
                                             type="file"
-                                            className="form-control rounded-4"
+                                            className="form-control ui-radius-control"
                                             accept=".pdf,.jpg,.jpeg,.png"
                                             onChange={
                                                 handleFileChange
@@ -1747,7 +1747,7 @@ export default function MerchandiseRevisionForm({
 
                                         <textarea
                                             name="user_note"
-                                            className="form-control rounded-4"
+                                            className="form-control ui-radius-control"
                                             rows="5"
                                             value={
                                                 form.user_note
@@ -1773,7 +1773,7 @@ export default function MerchandiseRevisionForm({
                             </div>
 
                             <div className="col-xl-5">
-                                <div className="p-3 rounded-4 bg-light border mb-3">
+                                <div className="p-3 ui-radius-panel bg-light border mb-3">
                                     <div className="d-flex justify-content-between gap-3">
                                         <div>
                                             <div className="small text-muted">
@@ -1834,7 +1834,7 @@ export default function MerchandiseRevisionForm({
                                                     key={
                                                         product.id
                                                     }
-                                                    className="p-3 rounded-4 border"
+                                                    className="p-3 ui-radius-panel border"
                                                 >
                                                     <div className="d-flex align-items-start justify-content-between gap-3">
                                                         <div>
@@ -1855,7 +1855,7 @@ export default function MerchandiseRevisionForm({
                                                         {!cartItem && (
                                                             <button
                                                                 type="button"
-                                                                className="btn btn-sm btn-outline-primary rounded-pill"
+                                                                className="btn btn-sm btn-outline-primary ui-radius-control"
                                                                 onClick={() =>
                                                                     handleAddProduct(
                                                                         product
@@ -1891,7 +1891,7 @@ export default function MerchandiseRevisionForm({
                                                                 <i className="bi bi-dash-lg" />
                                                             </button>
 
-                                                            <div className="form-control form-control-sm text-center fw-bold rounded-pill">
+                                                            <div className="form-control form-control-sm text-center fw-bold ui-radius-control">
                                                                 {
                                                                     cartItem.quantity
                                                                 }
@@ -1937,7 +1937,7 @@ export default function MerchandiseRevisionForm({
                                 <div className="d-grid gap-2">
                                     <button
                                         type="submit"
-                                        className="btn btn-primary rounded-pill"
+                                        className="btn btn-primary ui-radius-control"
                                         disabled={
                                             submitting ||
                                             selectedItems.length ===
@@ -1961,7 +1961,7 @@ export default function MerchandiseRevisionForm({
 
                                     <button
                                         type="button"
-                                        className="btn btn-outline-secondary rounded-pill"
+                                        className="btn btn-outline-secondary ui-radius-control"
                                         onClick={
                                             initializeForm
                                         }

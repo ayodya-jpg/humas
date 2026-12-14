@@ -279,7 +279,7 @@ export default function IntegratedCalendarPage() {
 
                 <button
                     type="button"
-                    className="btn btn-outline-danger rounded-pill px-4"
+                    className="btn btn-outline-danger ui-radius-control px-4"
                     onClick={loadEvents}
                     disabled={loading}
                 >
@@ -430,7 +430,7 @@ export default function IntegratedCalendarPage() {
 
                 {error && (
                     <div
-                        className="alert alert-danger rounded-4 mx-3 mt-3"
+                        className="alert alert-danger ui-radius-panel mx-3 mt-3"
                         role="alert"
                     >
                         <i className="bi bi-exclamation-triangle me-2" />
@@ -670,7 +670,7 @@ export default function IntegratedCalendarPage() {
                         <div className="ic-modal-footer">
                             <button
                                 type="button"
-                                className="btn btn-light border rounded-pill"
+                                className="btn btn-light border ui-radius-control"
                                 onClick={() => setSelected(null)}
                             >
                                 Tutup
@@ -679,7 +679,7 @@ export default function IntegratedCalendarPage() {
                             {!selectedProps.can_manage_privacy && getDetailLink() && (
                                 <Link
                                     to={getDetailLink()}
-                                    className="btn btn-danger rounded-pill"
+                                    className="btn btn-danger ui-radius-control"
                                 >
                                     <i className="bi bi-box-arrow-up-right me-2" />
                                     Buka Modul Asal
@@ -727,7 +727,7 @@ export default function IntegratedCalendarPage() {
                     align-items: center;
                     padding: 16px;
                     border: 1px solid #e2e8f0;
-                    border-radius: 17px;
+                    border-radius: var(--ui-radius-card);
                     background: #fff;
                 }
 
@@ -737,7 +737,7 @@ export default function IntegratedCalendarPage() {
                     flex: 0 0 43px;
                     display: grid;
                     place-items: center;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     font-size: 1.2rem;
                 }
 
@@ -759,7 +759,7 @@ export default function IntegratedCalendarPage() {
                 .ic-calendar-card {
                     background: #fff;
                     border: 1px solid #e2e8f0;
-                    border-radius: 20px;
+                    border-radius: var(--ui-radius-card);
                     box-shadow:
                         0 5px 20px rgba(15, 23, 42, .04);
                 }
@@ -783,7 +783,7 @@ export default function IntegratedCalendarPage() {
                     align-items: center;
                     gap: 8px;
                     border: 1px solid #e2e8f0;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     padding: 10px 13px;
                     font-size: .83rem;
                     font-weight: 700;
@@ -864,7 +864,7 @@ export default function IntegratedCalendarPage() {
                     flex-direction: column;
                     overflow: hidden;
                     background: #fff;
-                    border-radius: 22px;
+                    border-radius: var(--ui-radius-modal);
                     box-shadow: 0 24px 70px rgba(0,0,0,.2);
                 }
 
@@ -909,7 +909,7 @@ export default function IntegratedCalendarPage() {
                     align-items: flex-start;
                     padding: 13px;
                     background: #f8fafc;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     min-width: 0;
                 }
 
@@ -933,7 +933,7 @@ export default function IntegratedCalendarPage() {
 
                 .ic-description {
                     background: #f8fafc;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     padding: 15px;
                     margin-top: 12px;
                     white-space: pre-line;

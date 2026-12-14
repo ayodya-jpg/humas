@@ -1829,7 +1829,7 @@ export default function DirectorSchedulePage() {
                         onCreateHandled={clearContentCreateRequest}
                     />
                     <button
-                        className="btn btn-outline-danger rounded-pill"
+                        className="btn btn-outline-danger ui-radius-control"
                         type="button"
                         onClick={refresh}
                         disabled={syncing}
@@ -1840,7 +1840,7 @@ export default function DirectorSchedulePage() {
 
                                         {canCreateActivity && (
                         <button
-                            className="btn btn-danger rounded-pill"
+                            className="btn btn-danger ui-radius-control"
                             type="button"
                             onClick={() => openCreate()}
                         >
@@ -1863,7 +1863,7 @@ export default function DirectorSchedulePage() {
                     }}
                 >
                     <div className="modal-dialog modal-dialog-centered">
-                        <div className="modal-content border-0 rounded-4 shadow">
+                        <div className="modal-content border-0 ui-radius-modal shadow">
 
                             <div className="modal-header">
 
@@ -1897,7 +1897,7 @@ export default function DirectorSchedulePage() {
 
                                 <select
                                     id="activity-category"
-                                    className="form-select rounded-3"
+                                    className="form-select ui-radius-control"
                                     value={activityCategory}
                                     onChange={event =>
                                         setActivityCategory(
@@ -1950,7 +1950,7 @@ export default function DirectorSchedulePage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-light rounded-pill"
+                                    className="btn btn-light ui-radius-control"
                                     onClick={closeActivityPicker}
                                 >
                                     Batal
@@ -1958,7 +1958,7 @@ export default function DirectorSchedulePage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-danger rounded-pill"
+                                    className="btn btn-danger ui-radius-control"
                                     disabled={!activityCategory}
                                     onClick={continueActivity}
                                 >
@@ -2032,7 +2032,7 @@ export default function DirectorSchedulePage() {
                                             border: active
                                                 ? '1px solid #fecaca'
                                                 : '1px solid transparent',
-                                            borderRadius: '10px',
+                                            borderRadius: 'var(--ui-radius-control)',
                                             textAlign: 'left',
                                             cursor: 'pointer',
                                         }}
@@ -2049,7 +2049,7 @@ export default function DirectorSchedulePage() {
                                                 width: '28px',
                                                 height: '28px',
                                                 minWidth: '28px',
-                                                borderRadius: '8px',
+                                                borderRadius: 'var(--ui-radius-control)',
                                                 visibility: 'visible',
                                                 opacity: 1,
                                             }}
@@ -2184,7 +2184,7 @@ export default function DirectorSchedulePage() {
 
                         <button
                             type="button"
-                            className="btn btn-outline-secondary btn-sm rounded-pill w-100 mt-3"
+                            className="btn btn-outline-secondary btn-sm ui-radius-control w-100 mt-3"
 
                             onClick={() => {
                                 setSourceFilter('all');
@@ -2254,7 +2254,7 @@ export default function DirectorSchedulePage() {
 
                             <button
                                 type="button"
-                                className="btn btn-sm btn-light rounded-pill"
+                                className="btn btn-sm btn-light ui-radius-control"
 
                                 onClick={() =>
                                     calendarRef.current
@@ -2592,7 +2592,7 @@ export default function DirectorSchedulePage() {
                                                                 {canCreateActivity && (
                                     <button
                                         type="button"
-                                        className="btn btn-danger rounded-pill"
+                                        className="btn btn-danger ui-radius-control"
                                         onClick={() => openCreate(selectedDay)}
                                     >
                                         <i className="bi bi-plus-lg me-2" />
@@ -2602,7 +2602,7 @@ export default function DirectorSchedulePage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-light border rounded-pill"
+                                    className="btn btn-light border ui-radius-control"
 
                                     onClick={() =>
                                         setSelectedDay(null)
@@ -2779,7 +2779,7 @@ export default function DirectorSchedulePage() {
                             <div className="modal-footer">
                                 {!selectedProps.can_manage_privacy && detailUrl && (
                                     <Link
-                                        className="btn btn-danger rounded-pill"
+                                        className="btn btn-danger ui-radius-control"
                                         to={detailUrl}
 
                                         onClick={() =>
@@ -2794,7 +2794,7 @@ export default function DirectorSchedulePage() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-light border rounded-pill"
+                                    className="btn btn-light border ui-radius-control"
 
                                     onClick={() =>
                                         setSelectedIntegrated(null)
@@ -2921,7 +2921,7 @@ export default function DirectorSchedulePage() {
                                                         href={form.evidence_link}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="btn btn-outline-primary rounded-pill"
+                                                        className="btn btn-outline-primary ui-radius-control"
                                                     >
                                                         <i className="bi bi-link-45deg me-2" />
                                                         Buka Evidence
@@ -2943,7 +2943,7 @@ export default function DirectorSchedulePage() {
 
                                                     {histories.map(item => (
                                                         <div
-                                                            className="bg-light rounded-3 p-3 mb-2"
+                                                            className="bg-light ui-radius-panel p-3 mb-2"
                                                             key={item.id}
                                                         >
                                                             <strong>
@@ -3290,7 +3290,7 @@ export default function DirectorSchedulePage() {
                                                                         <button
                                                                             key={item.start}
                                                                             type="button"
-                                                                            className="btn btn-sm btn-light border rounded-pill"
+                                                                            className="btn btn-sm btn-light border ui-radius-control"
 
                                                                             onClick={() =>
                                                                                 setForm(old => ({
@@ -3412,7 +3412,7 @@ export default function DirectorSchedulePage() {
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="btn btn-outline-danger rounded-pill"
+                                                    className="btn btn-outline-danger ui-radius-control"
                                                     disabled={saving}
                                                     onClick={handleDelete}
                                                 >
@@ -3421,7 +3421,7 @@ export default function DirectorSchedulePage() {
 
                                                 <button
                                                     type="button"
-                                                    className="btn btn-danger rounded-pill"
+                                                    className="btn btn-danger ui-radius-control"
                                                     disabled={saving}
 
                                                     onClick={() =>
@@ -3435,7 +3435,7 @@ export default function DirectorSchedulePage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-light border rounded-pill"
+                                            className="btn btn-light border ui-radius-control"
                                             onClick={closeModal}
                                         >
                                             Tutup
@@ -3445,7 +3445,7 @@ export default function DirectorSchedulePage() {
                                     <>
                                         <button
                                             type="button"
-                                            className="btn btn-light border rounded-pill"
+                                            className="btn btn-light border ui-radius-control"
                                             disabled={saving}
                                             onClick={closeModal}
                                         >
@@ -3454,7 +3454,7 @@ export default function DirectorSchedulePage() {
 
                                         <button
                                             type="button"
-                                            className="btn btn-danger rounded-pill"
+                                            className="btn btn-danger ui-radius-control"
                                             disabled={
                                                 saving ||
                                                 invalidTime ||
@@ -3519,7 +3519,7 @@ export default function DirectorSchedulePage() {
                 .schedule-panel {
                     background: #fff;
                     border: 1px solid #e2e8f0;
-                    border-radius: 17px;
+                    border-radius: var(--ui-radius-card);
                     padding: 14px;
                 }
 
@@ -3539,7 +3539,7 @@ export default function DirectorSchedulePage() {
                     width: 100%;
                     text-align: left;
                     padding: 5px 8px;
-                    border-radius: 10px;
+                    border-radius: var(--ui-radius-control);
                     min-height: 36px;
                 }
 
@@ -3554,7 +3554,7 @@ export default function DirectorSchedulePage() {
                     place-items: center;
                     width: 26px;
                     height: 26px;
-                    border-radius: 8px;
+                    border-radius: var(--ui-radius-control);
                     color: white;
                     flex-shrink: 0;
                 }
@@ -3592,7 +3592,7 @@ export default function DirectorSchedulePage() {
                 .schedule-calendar {
                     min-width: 0;
                     border: 1px solid #e2e8f0;
-                    border-radius: 20px;
+                    border-radius: var(--ui-radius-control);
                     overflow: hidden;
                     background: white;
                 }
@@ -3656,7 +3656,7 @@ export default function DirectorSchedulePage() {
                 .integrated-schedule-page .fc-event {
                     margin: 1px !important;
                     padding: 2px 3px !important;
-                    border-radius: 6px !important;
+                    border-radius: var(--ui-radius-control) !important;
                     font-size: .67rem;
                     font-weight: 800;
                     cursor: pointer;
@@ -3731,7 +3731,7 @@ export default function DirectorSchedulePage() {
                 .schedule-info {
                     padding: 12px 14px;
                     background: #f8fafc;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     height: 100%;
                 }
 
@@ -3766,7 +3766,7 @@ export default function DirectorSchedulePage() {
                     text-align: center;
                     padding: 35px 10px;
                     background: #f8fafc;
-                    border-radius: 15px;
+                    border-radius: var(--ui-radius-control);
                 }
 
                 /* Kartu kegiatan per tanggal */
@@ -3779,7 +3779,7 @@ export default function DirectorSchedulePage() {
                     width: 100%;
                     border: 1px solid #e2e8f0;
                     border-left: 5px solid;
-                    border-radius: 13px;
+                    border-radius: var(--ui-radius-control);
                     text-align: left;
                     background: #fff;
                     color: #0f172a;
@@ -3796,7 +3796,7 @@ export default function DirectorSchedulePage() {
                     width: 40px;
                     height: 40px;
                     color: white;
-                    border-radius: 12px;
+                    border-radius: var(--ui-radius-control);
                     flex-shrink: 0;
                 }
 
@@ -3889,7 +3889,7 @@ export default function DirectorSchedulePage() {
 
                 .integrated-schedule-page .schedule-modal .modal-content {
                     border: 1px solid rgba(0, 0, 0, .175) !important;
-                    border-radius: .5rem !important;
+                    border-radius: var(--ui-radius-modal) !important;
                     background: #fff !important;
                     box-shadow: none !important;
                     overflow: hidden !important;
@@ -3928,7 +3928,7 @@ export default function DirectorSchedulePage() {
                 .integrated-schedule-page .schedule-modal .form-control,
                 .integrated-schedule-page .schedule-modal .form-select {
                     border: 1px solid #ced4da !important;
-                    border-radius: .375rem !important;
+                    border-radius: var(--ui-radius-control) !important;
                     font-size: 1rem !important;
                     font-weight: 400 !important;
                     min-height: 38px !important;
@@ -3948,7 +3948,7 @@ export default function DirectorSchedulePage() {
                 }
 
                 .integrated-schedule-page .schedule-modal .modal-footer .btn {
-                    border-radius: .375rem !important;
+                    border-radius: var(--ui-radius-control) !important;
                     padding: .375rem .75rem !important;
                     font-size: .875rem !important;
                     font-weight: 600 !important;

@@ -300,7 +300,7 @@ export default function UnifiedAnalyticsPanel() {
     return (
         <section className="mt-4 mb-5">
             <div
-                className="card border-0 shadow-sm rounded-4 overflow-hidden mb-3"
+                className="card border-0 shadow-sm ui-radius-card overflow-hidden mb-3"
                 style={{
                     background:
                         'linear-gradient(115deg,#7f1d1d,#0f172a)',
@@ -326,7 +326,7 @@ export default function UnifiedAnalyticsPanel() {
                         <div className="d-flex align-items-start gap-2 flex-wrap">
                             <button
                                 type="button"
-                                className="btn btn-light text-danger fw-semibold rounded-pill"
+                                className="btn btn-light text-danger fw-semibold ui-radius-control"
                                 onClick={startCreate}
                             >
                                 <i className="bi bi-plus-lg me-2" />
@@ -335,7 +335,7 @@ export default function UnifiedAnalyticsPanel() {
 
                             <button
                                 type="button"
-                                className="btn btn-outline-light rounded-pill"
+                                className="btn btn-outline-light ui-radius-control"
                                 disabled={exporting || loading}
                                 onClick={exportExcel}
                             >
@@ -349,7 +349,7 @@ export default function UnifiedAnalyticsPanel() {
                 </div>
             </div>
 
-            <div className="card border-0 shadow-sm rounded-4 mb-3">
+            <div className="card border-0 shadow-sm ui-radius-card mb-3">
                 <div className="card-body p-3 p-lg-4">
                     <form onSubmit={applyPeriod}>
                         <div className="row g-3 align-items-end">
@@ -413,21 +413,21 @@ export default function UnifiedAnalyticsPanel() {
             </div>
 
             {error && (
-                <div className="alert alert-danger rounded-4">
+                <div className="alert alert-danger ui-radius-panel">
                     <i className="bi bi-exclamation-triangle me-2" />
                     {error}
                 </div>
             )}
 
             {message && (
-                <div className="alert alert-success rounded-4">
+                <div className="alert alert-success ui-radius-panel">
                     <i className="bi bi-check-circle me-2" />
                     {message}
                 </div>
             )}
 
             {loading && !data ? (
-                <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
+                <div className="card border-0 shadow-sm ui-radius-card p-5 text-center">
                     <div>
                         <span className="spinner-border text-danger" />
                     </div>
@@ -443,9 +443,9 @@ export default function UnifiedAnalyticsPanel() {
                                 className="col-md-6 col-xl-4"
                                 key={item.key}
                             >
-                                <div className="card border-0 shadow-sm rounded-4 h-100">
+                                <div className="card border-0 shadow-sm ui-radius-card h-100">
                                     <div className="card-body p-3 d-flex align-items-center gap-3">
-                                        <div className={`rounded-3 bg-${item.color}-subtle text-${item.color} p-3`}>
+                                        <div className={`ui-radius-panel bg-${item.color}-subtle text-${item.color} p-3`}>
                                             <i className={`bi ${item.icon} fs-4`} />
                                         </div>
 
@@ -465,7 +465,7 @@ export default function UnifiedAnalyticsPanel() {
                         ))}
                     </div>
 
-                    <div className="card border-0 shadow-sm rounded-4 mb-3">
+                    <div className="card border-0 shadow-sm ui-radius-card mb-3">
                         <div className="card-body p-3 p-lg-4">
                             <h5 className="fw-bold mb-1">
                                 Perbandingan Year-on-Year
@@ -549,7 +549,7 @@ export default function UnifiedAnalyticsPanel() {
                         </div>
                     </div>
 
-                    <div className="card border-0 shadow-sm rounded-4 mb-3">
+                    <div className="card border-0 shadow-sm ui-radius-card mb-3">
                         <div className="card-body p-3 p-lg-4">
                             <h5 className="fw-bold mb-1">
                                 Tren Aktivitas Bulanan
@@ -608,7 +608,7 @@ export default function UnifiedAnalyticsPanel() {
                         </div>
                     </div>
 
-                    <div className="card border-0 shadow-sm rounded-4 mb-3">
+                    <div className="card border-0 shadow-sm ui-radius-card mb-3">
                         <div className="card-body p-3 p-lg-4">
                             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                                 <div>
@@ -622,7 +622,7 @@ export default function UnifiedAnalyticsPanel() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-danger rounded-pill"
+                                    className="btn btn-danger ui-radius-control"
                                     onClick={startCreate}
                                 >
                                     <i className="bi bi-plus-lg me-2" />
@@ -631,7 +631,7 @@ export default function UnifiedAnalyticsPanel() {
                             </div>
 
                             {(data.meeting_records || []).length === 0 ? (
-                                <div className="bg-light p-4 rounded-4 text-center text-muted">
+                                <div className="bg-light p-4 ui-radius-panel text-center text-muted">
                                     Belum ada catatan rapat pada periode ini.
                                 </div>
                             ) : (
@@ -719,7 +719,7 @@ export default function UnifiedAnalyticsPanel() {
                     }}
                 >
                     <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-                        <div className="modal-content border-0 shadow-lg rounded-4">
+                        <div className="modal-content border-0 shadow-lg ui-radius-modal">
                             <form onSubmit={saveMeeting}>
                                 <div className="modal-header border-0 px-4 pt-4">
                                     <div>
@@ -886,7 +886,7 @@ export default function UnifiedAnalyticsPanel() {
                                 <div className="modal-footer border-0 px-4 pb-4">
                                     <button
                                         type="button"
-                                        className="btn btn-light rounded-pill"
+                                        className="btn btn-light ui-radius-control"
                                         disabled={saving}
                                         onClick={() => setShowForm(false)}
                                     >
@@ -895,7 +895,7 @@ export default function UnifiedAnalyticsPanel() {
 
                                     <button
                                         type="submit"
-                                        className="btn btn-danger rounded-pill px-4"
+                                        className="btn btn-danger ui-radius-control px-4"
                                         disabled={saving}
                                     >
                                         {saving ? 'Menyimpan...' : 'Simpan Catatan Rapat'}

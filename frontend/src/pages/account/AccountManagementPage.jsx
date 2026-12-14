@@ -655,7 +655,7 @@ export default function AccountManagementPage() {
             {/* PROFILE TAB */}
 
             {activeTab === 'profile' && (
-                <div className="card border-0 shadow-sm rounded-4">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-4 p-lg-5">
 
                         <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
@@ -953,7 +953,7 @@ export default function AccountManagementPage() {
 
                                 {/* SECURITY CONFIRMATION */}
 
-                                <div className="mt-4 p-3 border rounded-3 bg-light">
+                                <div className="mt-4 p-3 border ui-radius-panel bg-light">
                                     <div className="d-flex align-items-center gap-2 mb-2">
                                         <i className="bi bi-lock text-secondary" />
 
@@ -1008,7 +1008,7 @@ export default function AccountManagementPage() {
 
                                     <button
                                         type="button"
-                                        className="btn btn-outline-secondary rounded-pill px-4"
+                                        className="btn btn-outline-secondary ui-radius-control px-4"
                                         onClick={handleReset}
                                         disabled={
                                             saving ||
@@ -1020,7 +1020,7 @@ export default function AccountManagementPage() {
 
                                     <button
                                         type="submit"
-                                        className="btn btn-danger rounded-pill px-4"
+                                        className="btn btn-danger ui-radius-control px-4"
                                         disabled={
                                             saving ||
                                             !hasChanges

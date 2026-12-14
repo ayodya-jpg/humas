@@ -163,7 +163,7 @@ export default function DashboardDirectorateSection() {
 
     return (
         <section className="mt-4 mb-4">
-            <div className="card border-0 shadow-sm rounded-5 mb-4">
+            <div className="card border-0 shadow-sm ui-radius-card mb-4">
                 <div className="card-body p-4">
                     <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
                         <div>
@@ -181,7 +181,7 @@ export default function DashboardDirectorateSection() {
 
                         <Link
                             to="/admin/director-schedule"
-                            className="btn btn-outline-danger rounded-pill"
+                            className="btn btn-outline-danger ui-radius-control"
                         >
                             <i className="bi bi-calendar3 me-2" />
                             Buka Jadwal
@@ -218,7 +218,7 @@ export default function DashboardDirectorateSection() {
                                         className="col-md-6 col-xl-3"
                                         key={stat.key}
                                     >
-                                        <div className="border rounded-4 h-100 p-3">
+                                        <div className="border ui-radius-panel h-100 p-3">
                                             <div className="d-flex justify-content-between align-items-start gap-2">
                                                 <div>
                                                     <div className="small text-muted fw-semibold">
@@ -233,7 +233,7 @@ export default function DashboardDirectorateSection() {
                                                     </h3>
                                                 </div>
 
-                                                <div className={`bg-${stat.color}-subtle text-${stat.color} p-3 rounded-3`}>
+                                                <div className={`bg-${stat.color}-subtle text-${stat.color} p-3 ui-radius-panel`}>
                                                     <i className={`bi ${stat.icon} fs-5`} />
                                                 </div>
                                             </div>
@@ -356,7 +356,7 @@ export default function DashboardDirectorateSection() {
                                         </div>
                                     )}
 
-                                    <div className="border rounded-4 p-3 mt-4">
+                                    <div className="border ui-radius-panel p-3 mt-4">
                                         <div className="small text-muted">
                                             Realisasi Rapat Terlaksana
                                         </div>
@@ -384,7 +384,7 @@ export default function DashboardDirectorateSection() {
             </div>
 
             {data && !loading && !error && (
-                <div className="card border-0 shadow-sm rounded-5">
+                <div className="card border-0 shadow-sm ui-radius-card">
                     <div className="card-body p-4">
                         <h5 className="fw-black mb-1">
                             Agenda Direktorat pada Periode Ini
@@ -396,7 +396,7 @@ export default function DashboardDirectorateSection() {
                         </p>
 
                         {recentAgendas.length === 0 ? (
-                            <div className="bg-light rounded-4 p-4 text-center text-muted">
+                            <div className="bg-light ui-radius-panel p-4 text-center text-muted">
                                 Belum ada agenda Direktorat pada periode ini.
                             </div>
                         ) : (

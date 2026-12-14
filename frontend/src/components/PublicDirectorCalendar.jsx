@@ -634,7 +634,7 @@ export default function PublicDirectorCalendar() {
                             flex-direction: column;
                             align-items: center;
                             justify-content: center;
-                            border-radius: 28px;
+                            border-radius: var(--ui-radius-card);
                             background: rgba(255,255,255,.97);
                         }
                     `}
@@ -763,7 +763,7 @@ export default function PublicDirectorCalendar() {
                 ===================================================== */}
 
                 {error && (
-                    <div className="alert alert-warning rounded-4 border-0 public-calendar-error">
+                    <div className="alert alert-warning ui-radius-panel border-0 public-calendar-error">
                         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
                             <div>
                                 <i className="bi bi-exclamation-triangle-fill me-2" />
@@ -773,7 +773,7 @@ export default function PublicDirectorCalendar() {
 
                             <button
                                 type="button"
-                                className="btn btn-sm btn-outline-warning rounded-pill"
+                                className="btn btn-sm btn-outline-warning ui-radius-control"
                                 onClick={
                                     loadEvents
                                 }
@@ -874,7 +874,7 @@ export default function PublicDirectorCalendar() {
                     tabIndex="-1"
                 >
                     <div className="modal-dialog modal-dialog-centered">
-                        <div className="modal-content border-0 rounded-5 shadow-lg overflow-hidden">
+                        <div className="modal-content border-0 ui-radius-modal shadow-lg overflow-hidden">
                             {/* COLOR */}
 
                             <div
@@ -1023,7 +1023,7 @@ export default function PublicDirectorCalendar() {
                             <div className="modal-footer border-0 p-4 pt-0">
                                 <button
                                     type="button"
-                                    className="btn btn-danger rounded-pill px-4"
+                                    className="btn btn-danger ui-radius-control px-4"
                                     onClick={
                                         closeDetail
                                     }
@@ -1051,7 +1051,7 @@ export default function PublicDirectorCalendar() {
                     .public-director-calendar {
                         position: relative;
                         background: rgba(255,255,255,.985);
-                        border-radius: 28px;
+                        border-radius: var(--ui-radius-card);
                         padding: 20px;
                         box-shadow:
                             0 24px 70px rgba(15, 23, 42, .28);
@@ -1119,7 +1119,7 @@ export default function PublicDirectorCalendar() {
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        border-radius: 16px;
+                        border-radius: var(--ui-radius-control);
                         background:
                             linear-gradient(
                                 135deg,
@@ -1155,7 +1155,7 @@ export default function PublicDirectorCalendar() {
                         align-items: center;
                         gap: 6px;
                         border: 1px solid #e2e8f0;
-                        border-radius: 13px;
+                        border-radius: var(--ui-radius-control);
                         background: #ffffff;
                         color: #475569;
                         transition:
@@ -1183,7 +1183,7 @@ export default function PublicDirectorCalendar() {
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        border-radius: 8px;
+                        border-radius: var(--ui-radius-control);
                         background: #f1f5f9;
                         font-size: .72rem;
                     }
@@ -1236,7 +1236,7 @@ export default function PublicDirectorCalendar() {
                         gap: 8px;
                         margin-bottom: 11px;
                         padding: 8px 11px;
-                        border-radius: 11px;
+                        border-radius: var(--ui-radius-control);
                         background: #f8fafc;
                         color: #64748b;
                         font-size: .69rem;
@@ -1313,7 +1313,7 @@ export default function PublicDirectorCalendar() {
                     .fc-event {
                         margin: 2px 3px !important;
                         padding: 2px 4px !important;
-                        border-radius: 6px !important;
+                        border-radius: var(--ui-radius-card) !important;
                         font-size: .67rem !important;
                         font-weight: 800;
                         cursor: pointer;
@@ -1367,7 +1367,7 @@ export default function PublicDirectorCalendar() {
                         gap: 11px;
                         padding: 12px 13px;
                         border: 1px solid #fecaca;
-                        border-radius: 14px;
+                        border-radius: var(--ui-radius-control);
                         background: #fff7f7;
                     }
 
@@ -1378,14 +1378,14 @@ export default function PublicDirectorCalendar() {
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        border-radius: 11px;
+                        border-radius: var(--ui-radius-control);
                         background: #7f1d1d;
                         color: #ffffff;
                     }
 
                     .public-agenda-detail-box {
                         padding: 12px 13px;
-                        border-radius: 13px;
+                        border-radius: var(--ui-radius-control);
                         background: #f8fafc;
                         color: #334155;
                     }
@@ -1421,7 +1421,7 @@ export default function PublicDirectorCalendar() {
                     ) {
                         .public-director-calendar {
                             padding: 14px;
-                            border-radius: 22px;
+                            border-radius: var(--ui-radius-card);
                         }
 
                         .public-calendar-title {

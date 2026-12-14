@@ -111,7 +111,7 @@ export default function AdminRecoveryRequestsPage() {
 
     return (
         <div className="container-fluid px-0">
-            <div className="card border-0 shadow-sm rounded-4">
+            <div className="card border-0 shadow-sm ui-radius-card">
                 <div className="card-body p-4">
                     <div className="d-flex justify-content-between flex-wrap gap-3 mb-3">
                         <div>
@@ -127,7 +127,7 @@ export default function AdminRecoveryRequestsPage() {
                         </div>
 
                         <button
-                            className="btn btn-outline-danger rounded-pill"
+                            className="btn btn-outline-danger ui-radius-control"
                             onClick={load}
                             disabled={loading}
                         >
@@ -188,7 +188,7 @@ export default function AdminRecoveryRequestsPage() {
                             return (
                                 <div
                                     key={item.id}
-                                    className="border rounded-4 p-3"
+                                    className="border ui-radius-panel p-3"
                                 >
                                     <div className="d-flex justify-content-between flex-wrap gap-2 mb-2">
                                         <div>
@@ -289,7 +289,7 @@ export default function AdminRecoveryRequestsPage() {
 
                                             <div className="d-flex gap-2">
                                                 <button
-                                                    className="btn btn-success rounded-pill"
+                                                    className="btn btn-success ui-radius-control"
                                                     disabled={
                                                         busy === item.id
                                                     }
@@ -304,7 +304,7 @@ export default function AdminRecoveryRequestsPage() {
                                                 </button>
 
                                                 <button
-                                                    className="btn btn-outline-danger rounded-pill"
+                                                    className="btn btn-outline-danger ui-radius-control"
                                                     disabled={
                                                         busy === item.id
                                                     }
